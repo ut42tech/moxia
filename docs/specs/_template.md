@@ -1,7 +1,7 @@
 # NNNN: Feature name
 
 - Status: Draft | Accepted | Implemented
-- Related: (research experiment, ADR, issue)
+- Related: (experiment tag `exp/NN-name`, ADR, issue — no links to non-public material)
 
 ## Goal
 

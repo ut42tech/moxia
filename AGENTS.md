@@ -6,6 +6,22 @@ Built with Meta's Immersive Web SDK (IWSDK) on WebXR.
 
 This repo is public (MIT). Never commit secrets, participant data, or unpublished research notes.
 
+## Scope
+
+This repo holds what a third party can read and use without any research context:
+code, CI, dev setup, feature specs (what to build and why, in product terms), ADRs
+(technical decisions), and AI rules/skills for development.
+
+Research material lives outside this repo and is not public: research questions,
+hypotheses, experiment designs (conditions, measures, analysis), results, data,
+meeting notes, manuscripts. Do not copy, quote, link or point to it from here — no
+paths, no URLs. The only shared key is the experiment tag name (`exp/NN-name`).
+
+- A feature that doubles as an experiment condition gets a normal spec here, written as a
+  feature. Its experimental design stays out of this repo.
+- Code that records logs belongs here; recorded data and its analysis do not.
+- If a technical choice was made for research reasons, the ADR states the technical rationale.
+
 ## Layout
 
 - `apps/client/` — IWSDK app (Vite). Not created yet: generate with the official tool (see below).
