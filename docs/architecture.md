@@ -11,12 +11,12 @@
 
 moxia has three kinds of things, and the code is split the same way.
 
-| Concept         | Owns                                                          | Does                                                                                                | Lives in                                                     |
-| --------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Room**        | its participants, the shared conversation log, shared objects | admits and drops participants, records utterances, broadcasts state, decides who holds which object | `services/room`, one Durable Object per room                 |
-| **Participant** | head and hand poses, the object it holds, its connection      | streams its poses, grabs and moves shared objects                                                   | inside its Room (not a separate object)                      |
-| **User**        | id, profile, a reference to its agent                         | nothing yet                                                                                         | a row in D1                                                  |
-| **Agent**       | the user's traits and memory                                  | reads the conversation, decides whether and what to show, returns presentation intents              | `services/agent`, one Agent (Cloudflare Agents SDK) per user |
+| Concept         | Owns                                                         | Does                                                                                                | Lives in                                                     |
+| --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Room**        | its participants, the room log, the session's shared objects | admits and drops participants, records utterances, broadcasts state, decides who holds which object | `services/room`, one Durable Object per room                 |
+| **Participant** | head and hand poses, the object it holds, its connection     | streams its poses, grabs and moves shared objects                                                   | inside its Room (not a separate object)                      |
+| **User**        | id, profile, a reference to its agent                        | nothing yet                                                                                         | a row in D1                                                  |
+| **Agent**       | the user's traits and memory                                 | reads the conversation, decides whether and what to show, returns presentation intents              | `services/agent`, one Agent (Cloudflare Agents SDK) per user |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
   in the room's coordinates, so they belong to the Room, not to the User.
@@ -25,8 +25,13 @@ moxia has three kinds of things, and the code is split the same way.
 - "Space" in code always means a coordinate space (e.g. the WebXR shared space). The moxia
   concept is called **Room**: one ongoing discussion, like a chat thread (spec 0002). A
   room has its own id, is listed in D1, and is picked by users before they join. It
-  outlives sessions; the shared space does not. In each session, the room's shared content
+  outlives sessions; the shared space does not. In each session, the room's public content
   is placed in that session's shared space, whose UUID is used only for coordinates.
+- Content is either **public** (seen by everyone in the room) or **private** (seen only by
+  its user). There is nothing in between.
+- A room keeps its **log** (the conversation, and what was generated and shared) for good.
+  Objects placed in the space last only for the session: the room clears them when the
+  last participant leaves, and the next session starts with an empty space.
 - Rooms are never deleted by regular users, because their logs are kept. Removing a room
   is an operator action.
 
@@ -39,11 +44,15 @@ moxia has three kinds of things, and the code is split the same way.
 2. **Room and agent talk through events, not synchronous calls.** The room emits
    "utterance added", "participant joined"; the agent reacts at its own pace and sends back
    intents. A slow model never blocks the room. Generation runs alongside the conversation.
-3. **One owner per piece of data.** The room owns the shared conversation log. The agent
+3. **One owner per piece of data.** The room owns the room log. The agent
    owns only its own memory (digests, notes). Nothing is stored in both.
-4. **Poses are in room coordinates.** A co-located MR client converts from the shared space;
-   a future remote VR client places its user into the same room coordinates.
-5. **Clients never hold API keys.** All model calls go through services.
+4. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
+   as room coordinates (ADR 0003); a future remote VR client places its user into the same
+   room coordinates.
+5. **Public is synced, private is not.** The room owns and broadcasts public content.
+   Private content lives only in its user's client; the room passes private intents to that
+   client and nowhere else.
+6. **Clients never hold API keys.** All model calls go through services.
 
 ## Layout
 
@@ -77,12 +86,12 @@ mr-web ──WebSocket──▶ room (Worker → Room DO) ──events──▶ 
 
 1. The user picks or creates a room in `mr-web` (room list from `room`, backed by D1).
    `mr-web` opens a WebSocket to `room`, which routes it to that room's Durable Object,
-   then gets the shared-space UUID (ADR 0003) to place shared content.
+   then gets the shared-space UUID (ADR 0003) to place public content.
 2. Poses and object edits go to the Room DO and are broadcast to the other participants.
 3. Speech is captured on each headset and streamed to the room for transcription. The room
-   appends utterances to the shared log and emits events to each participant's agent.
+   appends utterances to the room log and emits events to each participant's agent.
 4. The agent calls models through the AI Gateway and returns intents to the room, which
-   forwards them to the right clients. Personal intents go to their user only.
+   forwards them to the right clients. Private intents go to their user only.
 
 ## Migration from the skeleton
 
