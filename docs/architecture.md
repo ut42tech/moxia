@@ -11,12 +11,12 @@
 
 moxia has three kinds of things, and the code is split the same way.
 
-| Concept | Owns | Does | Lives in |
-| --- | --- | --- | --- |
-| **Room** | its participants, the shared conversation log, shared objects | admits and drops participants, records utterances, broadcasts state, decides who holds which object | `services/room`, one Durable Object per room |
-| **Participant** | head and hand poses, the object it holds, its connection | streams its poses, grabs and moves shared objects | inside its Room (not a separate object) |
-| **User** | id, profile, a reference to its agent | nothing yet | a row in D1 |
-| **Agent** | the user's traits and memory | reads the conversation, decides whether and what to show, returns presentation intents | `services/agent`, one Agent (Cloudflare Agents SDK) per user |
+| Concept         | Owns                                                          | Does                                                                                                | Lives in                                                     |
+| --------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Room**        | its participants, the shared conversation log, shared objects | admits and drops participants, records utterances, broadcasts state, decides who holds which object | `services/room`, one Durable Object per room                 |
+| **Participant** | head and hand poses, the object it holds, its connection      | streams its poses, grabs and moves shared objects                                                   | inside its Room (not a separate object)                      |
+| **User**        | id, profile, a reference to its agent                         | nothing yet                                                                                         | a row in D1                                                  |
+| **Agent**       | the user's traits and memory                                  | reads the conversation, decides whether and what to show, returns presentation intents              | `services/agent`, one Agent (Cloudflare Agents SDK) per user |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
   in the room's coordinates, so they belong to the Room, not to the User.
@@ -32,9 +32,9 @@ moxia has three kinds of things, and the code is split the same way.
 
 ## Rules that keep the parts separate
 
-1. **The agent does not know about XR.** It returns *what* and *for whom*: "show this
+1. **The agent does not know about XR.** It returns _what_ and _for whom_: "show this
    summary to its user only", "share this image with everyone", "stay quiet". The client
-   decides *where and how* (a panel near the speaker, an image between people). The same
+   decides _where and how_ (a panel near the speaker, an image between people). The same
    agent then works for every client.
 2. **Room and agent talk through events, not synchronous calls.** The room emits
    "utterance added", "participant joined"; the agent reacts at its own pace and sends back
