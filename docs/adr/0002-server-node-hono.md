@@ -1,6 +1,6 @@
 # 0002: Server on Node.js + Hono
 
-- Status: Proposed (revisit before the first multi-user feature)
+- Status: Superseded by 0004
 - Date: 2026-11-26
 
 ## Context
