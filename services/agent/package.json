@@ -5,16 +5,16 @@
   "scripts": {
     "build": "vp build",
     "test": "vp test run",
-    "types": "wrangler types",
-    "deploy": "wrangler deploy"
+    "types": "cf workers types",
+    "deploy": "cf deploy"
   },
   "dependencies": {
     "@moxia/protocol": "workspace:*",
     "agents": "0.34.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.70.2",
-    "@cloudflare/vitest-plugin": "1.9.2",
-    "wrangler": "4.168.0"
+    "@cloudflare/vite-plugin": "2.0.0-rc.6",
+    "@cloudflare/vitest-plugin": "1.10.0",
+    "cf": "1.0.0-rc.6"
   }
 }

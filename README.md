@@ -58,7 +58,7 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Room ↔ agent        | Durable Object bindings both ways, no open connection             | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                          |
 | Web apps            | React, Tailwind CSS, shadcn/ui for account-web and the console    | [ADR 0019](docs/adr/0019-web-apps-react-tailwind-shadcn.md)               |
 | Models per job      | Jev decides; OpenAI thinks and draws; EmbeddingGemma 2 embeds     | [ADR 0020](docs/adr/0020-models-per-job.md)                               |
-| Cloudflare CLI      | `cf` and `cloudflare.config.ts`                                   | [ADR 0021](docs/adr/0021-cloudflare-cli-cf.md) (Proposed)                 |
+| Cloudflare CLI      | `cf` and `cloudflare.config.ts`                                   | [ADR 0021](docs/adr/0021-cloudflare-cli-cf.md)                            |
 
 ## Repository
 
@@ -90,14 +90,12 @@ The dev servers use HTTPS, which WebXR needs. Their certificates come from one l
 [mkcert](https://github.com/FiloSottile/mkcert) root CA, created by `vite-plugin-mkcert` on
 the first `pnpm dev` (in `~/.vite-plugin-mkcert/`).
 
-1. Copy `services/api/.dev.vars.example` and `services/auth/.dev.vars.example` to
-   `.dev.vars` in the same folders. Put your machine's LAN address in `ALLOWED_ORIGINS`
-   (for example `https://192.168.0.10:8081`).
-2. Run `pnpm dev`. This starts mr-web on `:8081`, api on `:8787` (room and agent run
-   inside it), and auth on `:8788`.
-3. On the desktop, open `https://localhost:8081`. A status box in the corner shows whether
+1. Run `pnpm dev`. This starts mr-web on `:8081`, api on `:8787` (room and agent run
+   inside it), and auth on `:8788`. In development, api and auth accept mr-web from
+   `localhost` and from this machine's LAN addresses.
+2. On the desktop, open `https://localhost:8081`. A status box in the corner shows whether
    api, auth and a room answer.
-4. On a headset in developer mode, install `~/.vite-plugin-mkcert/rootCA.pem` as a trusted
+3. On a headset in developer mode, install `~/.vite-plugin-mkcert/rootCA.pem` as a trusted
    certificate once. Then open `https://<LAN address>:8081` in Quest Browser.
 
 ## License

@@ -8,7 +8,7 @@
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
-  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI, Proposed)
+  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>

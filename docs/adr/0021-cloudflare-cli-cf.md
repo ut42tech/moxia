@@ -1,7 +1,7 @@
 # 0021: Move from Wrangler to the Cloudflare CLI (`cf`) and `cloudflare.config.ts`
 
-- Status: Proposed (until the repository is migrated and `pnpm dev`, `pnpm check`,
-  `pnpm test` and `pnpm build` pass)
+- Status: Accepted (migrated 2026-11-28; `pnpm dev`, `pnpm check`, `pnpm test` and
+  `pnpm build` pass). Deploying through Workers Builds is still to verify
 - Date: 2026-11-28
 - Amends: 0004 (local development), 0006 (Cloudflare Vite plugin version), 0011 (deploy
   command), 0016 (how auxiliary Workers are configured)
@@ -30,10 +30,12 @@ settings to carry over.
   `@cloudflare/vite-plugin` 2.0. Use `cf` for dev, build, deploy and resource commands.
 - Durable Objects are declared as `worker.exports` (lifecycle declarations), not as an
   ordered `migrations` list.
-- Binding types come from the plugin's generated `.cloudflare/types/`. They are not
-  committed; `pnpm types` and its CI staleness check are removed.
+- Binding types come from the generated `.cloudflare/types/`. They are not committed, and
+  the CI staleness check is removed. `pnpm types` (`cf workers types`) still exists, because
+  the type check needs them before any dev or build has run; `pnpm check` runs it first.
 - `room` and `agent` keep running inside `api`'s dev server (ADR 0016), configured through
   the plugin's `auxiliaryWorkers` in the new configuration format.
+- Vars are set per mode in `cloudflare.config.ts`, not in env files (see Findings).
 - Workers Builds runs `cf deploy` as each Worker's deploy command (ADR 0011).
 - Tests use `@cloudflare/vitest-plugin` with `cloudflareTest({ config: true })`.
 
@@ -54,12 +56,49 @@ settings to carry over.
 - Environment-specific settings become modes (`--mode`) returned by a function-form
   configuration, not merged environment blocks.
 
+## Findings (2026-11-28, cf 1.0.0-rc.6, Vite plugin 2.0.0-rc.6)
+
+- `cf migrate --bundler vite` converted each `wrangler.jsonc`. It does not convert
+  `migrations` (replaced by `worker.exports`) or an assets directory: `mr-web` is an
+  assets-only Worker without the plugin, and its deploy command is `cf deploy ./dist`, which
+  keeps the name and custom domain from its `cloudflare.config.ts`.
+- With the plugin 2.0, `.dev.vars` and `.env` files only fill in `bindings.secret()`; they no
+  longer override `bindings.text()` vars. So `api` and `auth` set `ENVIRONMENT` and
+  `ALLOWED_ORIGINS` from the mode in a function-form config. In development
+  `ALLOWED_ORIGINS` lists `localhost` and this machine's LAN addresses on mr-web's port,
+  so `.dev.vars` is no longer needed. Production is still the default: build, deploy and
+  tests (mode `test`) get the production vars.
+- `auxiliaryWorkers` takes a Worker config, not a path. `services/api/vite.config.ts` loads
+  `room`'s and `agent`'s `cloudflare.config.ts` with `loadAndParseConfig` from
+  `@cloudflare/config`: Vite's config bundler cannot follow the `cf-worker` entrypoint
+  import. `@cloudflare/config` is pinned to the version the Vite plugin depends on; bump the
+  two together.
+- Entrypoints are imported with `with { type: 'cf-worker' }` (and a `.ts` extension,
+  `allowImportingTsExtensions`), so the generated types know the main module and each
+  Worker's own Durable Objects. Tests reach a Worker's own Durable Object through `exports`
+  from `cloudflare:workers`. Bindings to another Worker name it by string, as before, and
+  meet their contract in `@moxia/protocol/rpc`.
+- `api`'s tests run the bound Workers from their Build Output
+  (`.cloudflare/output/v1/workers/default/`), reading names, compatibility settings, vars
+  and Durable Object bindings from its `worker.config.json`.
+- Run Vite+ from the repository (`pnpm …` or `pnpm exec vp`). An older global `vp` bundles
+  an older Vitest, and the Workers tests then fail before running.
+
 ## To verify
 
-- [ ] Vite+ (`vp dev`, `vp build`, the `vite` alias to `vite-plus-core`) with the Vite
-      plugin 2.0.
-- [ ] `room` and `agent` as auxiliary Workers inside `api`'s dev server, with the
-      cross-Worker Durable Object bindings of ADR 0017 and the Agents SDK agent's name.
-- [ ] Tests still never read `.dev.vars` under the plugin's mode-based env files.
-- [ ] The routes of ADR 0018 (both Workers on the auth host) expressed as triggers.
-- [ ] Workers Builds deploying with `cf deploy`.
+- [x] Vite+ (`vp dev`, `vp build`) with the Vite plugin 2.0. The plugin's `vite` peer
+      resolves to Vite 8.4.0, not the `vite-plus-core` alias, as it did with plugin 1.x;
+      it works either way.
+- [x] `room` and `agent` as auxiliary Workers inside `api`'s dev server, with the
+      cross-Worker Durable Object bindings of ADR 0017 and the Agents SDK agent's name
+      (`/health` in development reports `room`, `agent` and `roundTrip`; `auth` is reached
+      across dev servers).
+- [x] Tests still never read `.dev.vars` under the plugin's mode-based env files (env files
+      only fill secrets; the tests pass with a local `.dev.vars` setting
+      `ENVIRONMENT=development`).
+- [x] The routes of ADR 0018 (both Workers on the auth host) expressed as triggers:
+      `triggers.fetch({ pattern: 'moxia-auth.ut42tech.com/api/*', zone: 'ut42tech.com' })`
+      passes `cf deploy --dry-run`. Only a dry run; the change itself comes with
+      `apps/account-web`.
+- [ ] Workers Builds deploying with `cf deploy` (every Worker passes `cf deploy --dry-run`;
+      nothing is deployed yet).

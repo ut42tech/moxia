@@ -12,7 +12,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test run",
-    "deploy": "wrangler deploy"
+    "deploy": "cf deploy ./dist"
   },
   "dependencies": {
     "@iwsdk/core": "1.1.0",
@@ -31,9 +31,9 @@
     "@meta-quest/metavr": "^1.8.1",
     "@types/three": "^0.185.0",
     "@zappar/msdf-generator": "1.2.4",
+    "cf": "1.0.0-rc.6",
     "three-viewport-gizmo": "2.2.0",
     "vite": "*",
-    "vite-plugin-mkcert": "2.1.0",
-    "wrangler": "4.168.0"
+    "vite-plugin-mkcert": "2.1.0"
   }
 }

@@ -4,11 +4,7 @@ export default defineConfig({
   fmt: {
     singleQuote: true,
     semi: true,
-    ignorePatterns: [
-      'docs/diagrams/**',
-      '**/worker-configuration.d.ts',
-      '.claude/settings.local.json',
-    ],
+    ignorePatterns: ['docs/diagrams/**', '**/.cloudflare/**', '.claude/settings.local.json'],
   },
   lint: {
     plugins: ['typescript'],
@@ -16,10 +12,6 @@ export default defineConfig({
       typeAware: true,
       typeCheck: true,
     },
-    ignorePatterns: [
-      'docs/diagrams/**',
-      '**/worker-configuration.d.ts',
-      '.claude/settings.local.json',
-    ],
+    ignorePatterns: ['docs/diagrams/**', '**/.cloudflare/**', '.claude/settings.local.json'],
   },
 });

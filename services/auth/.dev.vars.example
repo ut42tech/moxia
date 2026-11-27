@@ -1,5 +1,0 @@
-# Copy to .dev.vars (git-ignored) for local development.
-ENVIRONMENT=development
-# Add every origin you open mr-web from: localhost and this machine's LAN IP (for headsets).
-# Replace 8081 if mr-web runs on another port.
-ALLOWED_ORIGINS=https://localhost:8081,https://192.168.0.10:8081
