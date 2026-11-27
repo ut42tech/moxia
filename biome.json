@@ -21,5 +21,8 @@
         "organizeImports": "on"
       }
     }
+  },
+  "files": {
+    "includes": ["**", "!docs/diagrams"]
   }
 }

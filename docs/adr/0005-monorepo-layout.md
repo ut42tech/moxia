@@ -1,6 +1,6 @@
 # 0005: Monorepo layout: apps per experience, services per domain object
 
-- Status: Accepted
+- Status: Accepted; `services/api` added by 0010
 - Date: 2026-11-27
 
 ## Context

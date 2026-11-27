@@ -4,19 +4,27 @@
   `packages/shared` skeleton). ADR 0003 is Proposed until verified on headsets.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
-  0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text)
+  0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
+  0010 (Durable Objects and data placement), 0011 (CI/CD)
 - Specs: 0001 (shared space), 0002 (rooms)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
+  <img alt="moxia architecture diagram" src="images/architecture.png">
+</picture>
+
+The diagram's source is [`diagrams/architecture.src.html`](diagrams/architecture.src.html).
 
 ## What moxia is made of
 
-moxia has three kinds of things, and the code is split the same way.
+moxia has four kinds of things, and the code is split the same way (ADR 0010).
 
-| Concept         | Owns                                                         | Does                                                                                                | Lives in                                                     |
-| --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Room**        | its participants, the room log, the session's shared objects | admits and drops participants, records utterances, broadcasts state, decides who holds which object | `services/room`, one Durable Object per room                 |
-| **Participant** | head and hand poses, the object it holds, its connection     | streams its poses, grabs and moves shared objects                                                   | inside its Room (not a separate object)                      |
-| **User**        | id, profile, a reference to its agent                        | nothing yet                                                                                         | a row in D1                                                  |
-| **Agent**       | the user's traits and memory                                 | reads the conversation, decides whether and what to show, returns presentation intents              | `services/agent`, one Agent (Cloudflare Agents SDK) per user |
+| Concept         | Owns                                                                        | Does                                                                                                               | Lives in                                                    |
+| --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| **Room**        | its participants, the session's shared objects, the room log                | admits and drops participants, broadcasts state, decides who holds which object, records utterances, titles itself | `services/room`, one Durable Object per room                |
+| **Participant** | head and hand poses, the object it holds, its connection, its speech stream | streams its poses and audio, grabs and moves shared objects                                                        | a class inside its Room DO                                  |
+| **User**        | id, profile, a reference to its agent                                       | nothing yet                                                                                                        | rows in D1, through `services/api`                          |
+| **Agent**       | the user's traits and memory                                                | reads the conversation, decides whether and what to show, returns presentation intents                             | `services/agent`, one Durable Object per agent (Agents SDK) |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
   in the room's coordinates, so they belong to the Room, not to the User.
@@ -45,14 +53,17 @@ moxia has three kinds of things, and the code is split the same way.
    "utterance added", "participant joined"; the agent reacts at its own pace and sends back
    intents. A slow model never blocks the room. Generation runs alongside the conversation.
 3. **One owner per piece of data.** The room owns the room log. The agent
-   owns only its own memory (digests, notes). Nothing is stored in both.
-4. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
+   owns only its own memory (digests, notes). Nothing is stored in both. Each D1 table has
+   one writing service (ADR 0010).
+4. **Durable Objects only for live coordination.** The Room DO and Agent DOs hold live
+   state; everything kept goes to D1 and R2, so it can be listed and exported across rooms.
+5. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
    as room coordinates (ADR 0003); a future remote VR client places its user into the same
    room coordinates.
-5. **Public is synced, private is not.** The room owns and broadcasts public content.
+6. **Public is synced, private is not.** The room owns and broadcasts public content.
    Private content lives only in its user's client; the room passes private intents to that
    client and nowhere else.
-6. **Clients never hold API keys.** All model calls go through services.
+7. **Clients never hold API keys.** All model calls go through services.
 
 ## Layout
 
@@ -60,9 +71,10 @@ moxia has three kinds of things, and the code is split the same way.
 apps/                one directory per experience × runtime (ADR 0005)
   mr-web/            co-located MR on WebXR (IWSDK)        ← first app
   console/           operator console                       (later)
-services/            one Cloudflare Worker per domain object (ADR 0005)
-  room/              Room Durable Object, client WebSocket endpoint
-  agent/             per-user Agent
+services/            Cloudflare Workers (ADR 0005, 0010)
+  api/               entry Worker (Hono): auth, room list, routes WebSockets to rooms
+  room/              Room Durable Object: participants, speech, shared objects, room log
+  agent/             Agent Durable Objects
 packages/
   protocol/          wire messages as Zod schemas (ADR 0008)
   room-client/       connect to a room, keep state in sync; no rendering (later, when a
@@ -76,21 +88,24 @@ share moves to `packages/` when the second app appears, not before.
 ## Data flow (first app)
 
 ```
-mr-web ──WebSocket──▶ room (Worker → Room DO) ──events──▶ agent (Worker → Agent per user)
-   ▲                         │  ▲                                  │
-   └──── state, intents ─────┘  └────────── intents ───────────────┘
-                             │
-                             ├──▶ D1 (users, rooms), R2 (generated images)
-                             └──▶ Cloudflare AI Gateway ──▶ STT / LLM / image models
+mr-web ──HTTPS──▶ api (Worker, Hono) ──▶ D1 (users, rooms)
+   │                  │ routes the WebSocket upgrade
+   └────WebSocket─────▼
+                 Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ LLM / image models
+                  │  ▲ │   ◀─intents──    │
+                  │  │ └──▶ D1 (rooms, utterances, room items)   └──▶ D1 (agent memory), R2 (images)
+                  │  └──── state, captions, intents to clients
+                  └──▶ AI Gateway ──▶ Deepgram Nova-3 (one stream per open microphone)
 ```
 
-1. The user picks or creates a room in `mr-web` (room list from `room`, backed by D1).
-   `mr-web` opens a WebSocket to `room`, which routes it to that room's Durable Object,
-   then gets the shared-space UUID (ADR 0003) to place public content.
+1. The user picks or creates a room in `mr-web`; the room list comes from `api`, backed by
+   D1. `mr-web` opens a WebSocket through `api`, which routes it to that room's Durable
+   Object, then gets the shared-space UUID (ADR 0003) to place public content.
 2. Poses and object edits go to the Room DO and are broadcast to the other participants.
-3. Speech is captured on each headset and streamed to the room, which transcribes it
-   through the AI Gateway (ADR 0009). The room appends utterances to the room log and
-   emits events to each participant's agent.
+3. Speech is captured on each headset and streamed over the same WebSocket. The
+   participant's speech stream in the Room DO transcribes it through the AI Gateway
+   (ADR 0009). The room relays interim results as captions, writes final utterances to D1,
+   and emits events to each participant's agent.
 4. The agent calls models through the AI Gateway and returns intents to the room, which
    forwards them to the right clients. Private intents go to their user only.
 
