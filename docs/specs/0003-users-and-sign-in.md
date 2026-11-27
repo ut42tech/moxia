@@ -1,0 +1,57 @@
+# 0003: Users and sign-in
+
+- Status: Draft
+- Related: ADR 0012 (auth service), spec 0002 (rooms), `docs/architecture.md`
+
+## Goal
+
+Each person has their own moxia account, so their agent knows them across rooms, sessions
+and devices. Signing in a headset should not need typing on the headset, and moxia should
+never store a password.
+
+## Behavior
+
+1. **Getting an account.** Accounts are created by an operator; there is no public sign-up.
+   The operator gives the person a one-time invite link. Opening it on a phone or computer
+   creates the account's passkey. An account has a display name and needs no email or
+   password.
+2. **Signing in a headset.** A headset that is not signed in shows only the sign-in screen:
+   a short code and a QR code. The person scans the QR code (or opens the shown address and
+   types the code) on a phone or computer, signs in there with a passkey, sees which device
+   is asking, and approves. The headset then shows the account's name and continues to the
+   room list (spec 0002).
+3. **Choosing the account at each approval.** The approval page asks for a passkey every
+   time and does not stay signed in. An operator who runs shared headsets can keep several
+   accounts' passkeys on one phone and pick the right account for each headset.
+4. **Staying signed in.** A headset stays signed in across visits until someone signs it out
+   or the session expires. The account's name is visible before entering mixed reality.
+5. **Switching accounts on a headset.** "Sign out" ends the headset's session and shows a
+   new code, so the next person can sign it in as their own account.
+6. **Only signed-in users use moxia.** The room list, rooms and agents need a signed-in
+   account. Without one, the app and the API offer nothing but sign-in.
+
+## Acceptance criteria
+
+- [ ] A headset can be signed in without typing on the headset: a code or QR code on the
+      headset, approval with a passkey on another device.
+- [ ] No password is ever asked for or stored, and no email is needed.
+- [ ] An account can be created only from a valid, unused invite link. Registering without
+      one, or reusing a used invite, is refused.
+- [ ] When one phone holds passkeys for two accounts, each approval asks which account to
+      use, and the headset is signed in as the account chosen.
+- [ ] An approval that is not confirmed, or a code that has expired, does not sign the
+      headset in.
+- [ ] After signing out, a headset shows a new code and has no access to rooms.
+- [ ] A headset that was signed in is still signed in after the browser is closed and
+      reopened.
+- [ ] Without a valid session, the room list API and a room's WebSocket refuse the request.
+- [ ] The same account on two headsets is the same user, with the same agent.
+
+## Out of scope
+
+- Public sign-up, email addresses, email or social sign-in.
+- Signing in with a passkey directly in the headset browser (a possible second path later).
+- Roles and per-user room permissions (any signed-in user can join any room).
+- Managing accounts and invites in the console; until the console exists, the operator
+  uses a command.
+- Account deletion and data export for a user.

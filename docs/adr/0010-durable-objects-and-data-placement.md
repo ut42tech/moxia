@@ -1,6 +1,6 @@
 # 0010: Durable Objects only for live coordination; the record lives in D1
 
-- Status: Accepted
+- Status: Accepted; user identity moved to `services/auth` by 0012 (Proposed)
 - Date: 2026-11-27
 - Amends: 0004 (where room and user data are stored), 0005 (adds `services/api`)
 

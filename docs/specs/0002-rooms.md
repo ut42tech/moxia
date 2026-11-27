@@ -46,6 +46,7 @@ and the room list plays the part of the conversation history list in an AI chat 
 
 ## Out of scope
 
-- User accounts and per-user room permissions (any user can join any room).
+- Per-user room permissions (any signed-in user can join any room). Accounts and sign-in
+  are spec 0003.
 - Keeping objects at the same physical place across sessions (persistent anchors).
 - The console's room management.
