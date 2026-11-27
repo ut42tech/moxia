@@ -65,5 +65,5 @@ Run `pnpm typecheck && pnpm check` before declaring work done.
 cd apps && pnpm create @iwsdk@latest mr-web
 ```
 
-Then set `"name": "@moxia/mr-web"`, add the protocol package as a `workspace:*`
+Create `packages/protocol` first. Then set `"name": "@moxia/mr-web"`, add it as a `workspace:*`
 dependency and a `"typecheck": "tsc --noEmit"` script, and run `pnpm install` from the root.

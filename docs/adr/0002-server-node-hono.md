@@ -1,6 +1,6 @@
 # 0002: Server on Node.js + Hono
 
-- Status: Superseded by 0004
+- Status: To be superseded by 0004 (Proposed)
 - Date: 2026-11-26
 
 ## Context
