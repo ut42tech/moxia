@@ -7,7 +7,8 @@
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
-  0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages)
+  0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
+  0019 (web apps), 0020 (default models), 0021 (`cf` CLI, Proposed)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -89,7 +90,8 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 apps/                one directory per experience × runtime (ADR 0005)
   mr-web/            co-located MR on WebXR (IWSDK)        ← first app
   account-web/       sign-in pages on the auth host: invites, device approval (ADR 0018)
-  console/           operator console; signs in by redirect (later)
+  console/           operator console; signs in by redirect to account-web (later)
+                     account-web and console: React, Tailwind CSS, shadcn/ui (ADR 0019)
 services/            Cloudflare Workers (ADR 0005, 0010)
   auth/              auth Worker (Better Auth): accounts, passkeys, device sign-in
   api/               entry Worker (Hono): checks sessions, room list, routes WebSockets
@@ -120,7 +122,7 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, p
    ├────HTTPS───▶ api (Worker, Hono) ──▶ D1 (users, rooms)
    │                  │ routes the WebSocket upgrade
    └────WebSocket─────▼
-                 Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ LLM / image models
+                 Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ OpenAI (language, images)
                   │  ▲ │   ◀─intents──    │
                   │  │ └──▶ D1 (rooms, utterances, room items)   └──▶ D1 (agent memory), R2 (images)
                   │  └──── state, captions, intents to clients
@@ -142,7 +144,9 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
    participant's speech stream in the Room DO transcribes it through the AI Gateway
    (ADR 0009). The room relays interim results as captions, writes final utterances to D1,
    and emits events to each participant's agent.
-5. The agent calls models through the AI Gateway and returns intents to the room, which
+5. The agent calls models through the AI Gateway: a fast model decides whether and what to
+   show, another writes summaries and answers, and an image model draws (ADR 0020). It
+   returns intents to the room, which
    forwards them to the right clients. Private intents go to their user only. Quick calls
    stream from the agent; long jobs (images, writing memories) run as Workflows
    (ADR 0013). Long-term memories are searched with a tool when the conversation needs
@@ -152,9 +156,11 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
 
 ## Deferred (YAGNI)
 
-- `apps/console`. Room monitoring, log export, model switching, context editing, feature
-  toggles, room and user management are expected later. Until then the room keeps its log
-  in a form that can be exported, and export is a command.
+- Building `apps/console`. Its place is decided (its own host, redirect sign-in through
+  `account-web`, ADR 0018 and 0019); it is built when experiments need room monitoring and
+  log export. Model switching, context editing, feature toggles, room and user management
+  come later. Until then the room keeps its log in a form that can be exported, and export
+  is a command.
 - Separate `speech` and `media` services. Transcription and image generation start inside
   `room` and `agent` (images as Workflows); they move out when they get heavy.
 - Exposing agents or their memory outside moxia (e.g. over MCP).

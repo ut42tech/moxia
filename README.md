@@ -12,7 +12,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code, which a phone or computer approves with a passkey on account-web, the sign-in pages served on the auth host, and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). The agent starts Workflows for images and for writing memories, and searches its memories through a Vectorize index. D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
+  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code, which a phone or computer approves with a passkey on account-web, the sign-in pages served on the auth host, and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). The agent starts Workflows for images and for writing memories, and searches its memories through a Vectorize index. D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and OpenAI language and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
@@ -56,6 +56,9 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md)                     |
 | Hosts               | Each service on its own host; apps are static files               | [ADR 0016](docs/adr/0016-service-hosts.md)                                |
 | Room ↔ agent        | Durable Object bindings both ways, no open connection             | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                          |
+| Web apps            | React, Tailwind CSS, shadcn/ui for account-web and the console    | [ADR 0019](docs/adr/0019-web-apps-react-tailwind-shadcn.md)               |
+| Default models      | OpenAI: a fast model to decide, a balanced one to write, images   | [ADR 0020](docs/adr/0020-default-models-openai.md)                        |
+| Cloudflare CLI      | `cf` and `cloudflare.config.ts`                                   | [ADR 0021](docs/adr/0021-cloudflare-cli-cf.md) (Proposed)                 |
 
 ## Repository
 

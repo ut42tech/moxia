@@ -1,6 +1,7 @@
 # 0004: Run the backend on Cloudflare
 
-- Status: Accepted; data placement amended by 0010; local development amended by 0016
+- Status: Accepted; data placement amended by 0010; local development amended by 0016;
+  `cf` CLI proposed by 0021
 - Date: 2026-11-27
 - Supersedes: 0002
 
