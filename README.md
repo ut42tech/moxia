@@ -11,7 +11,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
+  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). The agent starts Workflows for images and for writing memories, and searches its memories through a Vectorize index. D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
@@ -25,6 +25,8 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
   and for whom. It does not know about XR; the client decides where to place things.
 - **Live state and the record**: only rooms and agents are Durable Objects. Everything that
   is kept (users, rooms, the conversation, agent memory) lives in D1.
+- **Memory**: each agent remembers its user across rooms (a profile and searchable
+  long-term memories). Users can see, delete and pause it.
 - **Sign-in**: no passwords. Accounts have passkeys; a headset shows a code that its user
   approves with a passkey on a phone or computer.
 - **Public and private**: content is either seen by everyone in the room or only by its
@@ -46,6 +48,9 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Speech to text      | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)               |
 | Live state and data | Durable Objects for rooms and agents; D1 for everything kept     | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)           |
 | CI/CD               | GitHub Actions for checks, Workers Builds for deploys            | [ADR 0011](docs/adr/0011-ci-cd.md)                                        |
+| Long jobs           | Workflows started by agents (images, writing memories)           | [ADR 0013](docs/adr/0013-background-work-workflows.md)                    |
+| Realtime            | One WebSocket per client to its room; no voice relay co-located  | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                   |
+| Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI  | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                |
 | Sign-in             | Better Auth in its own Worker; passkeys and device codes         | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md) (Proposed) |
 
 ## Repository
