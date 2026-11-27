@@ -18,11 +18,20 @@ certificates, since WebXR requires HTTPS.
 - Run services as Cloudflare Workers, with Hono for HTTP routing inside a Worker.
 - One Durable Object per room (WebSocket hibernation, SQLite storage).
 - One Agent per user with the Cloudflare Agents SDK (built on Durable Objects).
-- D1 for users and other relational data, R2 for generated images, Workflows for long
+- D1 for users, the room list and other relational data, R2 for generated images, Workflows for long
   generation jobs when needed.
 - Serve the web apps as Workers static assets.
 - Develop locally with Wrangler / the Cloudflare Vite plugin (workerd), test with Vitest's
   Workers pool.
+- Three environments:
+  - **local**: the main debugging loop. Services run locally in workerd; headsets on the lab
+    LAN load the app from the developer machine. WebXR and `wss` need a secure context, so
+    the dev server serves HTTPS (e.g. a locally trusted certificate) or the headset reaches
+    it as `localhost` over USB port forwarding. Serving the app and proxying the services
+    from one dev origin keeps a single certificate and no CORS.
+  - **preview**: optional per-branch deploys on Cloudflare, for tests away from the
+    developer machine.
+  - **production**: on a custom domain.
 
 ## Alternatives
 

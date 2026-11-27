@@ -5,6 +5,7 @@
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol)
+- Specs: 0001 (shared space), 0002 (rooms)
 
 ## What moxia is made of
 
@@ -22,11 +23,12 @@ moxia has three kinds of things, and the code is split the same way.
 - A User has one **Agent** (possibly more later). The agent belongs to the user, not to
   the room: it outlives the room and can be reached from any client.
 - "Space" in code always means a coordinate space (e.g. the WebXR shared space). The moxia
-  concept is called **Room**. For now a room *is* the room of one shared-space UUID (the
-  Room DO is addressed by name from the UUID) and its coordinates are that space's. When
-  everyone leaves, the space and its UUID are gone, and the next session is a new room.
-  A separate room id is introduced only when rooms must outlive a space (e.g. rooms set up
-  from the console).
+  concept is called **Room**: one ongoing discussion, like a chat thread (spec 0002). A
+  room has its own id, is listed in D1, and is picked by users before they join. It
+  outlives sessions; the shared space does not. In each session, the room's shared content
+  is placed in that session's shared space, whose UUID is used only for coordinates.
+- Rooms are never deleted by regular users, because their logs are kept. Removing a room
+  is an operator action.
 
 ## Rules that keep the parts separate
 
@@ -69,12 +71,13 @@ mr-web ──WebSocket──▶ room (Worker → Room DO) ──events──▶ 
    ▲                         │  ▲                                  │
    └──── state, intents ─────┘  └────────── intents ───────────────┘
                              │
-                             ├──▶ D1 (users), R2 (generated images)
+                             ├──▶ D1 (users, rooms), R2 (generated images)
                              └──▶ Cloudflare AI Gateway ──▶ STT / LLM / image models
 ```
 
-1. `mr-web` gets the shared-space UUID (ADR 0003) and opens a WebSocket to `room`, which
-   routes it to the Room DO named by that UUID.
+1. The user picks or creates a room in `mr-web` (room list from `room`, backed by D1).
+   `mr-web` opens a WebSocket to `room`, which routes it to that room's Durable Object,
+   then gets the shared-space UUID (ADR 0003) to place shared content.
 2. Poses and object edits go to the Room DO and are broadcast to the other participants.
 3. Speech is captured on each headset and streamed to the room for transcription. The room
    appends utterances to the shared log and emits events to each participant's agent.
