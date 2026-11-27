@@ -1,7 +1,7 @@
 # Architecture
 
 - Status: Accepted, not implemented yet (the repo still has the earlier `apps/server` +
-  `packages/shared` skeleton). ADR 0003 and 0009 are Proposed until verified.
+  `packages/shared` skeleton). ADR 0003 is Proposed until verified on headsets.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text)

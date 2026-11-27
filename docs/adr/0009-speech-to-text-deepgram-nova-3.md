@@ -1,6 +1,6 @@
 # 0009: Speech to text: Deepgram Nova-3 on Workers AI, streamed from the room
 
-- Status: Proposed (accept after a Japanese streaming test through the gateway)
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context
@@ -39,6 +39,25 @@ What the providers document (read 2026-11-27):
 - The model id and its parameters are service configuration (ADR 0007), so Flux or another
   provider can be tried without changing the protocol.
 
+## Verification
+
+Checked on 2026-11-27 with 13 seconds of synthesized Japanese speech (macOS `say`, 16 kHz
+mono linear16, sent in 100 ms chunks at real-time pace):
+
+- Workers AI's WebSocket endpoint for `@cf/deepgram/nova-3` with `language=ja`,
+  `interim_results=true` and `endpointing=300` returned interim results about once a
+  second and three final results, one per sentence, the last with `speech_final`. The text
+  was correct except that "AI" came out as "アイ" (a case for keyterm prompting).
+- A Durable Object under `vp dev` (local workerd) opened that WebSocket with
+  `fetch(url, { headers: { Upgrade: 'websocket', Authorization: ... } })`, forwarded a
+  client's binary frames to it and relayed the transcripts back. Binary frames from the
+  client arrive as `Blob` and have to be converted to `ArrayBuffer` before forwarding.
+  `Finalize` and `CloseStream` text messages are passed through and close the stream
+  cleanly.
+- Not yet checked: the same stream through AI Gateway's `workers-ai` realtime endpoint. It
+  needs an AI Gateway authentication token (`cf-aig-authorization`); a Wrangler login token
+  is rejected with 401.
+
 ## Alternatives
 
 - Deepgram Flux (`flux-general-multi`): turn detection could tell agents when someone has
@@ -52,9 +71,10 @@ What the providers document (read 2026-11-27):
 
 ## Consequences
 
-- Before accepting: check that Workers AI's nova-3 accepts `language=ja` over the
-  gateway's WebSocket and returns Japanese text, and that a Durable Object can hold that
-  outbound WebSocket while clients come and go.
+- Check the gateway route when `services/room` is built. If it does not work, connect to
+  Workers AI's own WebSocket endpoint instead; transcription works the same, but the
+  gateway's logs and limits do not cover it.
+- Pass product terms (for example "AI", "moxia") as keyterms.
 - One stream per participant costs about $0.0092 per participant-minute while microphones
   are on.
 - In one physical room every microphone hears every speaker, so streams overlap. How the
