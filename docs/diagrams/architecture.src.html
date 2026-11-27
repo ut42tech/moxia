@@ -164,7 +164,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="kicker">moxia / architecture / 2026-11</div>
       <h1>moxia architecture</h1>
     </div>
-    <p class="lede">Co-located MR with a personal AI agent per user. Rooms and agents are Durable Objects; everything kept lives in D1 and R2.</p>
+    <p class="lede">Co-located MR with a personal AI agent per user. Rooms and agents are Durable Objects; long jobs are Workflows; everything kept lives in D1, R2 and Vectorize.</p>
   </header>
 
   <div class="scroller">
@@ -241,10 +241,16 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <path class="n" d="M966 318 H1034" marker-end="url(#ar)"/>
       <path class="n" d="M710 394 V482" marker-end="url(#ar)"/>
       <text class="el" x="720" y="466" text-anchor="start">log</text>
-      <path class="n" d="M930 394 V518 H746" marker-end="url(#ar)"/>
-      <text class="el" x="838" y="510" text-anchor="middle">memory</text>
+      <path class="n" d="M930 394 V482" marker-end="url(#ar)"/>
+      <text class="el" x="940" y="466" text-anchor="start">starts</text>
+      <path class="n" d="M894 518 H746" marker-end="url(#ar)"/>
+      <text class="el" x="820" y="510" text-anchor="middle">memories</text>
+      <path class="n" d="M966 518 H1034" marker-end="url(#ar)"/>
+      <text class="el" x="1000" y="510" text-anchor="middle">embed</text>
       <path class="n" d="M1070 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="1080" y="466" text-anchor="start">images</text>
+      <text class="el" x="1080" y="466" text-anchor="start">search</text>
+      <path class="n" d="M930 594 V614 H1250 V600" marker-end="url(#ar)"/>
+      <text class="el" x="1160" y="607" text-anchor="middle">images</text>
       <path class="n dash" d="M218 760 H150" marker-end="url(#ar)"/>
       <text class="el" x="184" y="752" text-anchor="middle">checks</text>
       <path class="n dash" d="M290 760 H358" marker-end="url(#ar)"/>
@@ -303,7 +309,15 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
       <div class="name"><span>AI SDK</span></div><div class="role"><span>Zod tools</span></div>
     </div>
+    <div class="node" style="left:864px;top:488px">
+      <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
+      <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
+    </div>
     <div class="node" style="left:1004px;top:488px">
+      <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
+      <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
+    </div>
+    <div class="node" style="left:1184px;top:488px">
       <div class="tile"><img src="%%ICON_cfr2%%" alt=""></div>
       <div class="name"><span>R2</span></div><div class="role"><span>images</span></div>
     </div>
@@ -371,7 +385,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <div class="foot">
     <span>github.com/ut42tech/moxia</span>
-    <span>icons: svgl / gilbarbara logos / Cloudflare docs / deepgram.com / Vite+ repo / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>icons: svgl / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / Vite+ repo / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
