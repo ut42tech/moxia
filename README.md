@@ -11,7 +11,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces, public and private views) connects to the api Worker on Cloudflare, which routes it to a Room DO holding participants, speech, shared objects, alignment and the room log; each user's Agent DO (memory, AI SDK) reacts to room events; D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero." src="docs/images/architecture.png">
+  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
