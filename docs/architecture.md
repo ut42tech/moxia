@@ -1,10 +1,10 @@
 # Architecture
 
 - Status: Accepted, not implemented yet (the repo still has the earlier `apps/server` +
-  `packages/shared` skeleton). ADR 0003 and 0006 are Proposed until verified.
+  `packages/shared` skeleton). ADR 0003 is Proposed until verified on headsets.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
-  0006 (toolchain), 0007 (AI access), 0008 (protocol)
+  0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text)
 - Specs: 0001 (shared space), 0002 (rooms)
 
 ## What moxia is made of
@@ -88,8 +88,9 @@ mr-web ──WebSocket──▶ room (Worker → Room DO) ──events──▶ 
    `mr-web` opens a WebSocket to `room`, which routes it to that room's Durable Object,
    then gets the shared-space UUID (ADR 0003) to place public content.
 2. Poses and object edits go to the Room DO and are broadcast to the other participants.
-3. Speech is captured on each headset and streamed to the room for transcription. The room
-   appends utterances to the room log and emits events to each participant's agent.
+3. Speech is captured on each headset and streamed to the room, which transcribes it
+   through the AI Gateway (ADR 0009). The room appends utterances to the room log and
+   emits events to each participant's agent.
 4. The agent calls models through the AI Gateway and returns intents to the room, which
    forwards them to the right clients. Private intents go to their user only.
 
@@ -117,6 +118,5 @@ as an empty Worker) is decided in that plan.
 - Speaker attribution: in one room every headset microphone hears every speaker. How the
   room avoids duplicate utterances and assigns speakers (loudness comparison, diarization,
   cross-checking streams) is undecided and needs a recording test on real headsets.
-- Transcription provider: Workers AI Deepgram (nova-3 / flux) is the first candidate.
 - Whether the Shared Spaces feature needs internet access (the cloud backend assumes the
   lab is online anyway).

@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-The target layout is in `docs/architecture.md` (ADR 0004–0008; 0003 and 0006 Proposed until verified): `apps/mr-web`
+The target layout is in `docs/architecture.md` (ADR 0004–0009; 0003 Proposed until verified): `apps/mr-web`
 (IWSDK), `services/room` and `services/agent` (Cloudflare Workers), `packages/protocol`
 (Zod). It replaces the skeleton below when implementation starts. Do not create
 `apps/client`.
@@ -65,5 +65,5 @@ Run `pnpm typecheck && pnpm check` before declaring work done.
 cd apps && pnpm create @iwsdk@latest mr-web
 ```
 
-Create `packages/protocol` first. Then set `"name": "@moxia/mr-web"`, add it as a `workspace:*`
+Create `packages/protocol` first. Apply the Vite+ setup notes in ADR 0006. Then set `"name": "@moxia/mr-web"`, add it as a `workspace:*`
 dependency and a `"typecheck": "tsc --noEmit"` script, and run `pnpm install` from the root.
