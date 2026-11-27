@@ -7,13 +7,16 @@
 
 A room is one ongoing discussion, like a chat thread: people can start a new room for a
 fresh context, or go back to an earlier room and continue where they left off. Each room
-keeps its own conversation and context.
+keeps its own conversation and context. The room's title is the title of the discussion,
+and the room list plays the part of the conversation history list in an AI chat app.
 
 ## Behavior
 
 1. Before entering mixed reality, the user sees a list of rooms (newest activity first)
-   and a "new room" button. This screen is a normal 2D page in the browser.
-2. "New room" creates a room with a default title (date and time) that can be renamed.
+   and a "new room" button, like the conversation history of an AI chat app. Each entry
+   shows the room's title. This screen is a normal 2D page in the browser.
+2. "New room" creates a room with a default title (date and time). The title names the
+   discussion and can be renamed.
 3. Picking a room joins it. Co-located users pick the same room to be together; nothing
    joins a room automatically.
 4. A room keeps its log after everyone has left: the conversation, and a history of what
