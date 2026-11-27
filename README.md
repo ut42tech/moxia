@@ -11,7 +11,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: mr-web in Quest Browser talks to the room over WebSocket; the room, per-user agents, D1, R2 and AI Gateway run on Cloudflare; speech goes to Deepgram Nova-3 on Workers AI, and agents call LLM and image models through AI Gateway." src="docs/images/architecture.png">
+  <img alt="moxia architecture: inside each headset, apps/mr-web (room list, microphone, room connection, public and private views, SharedSpace on Quest Browser Shared Spaces); on Cloudflare, services/room (room Worker, Room DO with room log, participants, session objects, STT streams, alignment check, auto title) and services/agent (agent, memory, AI SDK), with static assets, R2, D1, AI Gateway and Deepgram Nova-3; model providers; the monorepo and its tooling; environments; and the architecture rules." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
