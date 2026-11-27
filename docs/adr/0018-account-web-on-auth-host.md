@@ -42,14 +42,21 @@ of those. It cannot run a passkey ceremony on its own host either.
 
 ### Two Workers on the auth host, split by path
 
-- `account-web` is deployed like `mr-web`: a Worker with static assets only, on the
-  **Custom Domain** `moxia-auth.ut42tech.com`.
-- `services/auth` moves from that Custom Domain to the **route**
-  `moxia-auth.ut42tech.com/api/*`. Better Auth keeps its default base path `/api/auth`;
-  every other endpoint of `auth` is also under `/api/`.
-- On one hostname, routes take precedence over a Custom Domain (Cloudflare's Workers routes
-  documentation). Requests under `/api/` reach `auth`; everything else is served by
+- Neither Worker owns the host. Its DNS record is set in Cloudflare DNS on its own, as a
+  proxied placeholder (`AAAA 100::`), and both Workers attach to it with **routes**, not a
+  Custom Domain:
+
+  | Route                           | Worker                                            |
+  | ------------------------------- | ------------------------------------------------- |
+  | `moxia-auth.ut42tech.com/api/*` | `services/auth`                                   |
+  | `moxia-auth.ut42tech.com/*`     | `account-web` (static assets only, like `mr-web`) |
+
+- When more than one route matches, the more specific one wins (Cloudflare's Workers
+  routes documentation). Requests under `/api/` reach `auth`; everything else is served by
   `account-web`.
+- `services/auth` moves from its Custom Domain to its route when `account-web` is built.
+  Better Auth keeps its default base path `/api/auth`; every other endpoint of `auth` is
+  also under `/api/`.
 - The pages and Better Auth share one origin. The approval page uses Better Auth's cookie
   session for one approval and signs out afterwards (ADR 0012). `account-web` needs no CORS
   entry in `auth`.
@@ -79,20 +86,24 @@ of those. It cannot run a passkey ceremony on its own host either.
 
 ## Alternatives
 
-| Alternative                                                                                                   | Why not                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth` renders the pages itself (Hono JSX)                                                                    | Fewest parts, but UI code and its deploys live inside the only service that handles credentials, and every new page grows that Worker                           |
-| `account-web` as `auth`'s own static assets (one Worker)                                                      | One deploy, but with the Cloudflare Vite plugin a Worker's assets are its own Vite client build, so the app's code would move into `services/auth`'s build      |
-| `account-web` on its own host, sharing the passkeys through Related Origin Requests (`/.well-known/webauthn`) | Keeps one host per app, but browser support is uneven, Better Auth's support is unknown, and it adds another moving part tied to the permanent relying party ID |
-| The console signs in with the device flow                                                                     | No new plugin, but an operator at a computer would scan a code with a phone to open a web page                                                                  |
-| Each web app registers its own passkeys (relying party ID = its host)                                         | Each app would need its own passkeys for the same account, and only `auth` may handle credentials (ADR 0012)                                                    |
+| Alternative                                                                                                           | Why not                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth` renders the pages itself (Hono JSX)                                                                            | Fewest parts, but UI code and its deploys live inside the only service that handles credentials, and every new page grows that Worker                           |
+| `account-web` as `auth`'s own static assets (one Worker)                                                              | One deploy, but with the Cloudflare Vite plugin a Worker's assets are its own Vite client build, so the app's code would move into `services/auth`'s build      |
+| `account-web` on its own host, sharing the passkeys through Related Origin Requests (`/.well-known/webauthn`)         | Keeps one host per app, but browser support is uneven, Better Auth's support is unknown, and it adds another moving part tied to the permanent relying party ID |
+| `account-web` on the host's Custom Domain, `auth` on the route `/api/*` (routes take precedence over a Custom Domain) | Works, but the Custom Domain creates the host's DNS record, so `auth` would depend on `account-web`: removing the app would cut off the service                 |
+| The console signs in with the device flow                                                                             | No new plugin, but an operator at a computer would scan a code with a phone to open a web page                                                                  |
+| Each web app registers its own passkeys (relying party ID = its host)                                                 | Each app would need its own passkeys for the same account, and only `auth` may handle credentials (ADR 0012)                                                    |
 
 ## Consequences
 
 - An exception to ADR 0016: `account-web` shares `auth`'s host. It is the only app that
   does, because its pages are the ones that use passkeys.
-- `auth`'s route must stay more specific than `account-web`'s Custom Domain. The DNS record
-  of the host comes from `account-web`'s Custom Domain.
+- The host's DNS record and both routes are set up by hand once, outside the Workers. A
+  route does not create a DNS record or a certificate; the host is a sibling of the zone, so
+  the free Universal SSL certificate covers it (as in ADR 0012).
+- `auth`'s route must stay more specific than `account-web`'s. Either Worker can be
+  redeployed or replaced without touching the other.
 - One more Worker for Workers Builds to deploy (ADR 0011).
 - Every web client signs in through the same pages, so the sign-in experience and its
   security headers live in one place.
@@ -102,7 +113,7 @@ of those. It cannot run a passkey ceremony on its own host either.
 ## To verify
 
 - [ ] On the first deploy, `/api/*` on the auth host reaches `auth` and every other path
-      reaches `account-web`.
+      reaches `account-web`, with both on routes over the placeholder DNS record.
 - [ ] Through the dev proxy, Better Auth's cookies and passkey registration work on
       `localhost`.
 - [ ] When the console is built: `oauthProvider` with a passkey-only `/sign-in`, no consent
