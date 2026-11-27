@@ -1,6 +1,6 @@
 # 0015: Agent memory: D1 is the record, Vectorize is the index
 
-- Status: Accepted (embedding model to be chosen after a Japanese retrieval test)
+- Status: Accepted; embedding model chosen by 0020 (EmbeddingGemma 2, 768 dimensions)
 - Date: 2026-11-27
 - Amends: 0010 (adds Vectorize as a derived index; details `agent_memory`)
 - Builds on: 0013 (Workflows)
