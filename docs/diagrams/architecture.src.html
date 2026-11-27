@@ -82,7 +82,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 
 .scroller { overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); }
 /* CANVAS SIZE: set width/height here AND on svg.edges AND its viewBox — keep the three in sync */
-.canvas { position: relative; width: 1224px; height: 1546px; background: var(--color-paper);
+.canvas { position: relative; width: 1838px; height: 1060px; background: var(--color-paper);
   background-image:
     linear-gradient(var(--color-rule) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
@@ -133,7 +133,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 .node .name span, .node .role span { background: var(--color-veil); backdrop-filter: blur(1.5px);
   padding: 0 var(--space-xs); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-svg.edges { position:absolute; inset:0; width:1224px; height:1546px; pointer-events:none; }
+svg.edges { position:absolute; inset:0; width:1838px; height:1060px; pointer-events:none; }
 .e  { stroke: var(--color-accent); stroke-width:1.6; fill:none; }   /* primary flow */
 .n  { stroke: var(--color-neutral); stroke-width:1.4; fill:none; }  /* internal */
 path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
@@ -192,28 +192,31 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     <div class="group ga-nested" style="left:590px; top:648px; width:404px; height:210px;">
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO</div>
     </div>
-    <div class="group gb" style="left:24px; top:1070px; width:530px; height:210px;">
-      <div class="g-label"><img class="lt" src="%%ICON_github%%" alt=""><img class="dk" src="%%ICON_github_dark%%" alt="">CI/CD</div>
+    <div class="group gb" style="left:1214px; top:12px; width:600px; height:190px;">
+      <div class="g-label"><img class="lt" src="%%ICON_threejs%%" alt=""><img class="dk" src="%%ICON_threejs_dark%%" alt="">MR client</div>
     </div>
-    <div class="group gb" style="left:600px; top:1070px; width:600px; height:210px;">
-      <div class="g-label"><img src="%%ICON_viteplus%%" alt="">Vite+ · VoidZero</div>
+    <div class="group gb" style="left:1214px; top:220px; width:600px; height:190px;">
+      <div class="g-label"><img class="lt" src="%%ICON_react%%" alt=""><img class="dk" src="%%ICON_react_dark%%" alt="">Web UI</div>
     </div>
-    <div class="group gb" style="left:24px; top:1312px; width:600px; height:210px;">
+    <div class="group gb" style="left:1214px; top:428px; width:600px; height:190px;">
       <div class="g-label"><img src="%%ICON_typescript%%" alt="">Toolchain</div>
     </div>
-    <div class="group gb" style="left:670px; top:1312px; width:530px; height:210px;">
-      <div class="g-label"><img class="lt" src="%%ICON_react%%" alt=""><img class="dk" src="%%ICON_react_dark%%" alt="">Web UI</div>
+    <div class="group gb" style="left:1214px; top:636px; width:600px; height:190px;">
+      <div class="g-label"><img src="%%ICON_viteplus%%" alt="">Vite+ · VoidZero</div>
+    </div>
+    <div class="group gb" style="left:1214px; top:844px; width:600px; height:190px;">
+      <div class="g-label"><img class="lt" src="%%ICON_github%%" alt=""><img class="dk" src="%%ICON_github_dark%%" alt="">CI/CD</div>
     </div>
 
     <!-- EDGES ============================================================= -->
-    <svg class="edges" viewBox="0 0 1224 1546" aria-hidden="true">
+    <svg class="edges" viewBox="0 0 1838 1060" aria-hidden="true">
       <defs>
         <!-- context-stroke inherits the line's color, so theme switches (incl. dark)
              recolor arrowheads automatically. #open is for AWS diagrams -->
-        <marker id="ar" viewBox="0 0 1224 1546" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <marker id="ar" viewBox="0 0 1838 1060" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/>
         </marker>
-        <marker id="open" viewBox="0 0 1224 1546" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <marker id="open" viewBox="0 0 1838 1060" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
           <path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
         </marker>
       </defs>
@@ -245,8 +248,10 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <text class="el a" x="834" y="490" text-anchor="middle">stream</text>
       <path class="e" d="M904 462 V440" marker-end="url(#ar)"/>
       <text class="el a" x="914" y="452" text-anchor="start">STT</text>
-      <path class="e" d="M940 498 H1068" marker-end="url(#ar)"/>
-      <text class="el a" x="1004" y="490" text-anchor="middle">text · image</text>
+      <path class="e" d="M940 486 H1000 V358 H1088" marker-end="url(#ar)"/>
+      <text class="el a" x="1044" y="350" text-anchor="middle">think · draw</text>
+      <path class="e" d="M940 510 H1000 V738 H1088" marker-end="url(#ar)"/>
+      <text class="el a" x="1044" y="730" text-anchor="middle">decide</text>
       <path class="e" d="M704 574 V702" marker-start="url(#ar)" marker-end="url(#ar)"/>
       <text class="el a" x="714" y="626" text-anchor="start">events ⇄ intents</text>
       <path class="n" d="M740 738 H868" marker-end="url(#ar)"/>
@@ -264,12 +269,12 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <text class="el" x="914" y="872" text-anchor="start">search</text>
       <path class="n" d="M704 994 V1016 H354 V1000" marker-end="url(#ar)"/>
       <text class="el" x="470" y="1008" text-anchor="middle">images</text>
-      <path class="n dash" d="M253 1160 H150" marker-end="url(#ar)"/>
-      <text class="el" x="201" y="1152" text-anchor="middle">checks</text>
-      <path class="n dash" d="M325 1160 H428" marker-end="url(#ar)"/>
-      <text class="el" x="376" y="1152" text-anchor="middle">push</text>
-      <path class="n dash" d="M464 1124 V1046" marker-end="url(#ar)"/>
-      <text class="el" x="474" y="1100" text-anchor="start">cf deploy</text>
+      <path class="n dash" d="M1478 930 H1340" marker-end="url(#ar)"/>
+      <text class="el" x="1409" y="922" text-anchor="middle">push</text>
+      <path class="n dash" d="M1550 930 H1688" marker-end="url(#ar)"/>
+      <text class="el" x="1619" y="922" text-anchor="middle">checks</text>
+      <path class="n dash" d="M1268 930 H1026" marker-end="url(#ar)"/>
+      <text class="el" x="1147" y="922" text-anchor="middle">cf deploy</text>
     </svg>
 
     <!-- NODES ============================================================= -->
@@ -340,7 +345,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     </div>
     <div class="node" style="left:838px;top:888px">
       <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
-      <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
+      <div class="name"><span>Vectorize</span></div><div class="role"><span>EmbeddingGemma 2</span></div>
     </div>
     <div class="node" style="left:838px;top:328px">
       <div class="tile"><img src="%%ICON_deepgram%%" alt=""></div>
@@ -350,65 +355,81 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_cfgateway%%" alt=""></div>
       <div class="name"><span>AI Gateway</span></div><div class="role"><span>logs · limits</span></div>
     </div>
-    <div class="node" style="left:1038px;top:468px">
+    <div class="node" style="left:1058px;top:328px">
       <div class="tile"><img src="%%ICON_openai%%" alt=""></div>
       <div class="name"><span>OpenAI</span></div><div class="role"><span>GPT-6 · GPT Image</span></div>
     </div>
-    <div class="node" style="left:48px;top:1130px">
-      <div class="tile"><img src="%%ICON_actions%%" alt=""></div>
-      <div class="name"><span>GitHub Actions</span></div><div class="role"><span>check · test</span></div>
+    <div class="node" style="left:1058px;top:708px">
+      <div class="tile"><img src="%%ICON_jev%%" alt=""></div>
+      <div class="name"><span>Jev</span></div><div class="role"><span>TypeSafe · decisions</span></div>
     </div>
-    <div class="node" style="left:223px;top:1130px">
-      <div class="tile"><img src="%%ICON_github%%" alt=""></div>
-      <div class="name"><span>GitHub</span></div><div class="role"><span>repository</span></div>
+    <div class="node" style="left:1238px;top:68px">
+      <div class="tile"><img src="%%ICON_iwsdk%%" alt=""></div>
+      <div class="name"><span>IWSDK</span></div><div class="role"><span>scene · ECS · editor</span></div>
     </div>
-    <div class="node" style="left:398px;top:1130px">
-      <div class="tile"><img src="%%ICON_cfworkers%%" alt=""></div>
-      <div class="name"><span>Workers Builds</span></div><div class="role"><span>deploy · previews</span></div>
+    <div class="node" style="left:1448px;top:68px">
+      <div class="tile"><img src="%%ICON_threejs%%" alt=""></div>
+      <div class="name"><span>Three.js</span></div><div class="role"><span>rendering</span></div>
     </div>
-    <div class="node" style="left:624px;top:1130px">
-      <div class="tile"><img src="%%ICON_vite%%" alt=""></div>
-      <div class="name"><span>Vite</span></div><div class="role"><span>dev server</span></div>
+    <div class="node" style="left:1658px;top:68px">
+      <div class="tile"><img src="%%ICON_uikit%%" alt=""></div>
+      <div class="name"><span>UIKit</span></div><div class="role"><span>spatial UI</span></div>
     </div>
-    <div class="node" style="left:764px;top:1130px">
-      <div class="tile"><img src="%%ICON_vitest%%" alt=""></div>
-      <div class="name"><span>Vitest</span></div><div class="role"><span>tests</span></div>
-    </div>
-    <div class="node" style="left:904px;top:1130px">
-      <div class="tile"><img src="%%ICON_rolldown%%" alt=""></div>
-      <div class="name"><span>Rolldown</span></div><div class="role"><span>bundler</span></div>
-    </div>
-    <div class="node" style="left:1044px;top:1130px">
-      <div class="tile"><img src="%%ICON_oxc%%" alt=""></div>
-      <div class="name"><span>Oxlint · Oxfmt</span></div><div class="role"><span>lint · format</span></div>
-    </div>
-    <div class="node" style="left:48px;top:1372px">
-      <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
-      <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
-    </div>
-    <div class="node" style="left:188px;top:1372px">
-      <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
-      <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
-    </div>
-    <div class="node" style="left:328px;top:1372px">
-      <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
-      <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
-    </div>
-    <div class="node" style="left:468px;top:1372px">
-      <div class="tile"><img src="%%ICON_cloudflare%%" alt=""></div>
-      <div class="name"><span>cf</span></div><div class="role"><span>Cloudflare CLI</span></div>
-    </div>
-    <div class="node" style="left:694px;top:1372px">
+    <div class="node" style="left:1238px;top:276px">
       <div class="tile"><img src="%%ICON_react%%" alt=""></div>
       <div class="name"><span>React</span></div><div class="role"><span>web apps</span></div>
     </div>
-    <div class="node" style="left:869px;top:1372px">
+    <div class="node" style="left:1448px;top:276px">
       <div class="tile"><img src="%%ICON_tailwind%%" alt=""></div>
       <div class="name"><span>Tailwind CSS</span></div><div class="role"><span>styling</span></div>
     </div>
-    <div class="node" style="left:1044px;top:1372px">
+    <div class="node" style="left:1658px;top:276px">
       <div class="tile"><img src="%%ICON_shadcn%%" alt=""></div>
       <div class="name"><span>shadcn/ui</span></div><div class="role"><span>components</span></div>
+    </div>
+    <div class="node" style="left:1238px;top:484px">
+      <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
+      <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
+    </div>
+    <div class="node" style="left:1378px;top:484px">
+      <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
+      <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
+    </div>
+    <div class="node" style="left:1518px;top:484px">
+      <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
+      <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
+    </div>
+    <div class="node" style="left:1658px;top:484px">
+      <div class="tile"><img src="%%ICON_cloudflare%%" alt=""></div>
+      <div class="name"><span>cf</span></div><div class="role"><span>Cloudflare CLI</span></div>
+    </div>
+    <div class="node" style="left:1238px;top:692px">
+      <div class="tile"><img src="%%ICON_vite%%" alt=""></div>
+      <div class="name"><span>Vite</span></div><div class="role"><span>dev server</span></div>
+    </div>
+    <div class="node" style="left:1378px;top:692px">
+      <div class="tile"><img src="%%ICON_vitest%%" alt=""></div>
+      <div class="name"><span>Vitest</span></div><div class="role"><span>tests</span></div>
+    </div>
+    <div class="node" style="left:1518px;top:692px">
+      <div class="tile"><img src="%%ICON_rolldown%%" alt=""></div>
+      <div class="name"><span>Rolldown</span></div><div class="role"><span>bundler</span></div>
+    </div>
+    <div class="node" style="left:1658px;top:692px">
+      <div class="tile"><img src="%%ICON_oxc%%" alt=""></div>
+      <div class="name"><span>Oxlint · Oxfmt</span></div><div class="role"><span>lint · format</span></div>
+    </div>
+    <div class="node" style="left:1238px;top:900px">
+      <div class="tile"><img src="%%ICON_cfworkers%%" alt=""></div>
+      <div class="name"><span>Workers Builds</span></div><div class="role"><span>deploy · previews</span></div>
+    </div>
+    <div class="node" style="left:1448px;top:900px">
+      <div class="tile"><img src="%%ICON_github%%" alt=""></div>
+      <div class="name"><span>GitHub</span></div><div class="role"><span>repository</span></div>
+    </div>
+    <div class="node" style="left:1658px;top:900px">
+      <div class="tile"><img src="%%ICON_actions%%" alt=""></div>
+      <div class="name"><span>GitHub Actions</span></div><div class="role"><span>check · test</span></div>
     </div>
 
   </div>
@@ -422,7 +443,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <div class="foot">
     <span>github.com/ut42tech/moxia</span>
-    <span>icons: svgl / devicon / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / Vite+ repo / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>icons: svgl / devicon / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / Vite+ repo / typesafe.ai / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
