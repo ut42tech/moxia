@@ -20,8 +20,14 @@ function builtModules(out: string) {
   }));
 }
 
-/** Miniflare options for each bound Worker, from its config and built output. */
+/**
+ * Miniflare options for each bound Worker, from its config and built output.
+ * Builds them first: the output is git-ignored, and its chunk names change between builds.
+ */
 export function boundWorkers() {
+  for (const service of services) {
+    execFileSync('vp', ['build'], { cwd: dir(service), stdio: 'ignore' });
+  }
   return services.map((service) => {
     const config = unstable_readConfig({ config: resolve(dir(service), 'wrangler.jsonc') });
     // The Vite plugin writes each Worker to dist/<name with underscores>/.
@@ -43,11 +49,4 @@ export function boundWorkers() {
       ),
     };
   });
-}
-
-/** Vitest global setup: build the bound Workers so their output exists. */
-export default function setup(): void {
-  for (const service of services) {
-    execFileSync('vp', ['build'], { cwd: dir(service), stdio: 'ignore' });
-  }
 }

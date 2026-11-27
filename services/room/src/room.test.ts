@@ -1,3 +1,4 @@
+import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 
@@ -45,4 +46,25 @@ describe('Room WebSocket', () => {
     const res = await env.ROOM.getByName('r1').fetch('https://room/connect');
     expect(res.status).toBe(426);
   });
+});
+
+test('a hello queued behind a bad frame is dropped once the socket is closing', async () => {
+  // A burst like `bad`, `hello`: the bad frame closes the socket, but the hello is still
+  // delivered. Sending on a closing socket throws, so the room must not try.
+  const sent: string[] = [];
+  const closing = {
+    readyState: WebSocket.CLOSING,
+    send: (data: string) => {
+      sent.push(data);
+      throw new TypeError("Can't call WebSocket send() after close()");
+    },
+    close: () => {},
+    deserializeAttachment: () => ({ roomId: 'r1' }),
+  } as unknown as WebSocket;
+  await runInDurableObject(env.ROOM.getByName('r1'), async (room) => {
+    await expect(
+      room.webSocketMessage(closing, '{"type":"hello","protocol":1}'),
+    ).resolves.toBeUndefined();
+  });
+  expect(sent).toEqual([]);
 });

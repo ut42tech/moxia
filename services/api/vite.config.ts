@@ -16,5 +16,6 @@ export default defineConfig({
     }),
     mkcert(),
   ],
-  server: { host: true, port: 8787, strictPort: true },
+  // cors: false — the Worker's own CORS (ALLOWED_ORIGINS) is the only one, as in production.
+  server: { host: true, port: 8787, strictPort: true, cors: false },
 });

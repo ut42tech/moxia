@@ -13,5 +13,4 @@ export default defineConfig({
       },
     }),
   ],
-  test: { globalSetup: ['./test/workers.ts'] },
 });

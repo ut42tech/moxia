@@ -19,6 +19,8 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   }
 
   override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
+    // Frames queued behind one that closed the socket are still delivered; drop them.
+    if (ws.readyState !== WebSocket.OPEN) return;
     const msg = typeof data === 'string' ? parseClientMessage(data) : null;
     if (msg?.type !== 'hello') {
       ws.close(1008, 'invalid message');
