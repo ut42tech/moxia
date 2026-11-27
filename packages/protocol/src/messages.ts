@@ -16,16 +16,25 @@ export const serverMessage = z.discriminatedUnion('type', [
 export type ClientMessage = z.infer<typeof clientMessage>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 
-/** Parses a message from a client. Returns null for bad JSON or an unknown shape; never throws. */
-export function parseClientMessage(data: string): ClientMessage | null {
+function parse<T>(schema: z.ZodType<T>, data: string): T | null {
   let json: unknown;
   try {
     json = JSON.parse(data);
   } catch {
     return null;
   }
-  const result = clientMessage.safeParse(json);
+  const result = schema.safeParse(json);
   return result.success ? result.data : null;
+}
+
+/** Parses a message from a client. Returns null for bad JSON or an unknown shape; never throws. */
+export function parseClientMessage(data: string): ClientMessage | null {
+  return parse(clientMessage, data);
+}
+
+/** Parses a message from a service. Returns null for bad JSON or an unknown shape; never throws. */
+export function parseServerMessage(data: string): ServerMessage | null {
+  return parse(serverMessage, data);
 }
 
 export function encodeServerMessage(msg: ServerMessage): string {

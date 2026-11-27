@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { encodeServerMessage, parseClientMessage } from './index';
+import { encodeServerMessage, parseClientMessage, parseServerMessage } from './index';
 
 describe('parseClientMessage', () => {
   test('accepts a hello for the current protocol version', () => {
@@ -22,4 +22,21 @@ describe('encodeServerMessage', () => {
     const msg = { type: 'welcome', protocol: 1, roomId: 'r1' } as const;
     expect(JSON.parse(encodeServerMessage(msg))).toEqual(msg);
   });
+});
+
+describe('parseServerMessage', () => {
+  test('accepts a welcome', () => {
+    expect(parseServerMessage('{"type":"welcome","protocol":1,"roomId":"r1"}')).toEqual({
+      type: 'welcome',
+      protocol: 1,
+      roomId: 'r1',
+    });
+  });
+
+  test.each([['not json'], ['{"type":"welcome","protocol":1}'], ['{"type":"hello","protocol":1}']])(
+    'returns null for %j',
+    (data) => {
+      expect(parseServerMessage(data)).toBeNull();
+    },
+  );
 });
