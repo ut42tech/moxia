@@ -79,11 +79,11 @@ check in ADR 0006 ran only one Worker).
 
 Approaches considered:
 
-| Approach                                                                      | Trade-off                                                                                                                                                            | Result                  |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 1. One host per app; a thin Worker in each web app forwards `/api` to `api`   | One origin and no CORS, but `api`'s public address belongs to one app; every new web app needs its own forwarder, and native clients would depend on an app's host | Rejected                |
-| 2. `api` on its own host, like `auth`                                         | CORS (simple, no credentials) and several dev servers; in return every client sees the same `api` and services and apps are uniformly separate                      | **Chosen**              |
-| 3. `api` serves the app's files                                               | Fewest moving parts, but couples the app to the API                                                                                                                  | Dropped early           |
+| Approach                                                                    | Trade-off                                                                                                                                                          | Result        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| 1. One host per app; a thin Worker in each web app forwards `/api` to `api` | One origin and no CORS, but `api`'s public address belongs to one app; every new web app needs its own forwarder, and native clients would depend on an app's host | Rejected      |
+| 2. `api` on its own host, like `auth`                                       | CORS (simple, no credentials) and several dev servers; in return every client sees the same `api` and services and apps are uniformly separate                     | **Chosen**    |
+| 3. `api` serves the app's files                                             | Fewest moving parts, but couples the app to the API                                                                                                                | Dropped early |
 
 ### Room and agent call each other through Durable Object bindings
 
@@ -94,11 +94,11 @@ something like `agent.onEvent(event)`, and the agent calls something like
 `room.deliverIntent(intent)` whenever it has one, even minutes later after a Workflow
 (ADR 0013). No connection is held open, so the room can hibernate.
 
-| Approach                                                             | Trade-off                                                                                                  | Result     |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
-| a. Bindings in both directions; each side calls the other            | A reference cycle between the `room` and `agent` Workers (first deploy order to be checked); no held state | **Chosen** |
-| b. The room passes a callback with each event; the agent calls it    | No cycle, but the callback ends with the call or when the room hibernates, so long jobs cannot answer      | Rejected   |
-| c. The room keeps a WebSocket open to each agent                     | The room cannot hibernate while it is open                                                                 | Rejected   |
+| Approach                                                          | Trade-off                                                                                                  | Result     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
+| a. Bindings in both directions; each side calls the other         | A reference cycle between the `room` and `agent` Workers (first deploy order to be checked); no held state | **Chosen** |
+| b. The room passes a callback with each event; the agent calls it | No cycle, but the callback ends with the call or when the room hibernates, so long jobs cannot answer      | Rejected   |
+| c. The room keeps a WebSocket open to each agent                  | The room cannot hibernate while it is open                                                                 | Rejected   |
 
 This is recorded as a new ADR (0017) as part of this work. The method names above are
 placeholders; the real interfaces come with the first agent feature.

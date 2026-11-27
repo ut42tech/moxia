@@ -39,11 +39,13 @@
 ### Task 1: Root toolchain on Vite+, skeleton removed
 
 **Files:**
+
 - Delete: `apps/server/`, `packages/shared/`, `biome.json`
 - Create: `vite.config.ts`, `.node-version`
 - Modify: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.gitignore`, `.github/workflows/ci.yml`, `pnpm-lock.yaml`
 
 **Interfaces:**
+
 - Produces: root scripts `dev` (`vp run -r --parallel dev`), `build` (`vp run -r build`), `test` (`vp run -r test`), `check` (`vp check`), `fix` (`vp check --fix`, or the closest Vite+ equivalent), `types` (`vp run -r types`). Every later package defines `dev`/`build`/`test`/`types` scripts as it needs them.
 - Produces: `tsconfig.base.json` with `module: "esnext"`, `moduleResolution: "bundler"`, `target`/`lib` `es2024`, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, `noEmit`, `skipLibCheck`. It drops `erasableSyntaxOnly` and `allowImportingTsExtensions`, which only existed for Node type stripping.
 
@@ -63,9 +65,11 @@
 ### Task 2: `packages/protocol`
 
 **Files:**
+
 - Create: `packages/protocol/package.json`, `tsconfig.json`, `vite.config.ts` (test only), `src/index.ts`, `src/messages.ts`, `src/rpc.ts`, `src/messages.test.ts`
 
 **Interfaces:**
+
 - Produces (`@moxia/protocol`):
   - `PROTOCOL_VERSION = 1`
   - `ClientMessage = z.infer<typeof clientMessage>`, where `clientMessage` is a discriminated union on `type` with one member, `{ type: 'hello', protocol: 1 }`
@@ -92,9 +96,11 @@
 This is the first Worker. It also settles the Worker test setup, which later tasks reuse.
 
 **Files:**
+
 - Create: `services/auth/package.json`, `wrangler.jsonc`, `vite.config.ts`, `tsconfig.json`, `.dev.vars.example`, `worker-configuration.d.ts` (generated), `src/index.ts`, `src/index.test.ts`
 
 **Interfaces:**
+
 - Produces: `GET /health` → `200 { service: 'auth', ok: true }`. Any other path → `404`. CORS via Hono `cors()` with `origin` checked against `ALLOWED_ORIGINS`.
 - Produces for `api`: Worker `moxia-auth`, called over a service binding at `GET /health`.
 - `wrangler.jsonc`:
@@ -127,10 +133,12 @@ This is the first Worker. It also settles the Worker test setup, which later tas
 ### Task 4: `services/room` and `services/agent` (Durable Objects, bound both ways)
 
 **Files:**
+
 - Create in `services/room/` and `services/agent/` alike: `package.json`, `wrangler.jsonc`, `vite.config.ts`, `tsconfig.json`, `worker-configuration.d.ts`, `src/index.ts`
 - Create: `services/room/src/room.ts`, `services/room/src/room.test.ts`, `services/agent/src/user-agent.ts`
 
 **Interfaces:**
+
 - Consumes: `parseClientMessage`, `encodeServerMessage`, `PROTOCOL_VERSION`, `RoomRpc`, `AgentRpc`, `RoomWiring` (Task 2).
 - Produces in `room`:
   - `export class Room extends DurableObject<Env> implements RoomRpc`.
@@ -164,9 +172,11 @@ This is the first Worker. It also settles the Worker test setup, which later tas
 ### Task 5: `services/api` (health, room WebSocket route, CORS)
 
 **Files:**
+
 - Create: `services/api/package.json`, `wrangler.jsonc`, `vite.config.ts`, `tsconfig.json`, `.dev.vars.example`, `worker-configuration.d.ts`, `src/index.ts`, `src/health.ts`, `src/rooms.ts`, `src/origins.ts`, `src/stubs.ts`, `src/index.test.ts`
 
 **Interfaces:**
+
 - Consumes: `RoomRpc`, `AgentRpc`, `RoomWiring` (Task 2); Workers `moxia-auth`, `moxia-room`, `moxia-agent` (Tasks 3–4).
 - Produces `GET /health`:
   - production → `200 { service: 'api', ok: true }`
@@ -202,10 +212,12 @@ This is the first Worker. It also settles the Worker test setup, which later tas
 ### Task 6: `apps/mr-web` from the IWSDK template, with a throwaway wiring view
 
 **Files:**
+
 - Create: `apps/mr-web/` from `pnpm create @iwsdk@latest mr-web` (AR, TypeScript), then modify `package.json`, `vite.config.ts`, `wrangler.jsonc` (static assets only)
 - Create: `apps/mr-web/src/service-urls.ts`, `src/service-urls.test.ts`, `src/wiring-view.ts`
 
 **Interfaces:**
+
 - Consumes: `/health` on api and auth, `/rooms/:roomId/connect` (Tasks 3, 5), `PROTOCOL_VERSION` and the message types (Task 2).
 - Produces `serviceUrls(location: { protocol: string; hostname: string }, env: { VITE_API_URL?: string; VITE_AUTH_URL?: string }): { api: string; auth: string }`:
   - uses the env values when set (production: `https://moxia-api.ut42tech.com`, `https://moxia-auth.ut42tech.com` in `.env.production`)
@@ -216,6 +228,7 @@ This is the first Worker. It also settles the Worker test setup, which later tas
   - WebSocket `hello` → `welcome` on room `wiring`
 
   The header comment says it is replaced by spec 0001's UI. No test beyond the manual check.
+
 - `package.json`: `"name": "@moxia/mr-web"`, depends on `@moxia/protocol` (`workspace:*`), scripts `dev`/`build`/`test` with `vp`. Drop the template's own lint/format tooling if any.
 - `wrangler.jsonc`: `name: "moxia-mr-web"`, `assets: { directory: "./dist" }` (no `main`), `routes: [{ pattern: "moxia.ut42tech.com", custom_domain: true }]`.
 
@@ -236,6 +249,7 @@ This is the first Worker. It also settles the Worker test setup, which later tas
 ### Task 7: Docs, ADRs, CI green
 
 **Files:**
+
 - Create: `docs/adr/0016-service-hosts.md`, `docs/adr/0017-room-agent-bindings.md`
 - Modify:
   - `docs/adr/0004-backend-on-cloudflare.md` (Status line: local dev section amended by 0016)
