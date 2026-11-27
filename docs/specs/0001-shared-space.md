@@ -13,22 +13,27 @@ agents placed in the room) builds on this common coordinate space.
 
 1. A user picks a moxia room (spec 0002), then enters mixed reality (passthrough) in
    Quest Browser.
-2. The client asks the browser for the shared space of the physical room. Until the space
-   has a UUID, the user sees a short "aligning" status and shared content is hidden.
-3. Shared content of the moxia room is placed in the shared space's coordinates, so every
+2. The client asks the browser for the shared space of the physical room and reports its
+   UUID to the moxia room. Until the client is aligned (ADR 0003), the user sees a short
+   "aligning" status and public content is hidden.
+3. Public content of the moxia room is placed in the shared space's coordinates, so every
    co-located participant sees it at the same physical spot. The UUID is used only for
    coordinates; it does not choose the moxia room.
 4. Each user sees a marker at the head of every other participant, and one shared test
    object. Any user can grab and move the test object; the others see it move.
-5. A headset that enters after others may first get a temporary space of its own. When the
-   browser replaces it with the others' space, the client only updates its transform; it
-   stays in the same moxia room and then sees the content where the others see it.
+5. A headset that enters after others first gets a temporary space of its own. When the
+   browser replaces it with the others' space, the client becomes aligned; it stays in the
+   same moxia room and then sees the content where the others see it. The first headset
+   becomes aligned when it is alone in the moxia room or when another participant reports
+   the same UUID, without waiting on a timer.
 6. A user who exits and re-enters mixed reality rejoins the others in the same moxia room.
    When everyone has left, the shared space is gone; the next session gets a new one
    (spec 0002 says what happens to the room's objects).
-7. Content can be attached either to the shared space (seen by everyone at the same
-   place) or to the user's own space (seen only by that user). This spec only uses the
-   shared side; it fixes the boundary so later features can use both.
+7. Every piece of content is either **public** (seen by everyone in the moxia room, at the
+   same place) or **private** (seen only by its user). Public content is owned and synced by
+   the room. Private content exists only in its user's client and is never sent to the
+   other participants. There is no visibility for a subset of the participants. This spec
+   only uses public content; it fixes the boundary so later features can use both.
 8. If the shared space is not available (the browser flag is off, another browser, or the
    desktop emulator), the client falls back to its local space and says it is not
    co-located. Two emulator tabs in the same moxia room still see each other's markers.
@@ -39,6 +44,8 @@ agents placed in the room) builds on this common coordinate space.
       sees the other user's head marker at the other user's real head.
 - [ ] The shared test object appears at the same physical spot on both headsets, checked by
       both users pointing at it with a controller.
+- [ ] Each headset can show its shared-space UUID and alignment state, and both headsets
+      report the same UUID once aligned.
 - [ ] Moving the test object on one headset moves it on the other while it is being moved,
       not only after release.
 - [ ] A headset that enters mixed reality after the others sees the test object where they
@@ -56,7 +63,7 @@ agents placed in the room) builds on this common coordinate space.
 - Manual calibration (e.g. touching reference points) as a fallback for real headsets.
 - Headsets other than Meta Quest; remote users.
 - Keeping content at the same physical place across sessions (persistent anchors).
-- Avatars beyond a head marker, voice, agents, and personal (single-user) content.
+- Avatars beyond a head marker, voice, agents, and private content.
 - User accounts. A client identifies itself with an anonymous id kept in the browser, so it
   stays the same across exiting and re-entering mixed reality.
 - Access control on the deployed endpoints. It must be decided before any model call is
