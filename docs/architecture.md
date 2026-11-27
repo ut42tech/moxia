@@ -7,6 +7,13 @@
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text)
 - Specs: 0001 (shared space), 0002 (rooms)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
+  <img alt="moxia architecture diagram" src="images/architecture.png">
+</picture>
+
+The diagram's source is [`diagrams/architecture.src.html`](diagrams/architecture.src.html).
+
 ## What moxia is made of
 
 moxia has three kinds of things, and the code is split the same way.

@@ -1,30 +1,70 @@
 # moxia
 
-Mixed-reality communication with personal AI agents. Co-located users wearing headsets each have their own AI agent, placed in the shared physical space, which helps them understand each other.
+Mixed-reality communication with personal AI agents. People wearing headsets in the same
+room each have their own AI agent. The agents follow the conversation and show summaries,
+images and other help, either to their own user or to everyone in the room.
 
-Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest).
+Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudflare.
 
-> Work in progress. Part of a master's research project at Nagasaki University.
+> Work in progress. Part of a master's research project at Nagasaki University. The
+> architecture below is decided; implementation has not started yet.
 
-## Getting started
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="moxia architecture: mr-web in Quest Browser talks to the room over WebSocket; the room, per-user agents, D1, R2 and AI Gateway run on Cloudflare; speech goes to Deepgram Nova-3 on Workers AI, and agents call LLM and image models through AI Gateway." src="docs/images/architecture.png">
+</picture>
 
-```sh
-pnpm install
-cp apps/server/.env.example apps/server/.env
-pnpm dev
-```
+## How it works
 
-Requires Node.js 22.18+ and pnpm.
+- **Room**: one ongoing discussion, like a chat thread. Users pick a room before they
+  join. It keeps its log (the conversation, and what was generated and shared) for good.
+  Objects placed in the space last only for the session.
+- **Shared space**: headsets in one physical room share a coordinate space through Quest
+  Browser's Shared Spaces, so everyone sees shared content at the same spot.
+- **Agent**: each user has one. It reads the room's conversation and returns what to show
+  and for whom. It does not know about XR; the client decides where to place things.
+- **Public and private**: content is either seen by everyone in the room or only by its
+  user. The room syncs public content; private content stays in its user's client.
+
+Details: [`docs/architecture.md`](docs/architecture.md).
+
+## Stack
+
+| Part           | Choice                                                           | Decision                                                               |
+| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Client         | IWSDK on WebXR, in Quest Browser                                 | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                 |
+| Co-location    | Quest Browser Shared Spaces (experimental)                       | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md) (Proposed) |
+| Backend        | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2          | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                     |
+| Repository     | pnpm monorepo: `apps/`, `services/`, `packages/`                 | [ADR 0005](docs/adr/0005-monorepo-layout.md)                           |
+| Toolchain      | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                  | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                       |
+| Models         | AI SDK through Cloudflare AI Gateway                             | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)          |
+| Protocol       | Zod schemas, exported as JSON Schema                             | [ADR 0008](docs/adr/0008-protocol-zod.md)                              |
+| Speech to text | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)            |
 
 ## Repository
 
-| Path              | What                                       |
-| ----------------- | ------------------------------------------ |
-| `apps/client`     | IWSDK app                                  |
-| `apps/server`     | Room sync and LLM calls                    |
-| `packages/shared` | Protocol types shared by client and server |
-| `docs/specs`      | Feature specs                              |
-| `docs/adr`        | Architecture decision records              |
+Target layout (see [`docs/architecture.md`](docs/architecture.md)):
+
+| Path                | What                                           |
+| ------------------- | ---------------------------------------------- |
+| `apps/mr-web`       | Co-located MR client (IWSDK)                   |
+| `services/room`     | Room Durable Object and the clients' WebSocket |
+| `services/agent`    | One agent per user                             |
+| `packages/protocol` | Wire messages as Zod schemas                   |
+| `docs/specs`        | Feature specs                                  |
+| `docs/adr`          | Architecture decision records                  |
+
+The repository still holds the earlier skeleton (`apps/server`, `packages/shared`, Biome).
+It is replaced when implementation starts.
+
+## Getting started
+
+Requires Node.js 22.18+ and pnpm.
+
+```sh
+pnpm install
+pnpm typecheck && pnpm check
+```
 
 ## License
 
