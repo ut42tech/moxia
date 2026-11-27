@@ -7,7 +7,8 @@ images and other help, either to their own user or to everyone in the room.
 Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudflare.
 
 > Work in progress. Part of a master's research project at Nagasaki University. The
-> architecture below is decided; implementation has not started yet.
+> architecture below is decided, and every part runs and is wired, but none has features
+> yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
@@ -52,10 +53,12 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Realtime            | One WebSocket per client to its room; no voice relay co-located  | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                   |
 | Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI  | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                |
 | Sign-in             | Better Auth in its own Worker; passkeys and device codes         | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md) (Proposed) |
+| Hosts               | Each service on its own host; apps are static files              | [ADR 0016](docs/adr/0016-service-hosts.md)                                |
+| Room ↔ agent        | Durable Object bindings both ways, no open connection            | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                          |
 
 ## Repository
 
-Target layout (see [`docs/architecture.md`](docs/architecture.md)):
+Layout (see [`docs/architecture.md`](docs/architecture.md)):
 
 | Path                | What                                                                |
 | ------------------- | ------------------------------------------------------------------- |
@@ -64,21 +67,34 @@ Target layout (see [`docs/architecture.md`](docs/architecture.md)):
 | `services/api`      | Entry Worker (Hono): room list, routes clients to their room        |
 | `services/room`     | Room Durable Object: participants, speech, shared objects, room log |
 | `services/agent`    | Agent Durable Objects                                               |
-| `packages/protocol` | Wire messages as Zod schemas                                        |
+| `packages/protocol` | Wire messages as Zod schemas; contracts between services            |
 | `docs/specs`        | Feature specs                                                       |
 | `docs/adr`          | Architecture decision records                                       |
 
-The repository still holds the earlier skeleton (`apps/server`, `packages/shared`, Biome).
-It is replaced when implementation starts.
-
 ## Getting started
 
-Requires Node.js 22.18+ and pnpm.
+Requires Node.js 26 (see `.node-version`; 24+ works) and pnpm.
 
 ```sh
 pnpm install
-pnpm typecheck && pnpm check
+pnpm check && pnpm test
 ```
+
+### Local development
+
+The dev servers use HTTPS, which WebXR needs. Their certificates come from one local
+[mkcert](https://github.com/FiloSottile/mkcert) root CA, created by `vite-plugin-mkcert` on
+the first `pnpm dev` (in `~/.vite-plugin-mkcert/`).
+
+1. Copy `services/api/.dev.vars.example` and `services/auth/.dev.vars.example` to
+   `.dev.vars` in the same folders. Put your machine's LAN address in `ALLOWED_ORIGINS`
+   (for example `https://192.168.0.10:8081`).
+2. Run `pnpm dev`. This starts mr-web on `:8081`, api on `:8787` (room and agent run
+   inside it), and auth on `:8788`.
+3. On the desktop, open `https://localhost:8081`. A status box in the corner shows whether
+   api, auth and a room answer.
+4. On a headset in developer mode, install `~/.vite-plugin-mkcert/rootCA.pem` as a trusted
+   certificate once. Then open `https://<LAN address>:8081` in Quest Browser.
 
 ## License
 
