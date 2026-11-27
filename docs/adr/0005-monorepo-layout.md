@@ -1,6 +1,6 @@
 # 0005: Monorepo layout: apps per experience, services per domain object
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context

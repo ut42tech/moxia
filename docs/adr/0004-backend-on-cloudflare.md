@@ -1,6 +1,6 @@
 # 0004: Run the backend on Cloudflare
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 - Supersedes: 0002
 

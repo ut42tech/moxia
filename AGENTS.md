@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-The target layout is in `docs/architecture.md` (ADR 0004–0008, Proposed): `apps/mr-web`
+The target layout is in `docs/architecture.md` (ADR 0004–0008; 0003 and 0006 Proposed until verified): `apps/mr-web`
 (IWSDK), `services/room` and `services/agent` (Cloudflare Workers), `packages/protocol`
 (Zod). It replaces the skeleton below when implementation starts. Do not create
 `apps/client`.

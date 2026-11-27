@@ -1,6 +1,6 @@
 # 0007: Call models through the AI SDK and Cloudflare AI Gateway
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context

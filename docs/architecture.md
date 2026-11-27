@@ -1,7 +1,7 @@
 # Architecture
 
-- Status: Proposed (nothing below is implemented yet; the repo still has the earlier
-  `apps/server` + `packages/shared` skeleton)
+- Status: Accepted, not implemented yet (the repo still has the earlier `apps/server` +
+  `packages/shared` skeleton). ADR 0003 and 0006 are Proposed until verified.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol)

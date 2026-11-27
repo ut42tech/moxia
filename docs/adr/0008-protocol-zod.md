@@ -1,6 +1,6 @@
 # 0008: Define the wire protocol with Zod 4
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context
