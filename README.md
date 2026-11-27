@@ -11,7 +11,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: inside each headset, apps/mr-web (room list, microphone, room connection, public and private views, SharedSpace on Quest Browser Shared Spaces); on Cloudflare, services/room (room Worker, Room DO with room log, participants, session objects, STT streams, alignment check, auto title) and services/agent (agent, memory, AI SDK), with static assets, R2, D1, AI Gateway and Deepgram Nova-3; model providers; the monorepo and its tooling; environments; and the architecture rules." src="docs/images/architecture.png">
+  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces, public and private views) connects to the api Worker on Cloudflare, which routes it to a Room DO holding participants, speech, shared objects, alignment and the room log; each user's Agent DO (memory, AI SDK) reacts to room events; D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
@@ -23,6 +23,8 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
   Browser's Shared Spaces, so everyone sees shared content at the same spot.
 - **Agent**: each user has one. It reads the room's conversation and returns what to show
   and for whom. It does not know about XR; the client decides where to place things.
+- **Live state and the record**: only rooms and agents are Durable Objects. Everything that
+  is kept (users, rooms, the conversation, agent memory) lives in D1.
 - **Public and private**: content is either seen by everyone in the room or only by its
   user. The room syncs public content; private content stays in its user's client.
 
@@ -30,29 +32,32 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 
 ## Stack
 
-| Part           | Choice                                                           | Decision                                                               |
-| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Client         | IWSDK on WebXR, in Quest Browser                                 | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                 |
-| Co-location    | Quest Browser Shared Spaces (experimental)                       | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md) (Proposed) |
-| Backend        | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2          | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                     |
-| Repository     | pnpm monorepo: `apps/`, `services/`, `packages/`                 | [ADR 0005](docs/adr/0005-monorepo-layout.md)                           |
-| Toolchain      | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                  | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                       |
-| Models         | AI SDK through Cloudflare AI Gateway                             | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)          |
-| Protocol       | Zod schemas, exported as JSON Schema                             | [ADR 0008](docs/adr/0008-protocol-zod.md)                              |
-| Speech to text | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)            |
+| Part                | Choice                                                           | Decision                                                               |
+| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Client              | IWSDK on WebXR, in Quest Browser                                 | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                 |
+| Co-location         | Quest Browser Shared Spaces (experimental)                       | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md) (Proposed) |
+| Backend             | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2          | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                     |
+| Repository          | pnpm monorepo: `apps/`, `services/`, `packages/`                 | [ADR 0005](docs/adr/0005-monorepo-layout.md)                           |
+| Toolchain           | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                  | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                       |
+| Models              | AI SDK through Cloudflare AI Gateway                             | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)          |
+| Protocol            | Zod schemas, exported as JSON Schema                             | [ADR 0008](docs/adr/0008-protocol-zod.md)                              |
+| Speech to text      | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)            |
+| Live state and data | Durable Objects for rooms and agents; D1 for everything kept     | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)        |
+| CI/CD               | GitHub Actions for checks, Workers Builds for deploys            | [ADR 0011](docs/adr/0011-ci-cd.md)                                     |
 
 ## Repository
 
 Target layout (see [`docs/architecture.md`](docs/architecture.md)):
 
-| Path                | What                                           |
-| ------------------- | ---------------------------------------------- |
-| `apps/mr-web`       | Co-located MR client (IWSDK)                   |
-| `services/room`     | Room Durable Object and the clients' WebSocket |
-| `services/agent`    | One agent per user                             |
-| `packages/protocol` | Wire messages as Zod schemas                   |
-| `docs/specs`        | Feature specs                                  |
-| `docs/adr`          | Architecture decision records                  |
+| Path                | What                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| `apps/mr-web`       | Co-located MR client (IWSDK)                                        |
+| `services/api`      | Entry Worker (Hono): room list, routes clients to their room        |
+| `services/room`     | Room Durable Object: participants, speech, shared objects, room log |
+| `services/agent`    | Agent Durable Objects                                               |
+| `packages/protocol` | Wire messages as Zod schemas                                        |
+| `docs/specs`        | Feature specs                                                       |
+| `docs/adr`          | Architecture decision records                                       |
 
 The repository still holds the earlier skeleton (`apps/server`, `packages/shared`, Biome).
 It is replaced when implementation starts.
