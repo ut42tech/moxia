@@ -1,0 +1,21 @@
+{
+  "name": "@moxia/auth",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "test": "vp test run",
+    "types": "wrangler types --strict-vars=false",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.2",
+    "@cloudflare/vitest-plugin": "1.9.2",
+    "vite-plugin-mkcert": "2.1.0",
+    "wrangler": "4.168.0"
+  }
+}

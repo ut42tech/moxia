@@ -1,3 +1,21 @@
 packages:
   - apps/*
+  - services/*
   - packages/*
+
+overrides:
+  # mr-web (IWSDK template)
+  sharp: 0.35.4
+  three: npm:super-three@0.185.0
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vitest@*: 5.1.1
+
+# Build scripts allowed for the IWSDK template's dependencies.
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+  - sharp
+  - workerd
+ignoredBuiltDependencies:
+  - '@meta-quest/metavr'
+  - onnxruntime-node

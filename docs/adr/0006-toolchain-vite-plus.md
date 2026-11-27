@@ -43,6 +43,17 @@ Things to handle when `apps/mr-web` is created:
   (`shamefullyHoist: true` was used in the check); declaring the missing packages is the
   narrower fix.
 
+## As set up (2026-11-27)
+
+- `vite` is aliased and `vitest` pinned in `pnpm-workspace.yaml` overrides, as the Vite+
+  docs describe. TypeScript 7.0.2 works with `vp check` and with `wrangler types` output.
+- `mr-web` declares the packages the IWSDK dev plugin imports but does not declare
+  (`@drawcall/uikitml`, `@iwsdk/scene-composition`, `three-viewport-gizmo`, and
+  `@zappar/msdf-generator`, which `@pmndrs/uikit`'s pre-bundle needs). No hoisting. The
+  template's esbuild options are dropped.
+- Worker tests use `@cloudflare/vitest-plugin` (Vitest 5) in a `vitest.config.ts` per
+  service, separate from the `@cloudflare/vite-plugin` dev config.
+
 ## Alternatives
 
 - Keep Biome next to Vite and Vitest: works, but two tool families with overlapping

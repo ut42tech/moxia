@@ -1,12 +1,13 @@
 # Architecture
 
-- Status: Accepted, not implemented yet (the repo still has the earlier `apps/server` +
-  `packages/shared` skeleton). ADR 0003 and 0012 are Proposed until verified on headsets.
+- Status: Accepted. The layout below exists, and every part runs and is wired, but none has
+  features yet. ADR 0003 and 0012 are Proposed until verified on headsets.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
-  0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory)
+  0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
+  0016 (service hosts), 0017 (room ↔ agent bindings)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -60,6 +61,8 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 2. **Room and agent talk through events, not synchronous calls.** The room emits
    "utterance added", "participant joined"; the agent reacts at its own pace and sends back
    intents. A slow model never blocks the room. Generation runs alongside the conversation.
+   Each side calls the other through a Durable Object binding; nothing stays connected
+   (ADR 0017).
 3. **One owner per piece of data.** The room owns the room log. The agent
    owns only its own memory (digests, notes). Nothing is stored in both. Each D1 table has
    one writing service (ADR 0010).
@@ -72,7 +75,9 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
    Private content lives only in its user's client; the room passes private intents to that
    client and nowhere else.
 7. **Clients never hold API keys.** All model calls go through services.
-8. **Only `auth` handles credentials.** Other services check sessions through `auth` and
+8. **Every service has its own host; apps are static files.** All clients call the same
+   `api` (ADR 0016).
+9. **Only `auth` handles credentials.** Other services check sessions through `auth` and
    never see a passkey. A room is joined with a short-lived ticket from `api`, so the
    session token never appears in a WebSocket URL.
 
@@ -88,7 +93,8 @@ services/            Cloudflare Workers (ADR 0005, 0010)
   room/              Room Durable Object: participants, speech, shared objects, room log
   agent/             Agent Durable Objects
 packages/
-  protocol/          wire messages as Zod schemas (ADR 0008)
+  protocol/          wire messages as Zod schemas (ADR 0008); `./rpc` holds the
+                     TypeScript contracts between services (ADR 0017)
   room-client/       connect to a room, keep state in sync; no rendering (later, when a
                      second app needs it — until then it lives in mr-web)
 ```
@@ -98,6 +104,9 @@ Future apps follow the same naming: `vr-web` (remote VR), `mr-unity`, `mr-vision
 share moves to `packages/` when the second app appears, not before.
 
 ## Data flow (first app)
+
+Hosts (ADR 0016): `mr-web` at `moxia.ut42tech.com`, `api` at `moxia-api.ut42tech.com`,
+`auth` at `moxia-auth.ut42tech.com`. `room` and `agent` are reached only through bindings.
 
 ```
 mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, passkeys, sessions)
@@ -133,14 +142,6 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
    them (ADR 0015).
 6. Everything travels over one WebSocket per client to its room. There is no voice relay
    between co-located users; remote clients would use Cloudflare Realtime (ADR 0014).
-
-## Migration from the skeleton
-
-The repo still has `apps/server` (Node + Hono), `packages/shared` and Biome. They are
-replaced when implementation starts, in the order set by the implementation plan; until
-then `AGENTS.md` describes the current skeleton plus the target layout. Which parts the
-first plan builds (e.g. only `room` + `protocol` + `mr-web` for spec 0001, with `agent`
-as an empty Worker) is decided in that plan.
 
 ## Deferred (YAGNI)
 

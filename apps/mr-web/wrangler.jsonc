@@ -1,0 +1,8 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Static files only (ADR 0016): no Worker code. The services have their own hosts.
+  "name": "moxia-mr-web",
+  "compatibility_date": "2026-11-27",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "moxia.ut42tech.com", "custom_domain": true }],
+}

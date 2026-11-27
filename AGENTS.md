@@ -25,45 +25,54 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-The target layout is in `docs/architecture.md` (ADR 0004–0015; 0003 and 0012 Proposed until verified): `apps/mr-web`
-(IWSDK), `services/auth`, `services/api`, `services/room` and `services/agent` (Cloudflare Workers), `packages/protocol`
-(Zod). It replaces the skeleton below when implementation starts. Do not create
-`apps/client`.
+See `docs/architecture.md` (ADR 0004–0017; 0003 and 0012 Proposed until verified). Every
+part exists and is wired, but none has features yet.
 
-Current skeleton:
-
-- `apps/server/` — Node + Hono placeholder. To be replaced by `services/*`.
-- `packages/shared/` — wire protocol types. To be replaced by `packages/protocol`.
+- `apps/mr-web/` — co-located MR client (IWSDK). Static files only. Its own `AGENTS.md`
+  covers IWSDK.
+- `services/auth/` — auth Worker (Hono now, Better Auth with spec 0003).
+- `services/api/` — entry Worker (Hono): `/health`, `/rooms/:roomId/connect`.
+- `services/room/` — `Room` Durable Object.
+- `services/agent/` — `UserAgent` Durable Object (Agents SDK).
+- `packages/protocol/` — wire messages as Zod schemas; `./rpc` holds the contracts between
+  services.
 - `docs/architecture.md` — the parts of moxia and the rules between them.
 - `docs/specs/` — feature specs. One file per feature: `NNNN-kebab-name.md`, from `_template.md`.
 - `docs/adr/` — technical decisions. One file per decision: `NNNN-kebab-name.md`.
+- `docs/plans/` — designs and implementation plans for larger changes.
+
+Do not create `apps/client`. App and package names follow ADR 0005 (no device or library
+names).
 
 ## Commands
 
 - `pnpm install`
-- `pnpm dev` — run all apps
-- `pnpm typecheck` / `pnpm check` (Biome lint + format) / `pnpm fix`
+- `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
+  inside), auth `:8788`. Copy `services/{api,auth}/.dev.vars.example` to `.dev.vars`
+  first.
+- `pnpm test` / `pnpm check` (Oxfmt + Oxlint + type check) / `pnpm fix` / `pnpm build`
+- `pnpm types` — regenerate `worker-configuration.d.ts` after changing a `wrangler.jsonc`.
+  The generated files are committed, and CI fails if they are stale.
 
-Run `pnpm typecheck && pnpm check` before declaring work done.
+Run `pnpm check && pnpm test` before declaring work done.
 
 ## Workflow
 
 1. New feature → write or update a spec in `docs/specs/` first. Implement against its acceptance criteria.
 2. A choice that is costly to reverse (library, protocol, runtime, hosting) → add an ADR.
-3. Protocol change → edit `packages/shared`, bump `PROTOCOL_VERSION` if breaking.
+3. Protocol change → edit `packages/protocol`, bump `PROTOCOL_VERSION` if breaking.
+4. A new binding between services → add it to both `wrangler.jsonc` files involved, its
+   contract to `@moxia/protocol/rpc`, run `pnpm types`, and extend api's `/health` check if
+   it should be visible there.
 
 ## Conventions
 
-- TypeScript, ESM, Node >= 22.18. Server runs `.ts` directly via Node type stripping:
-  use `import type` for types and no enums/namespaces (`erasableSyntaxOnly`).
+- TypeScript, ESM, Node 26 (`.node-version`; `engines` allows 24+). Toolchain: Vite+ (`vp`,
+  ADR 0006). Imports are extensionless (bundler resolution).
 - Workspace packages export source (`./src/index.ts`); no build step for them.
+- Each Worker has its own `wrangler.jsonc`, `vite.config.ts` (dev/build) and
+  `vitest.config.ts` (tests, `@cloudflare/vitest-plugin`). Tests never read `.dev.vars`.
+- Something that must only happen in development checks `env.ENVIRONMENT === 'development'`.
+  Production is the default.
+- Secrets go to Cloudflare, never into the repo. `.dev.vars` is git-ignored.
 - Experiment builds are tagged `exp/NN-name` (e.g. `exp/01-pilot`). Do not move or delete these tags.
-
-## Creating apps/mr-web
-
-```sh
-cd apps && pnpm create @iwsdk@latest mr-web
-```
-
-Create `packages/protocol` first. Apply the Vite+ setup notes in ADR 0006. Then set `"name": "@moxia/mr-web"`, add it as a `workspace:*`
-dependency and a `"typecheck": "tsc --noEmit"` script, and run `pnpm install` from the root.

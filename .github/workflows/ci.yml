@@ -10,11 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm check
+          node-version-file: .node-version
+          cache: true
+      - name: Generated Worker types are up to date
+        run: |
+          vp run -r types
+          git diff --exit-code
+      - run: vp check
+      - run: vp run -r test
+      - run: vp run -r build
