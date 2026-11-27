@@ -25,9 +25,16 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-- `apps/client/` — IWSDK app (Vite). Not created yet: generate with the official tool (see below).
-- `apps/server/` — Node + Hono. Room sync and LLM calls (API keys live only here).
-- `packages/shared/` — wire protocol types shared by client and server. Change here first.
+The target layout is in `docs/architecture.md` (ADR 0004–0008, Proposed): `apps/mr-web`
+(IWSDK), `services/room` and `services/agent` (Cloudflare Workers), `packages/protocol`
+(Zod). It replaces the skeleton below when implementation starts. Do not create
+`apps/client`.
+
+Current skeleton:
+
+- `apps/server/` — Node + Hono placeholder. To be replaced by `services/*`.
+- `packages/shared/` — wire protocol types. To be replaced by `packages/protocol`.
+- `docs/architecture.md` — the parts of moxia and the rules between them.
 - `docs/specs/` — feature specs. One file per feature: `NNNN-kebab-name.md`, from `_template.md`.
 - `docs/adr/` — technical decisions. One file per decision: `NNNN-kebab-name.md`.
 
@@ -52,11 +59,11 @@ Run `pnpm typecheck && pnpm check` before declaring work done.
 - Workspace packages export source (`./src/index.ts`); no build step for them.
 - Experiment builds are tagged `exp/NN-name` (e.g. `exp/01-pilot`). Do not move or delete these tags.
 
-## Creating apps/client
+## Creating apps/mr-web
 
 ```sh
-cd apps && pnpm create @iwsdk@latest client
+cd apps && pnpm create @iwsdk@latest mr-web
 ```
 
-Then set `"name": "@moxia/client"`, add `"@moxia/shared": "workspace:*"` and a
-`"typecheck": "tsc --noEmit"` script, and run `pnpm install` from the root.
+Then set `"name": "@moxia/mr-web"`, add the protocol package as a `workspace:*`
+dependency and a `"typecheck": "tsc --noEmit"` script, and run `pnpm install` from the root.

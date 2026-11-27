@@ -24,9 +24,9 @@ with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
 - Keep IWSDK's reference space as `local-floor`. Request the `shared` space separately, and
   each frame set the transform of a "shared root" entity from the pose of the shared space
   in `local-floor`. Shared content lives under this root; personal content does not.
-- A space replacement only updates that transform, and the client rejoins the server room
-  keyed by the new UUID.
-- Use the shared-space UUID as the room key on the moxia server (ADR 0002). Do not use the
+- A space replacement updates that transform, and the client moves to the room of the new
+  UUID (see spec 0001, behavior 5).
+- Use the shared-space UUID to find the room on the moxia backend (ADR 0004). Do not use the
   sample's PeerJS and third-party signalling/TURN services.
 - Once this works, propose a `shared` feature flag upstream to IWSDK and drop the wrapper.
 
