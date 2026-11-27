@@ -6,7 +6,7 @@
     "dev": "vp dev",
     "build": "vp build",
     "test": "vp test run",
-    "types": "wrangler types",
+    "types": "wrangler types --strict-vars=false",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

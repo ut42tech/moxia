@@ -1,8 +1,7 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig } from 'vite-plus';
 
-// Not reached from headsets, so no LAN host and no certificate.
+// In development this Worker runs inside api's dev server (see services/api/vite.config.ts).
 export default defineConfig({
   plugins: [cloudflare()],
-  server: { port: 8789, strictPort: true },
 });
