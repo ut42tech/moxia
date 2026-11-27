@@ -1,6 +1,6 @@
 # 0006: Toolchain: pnpm + Vite+
 
-- Status: Accepted; Cloudflare Vite plugin 2.0 proposed by 0021
+- Status: Accepted; Cloudflare Vite plugin 2.0 by 0021
 - Date: 2026-11-27
 
 ## Context

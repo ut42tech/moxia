@@ -1,14 +1,7 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vite-plus';
 
+// Tests run in the `test` mode, which gets the production vars from cloudflare.config.ts.
 export default defineConfig({
-  plugins: [
-    cloudflareTest({
-      wrangler: { configPath: './wrangler.jsonc' },
-      // Tests use the production vars, never a developer's local .dev.vars.
-      miniflare: {
-        bindings: { ENVIRONMENT: 'production', ALLOWED_ORIGINS: 'https://moxia.ut42tech.com' },
-      },
-    }),
-  ],
+  plugins: [cloudflareTest({ config: true })],
 });

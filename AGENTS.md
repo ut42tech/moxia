@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-See `docs/architecture.md` (ADR 0004–0021; 0003, 0012 and 0021 Proposed until verified). Every
+See `docs/architecture.md` (ADR 0004–0021; 0003 and 0012 Proposed until verified). Every
 part exists and is wired, but none has features yet.
 
 - `apps/mr-web/` — co-located MR client (IWSDK). Static files only. Its own `AGENTS.md`
@@ -48,11 +48,14 @@ names).
 
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
-  inside), auth `:8788`. Copy `services/{api,auth}/.dev.vars.example` to `.dev.vars`
-  first.
-- `pnpm test` / `pnpm check` (Oxfmt + Oxlint + type check) / `pnpm fix` / `pnpm build`
-- `pnpm types` — regenerate `worker-configuration.d.ts` after changing a `wrangler.jsonc`.
-  The generated files are committed, and CI fails if they are stale.
+  inside), auth `:8788`.
+- `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
+  `pnpm build`
+- `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
+  `cloudflare.config.ts` (`cf workers types`). Git-ignored; `pnpm check`, dev and build
+  regenerate them.
+- Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
+  bundles an older Vitest, and the Workers tests fail.
 
 Run `pnpm check && pnpm test` before declaring work done.
 
@@ -61,18 +64,24 @@ Run `pnpm check && pnpm test` before declaring work done.
 1. New feature → write or update a spec in `docs/specs/` first. Implement against its acceptance criteria.
 2. A choice that is costly to reverse (library, protocol, runtime, hosting) → add an ADR.
 3. Protocol change → edit `packages/protocol`, bump `PROTOCOL_VERSION` if breaking.
-4. A new binding between services → add it to both `wrangler.jsonc` files involved, its
-   contract to `@moxia/protocol/rpc`, run `pnpm types`, and extend api's `/health` check if
-   it should be visible there.
+4. A new binding between services → add it to the `cloudflare.config.ts` files involved,
+   its contract to `@moxia/protocol/rpc`, run `pnpm types`, and extend api's `/health` check
+   if it should be visible there.
 
 ## Conventions
 
 - TypeScript, ESM, Node 26 (`.node-version`; `engines` allows 24+). Toolchain: Vite+ (`vp`,
-  ADR 0006). Imports are extensionless (bundler resolution).
+  ADR 0006). Imports are extensionless (bundler resolution), except a `cloudflare.config.ts`
+  importing its entrypoint (`with { type: 'cf-worker' }`, `.ts` extension).
 - Workspace packages export source (`./src/index.ts`); no build step for them.
-- Each Worker has its own `wrangler.jsonc`, `vite.config.ts` (dev/build) and
-  `vitest.config.ts` (tests, `@cloudflare/vitest-plugin`). Tests never read `.dev.vars`.
-- Something that must only happen in development checks `env.ENVIRONMENT === 'development'`.
-  Production is the default.
-- Secrets go to Cloudflare, never into the repo. `.dev.vars` is git-ignored.
+- Cloudflare tooling is the `cf` CLI (ADR 0021). Each Worker has its own
+  `cloudflare.config.ts`, `vite.config.ts` (dev/build, `@cloudflare/vite-plugin` 2) and
+  `vitest.config.ts` (tests, `@cloudflare/vitest-plugin`). Do not add Wrangler config
+  files; for the few commands `cf` lacks (`tail`, a single secret) use
+  `npx wrangler … --name <worker>`.
+- Vars are set per mode in `cloudflare.config.ts`. Something that must only happen in
+  development checks `env.ENVIRONMENT === 'development'`, which only `vp dev` (mode
+  `development`) sets. Production is the default, also in tests.
+- Secrets go to Cloudflare, never into the repo. Locally they come from `.dev.vars` or
+  `.env`, which are git-ignored and only fill `bindings.secret()`.
 - Experiment builds are tagged `exp/NN-name` (e.g. `exp/01-pilot`). Do not move or delete these tags.

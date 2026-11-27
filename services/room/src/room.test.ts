@@ -1,9 +1,9 @@
 import { runInDurableObject } from 'cloudflare:test';
-import { env } from 'cloudflare:workers';
+import { exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 
 async function connect(roomId: string): Promise<WebSocket> {
-  const res = await env.ROOM.getByName(roomId).fetch('https://room/connect', {
+  const res = await exports.Room.getByName(roomId).fetch('https://room/connect', {
     headers: { Upgrade: 'websocket', 'x-room-id': roomId },
   });
   expect(res.status).toBe(101);
@@ -43,7 +43,7 @@ describe('Room WebSocket', () => {
   );
 
   test('a request without an upgrade is 426', async () => {
-    const res = await env.ROOM.getByName('r1').fetch('https://room/connect');
+    const res = await exports.Room.getByName('r1').fetch('https://room/connect');
     expect(res.status).toBe(426);
   });
 });
@@ -61,7 +61,7 @@ test('a hello queued behind a bad frame is dropped once the socket is closing', 
     close: () => {},
     deserializeAttachment: () => ({ roomId: 'r1' }),
   } as unknown as WebSocket;
-  await runInDurableObject(env.ROOM.getByName('r1'), async (room) => {
+  await runInDurableObject(exports.Room.getByName('r1'), async (room) => {
     await expect(
       room.webSocketMessage(closing, '{"type":"hello","protocol":1}'),
     ).resolves.toBeUndefined();

@@ -7,8 +7,8 @@
     "build": "vp run -r build",
     "test": "vp run -r test",
     "types": "vp run -r types",
-    "check": "vp check",
-    "fix": "vp check --fix"
+    "check": "vp run -r types && vp check",
+    "fix": "vp run -r types && vp check --fix"
   },
   "devDependencies": {
     "typescript": "7.0.2",
