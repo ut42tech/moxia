@@ -82,7 +82,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 
 .scroller { overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); }
 /* CANVAS SIZE: set width/height here AND on svg.edges AND its viewBox — keep the three in sync */
-.canvas { position: relative; width: 1660px; height: 904px; background: var(--color-paper);
+.canvas { position: relative; width: 1800px; height: 904px; background: var(--color-paper);
   background-image:
     linear-gradient(var(--color-rule) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
@@ -133,7 +133,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 .node .name span, .node .role span { background: var(--color-veil); backdrop-filter: blur(1.5px);
   padding: 0 var(--space-xs); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-svg.edges { position:absolute; inset:0; width:1660px; height:904px; pointer-events:none; }
+svg.edges { position:absolute; inset:0; width:1800px; height:904px; pointer-events:none; }
 .e  { stroke: var(--color-accent); stroke-width:1.6; fill:none; }   /* primary flow */
 .n  { stroke: var(--color-neutral); stroke-width:1.4; fill:none; }  /* internal */
 path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
@@ -171,33 +171,33 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
   <div class="canvas">
 
     <!-- GROUPS ============================================================ -->
-    <div class="group ga" style="left:236px; top:40px; width:1244px; height:598px;">
+    <div class="group ga" style="left:236px; top:40px; width:1384px; height:598px;">
       <div class="g-label"><img src="%%ICON_cloudflare%%" alt="">Cloudflare</div>
     </div>
     <div class="group gb" style="left:24px; top:88px; width:180px; height:350px;">
       <div class="g-label"><img src="%%ICON_meta%%" alt="">Quest Browser</div>
     </div>
-    <div class="group ga-nested" style="left:260px; top:88px; width:180px; height:350px;">
+    <div class="group ga-nested" style="left:260px; top:88px; width:320px; height:350px;">
       <div class="g-label"><img src="%%ICON_cfworkers%%" alt="">Workers</div>
     </div>
-    <div class="group ga-nested" style="left:480px; top:88px; width:320px; height:350px;">
+    <div class="group ga-nested" style="left:620px; top:88px; width:320px; height:350px;">
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Room DO · one per room</div>
     </div>
-    <div class="group ga-nested" style="left:840px; top:228px; width:320px; height:210px;">
+    <div class="group ga-nested" style="left:980px; top:228px; width:320px; height:210px;">
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO · one per agent</div>
     </div>
-    <div class="group gb" style="left:24px; top:670px; width:460px; height:210px;">
+    <div class="group gb" style="left:24px; top:670px; width:530px; height:210px;">
       <div class="g-label"><img class="lt" src="%%ICON_github%%" alt=""><img class="dk" src="%%ICON_github_dark%%" alt="">CI/CD</div>
     </div>
-    <div class="group gb" style="left:530px; top:670px; width:460px; height:210px;">
+    <div class="group gb" style="left:600px; top:670px; width:530px; height:210px;">
       <div class="g-label"><img src="%%ICON_typescript%%" alt="">Toolchain</div>
     </div>
-    <div class="group gb" style="left:1036px; top:670px; width:600px; height:210px;">
+    <div class="group gb" style="left:1176px; top:670px; width:600px; height:210px;">
       <div class="g-label"><img src="%%ICON_viteplus%%" alt="">Vite+ · VoidZero</div>
     </div>
 
     <!-- EDGES ============================================================= -->
-    <svg class="edges" viewBox="0 0 1660 904" aria-hidden="true">
+    <svg class="edges" viewBox="0 0 1800 904" aria-hidden="true">
       <defs>
         <!-- context-stroke inherits the line's color, so theme switches (incl. dark)
              recolor arrowheads automatically. #open is for AWS diagrams -->
@@ -212,51 +212,55 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <text class="el a" x="232" y="170" text-anchor="middle">HTTPS · WSS</text>
       <path class="e" d="M150 200 H220 V318 H314" marker-end="url(#ar)"/>
       <text class="el a" x="267" y="310" text-anchor="middle">device code</text>
-      <path class="e" d="M386 178 H534" marker-end="url(#ar)"/>
-      <text class="el a" x="507" y="170" text-anchor="middle">routes</text>
-      <path class="e" d="M746 318 H894" marker-start="url(#ar)" marker-end="url(#ar)"/>
-      <text class="el a" x="820" y="310" text-anchor="middle">events ⇄ intents</text>
-      <path class="e" d="M746 170 H1300 V300 H1354" marker-end="url(#ar)"/>
-      <text class="el a" x="1020" y="162" text-anchor="middle">audio stream</text>
-      <path class="e" d="M1106 330 H1354" marker-end="url(#ar)"/>
-      <text class="el a" x="1230" y="322" text-anchor="middle">model calls</text>
-      <path class="e" d="M1426 318 H1534" marker-end="url(#ar)"/>
-      <text class="el a" x="1480" y="310" text-anchor="middle">text · image</text>
-      <path class="e" d="M1390 282 V254" marker-end="url(#ar)"/>
-      <text class="el a" x="1400" y="272" text-anchor="start">STT</text>
+      <path class="e" d="M386 178 H674" marker-end="url(#ar)"/>
+      <text class="el a" x="647" y="170" text-anchor="middle">routes</text>
+      <path class="e" d="M886 318 H1034" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <text class="el a" x="960" y="310" text-anchor="middle">events ⇄ intents</text>
+      <path class="e" d="M886 170 H1440 V300 H1494" marker-end="url(#ar)"/>
+      <text class="el a" x="1160" y="162" text-anchor="middle">audio stream</text>
+      <path class="e" d="M1246 330 H1494" marker-end="url(#ar)"/>
+      <text class="el a" x="1370" y="322" text-anchor="middle">model calls</text>
+      <path class="e" d="M1566 318 H1674" marker-end="url(#ar)"/>
+      <text class="el a" x="1620" y="310" text-anchor="middle">text · image</text>
+      <path class="e" d="M1530 282 V254" marker-end="url(#ar)"/>
+      <text class="el a" x="1540" y="272" text-anchor="start">STT</text>
       <path class="n" d="M114 282 V254" marker-end="url(#ar)"/>
       <text class="el" x="124" y="272" text-anchor="start">ref. space</text>
       <path class="n" d="M350 254 V282" marker-end="url(#ar)"/>
       <text class="el" x="360" y="272" text-anchor="start">session</text>
       <path class="n" d="M350 394 V482" marker-end="url(#ar)"/>
       <text class="el" x="360" y="466" text-anchor="start">accounts</text>
-      <path class="n" d="M386 200 H460 V518 H674" marker-end="url(#ar)"/>
-      <text class="el" x="567" y="510" text-anchor="middle">users · rooms</text>
-      <path class="n" d="M606 178 H674" marker-end="url(#ar)"/>
-      <text class="el" x="640" y="170" text-anchor="middle">audio</text>
-      <path class="n" d="M570 254 V282" marker-end="url(#ar)"/>
-      <text class="el" x="580" y="272" text-anchor="start">grab</text>
+      <path class="n" d="M386 200 H600 V518 H814" marker-end="url(#ar)"/>
+      <text class="el" x="707" y="510" text-anchor="middle">users · rooms</text>
+      <path class="n" d="M746 178 H814" marker-end="url(#ar)"/>
+      <text class="el" x="780" y="170" text-anchor="middle">audio</text>
       <path class="n" d="M710 254 V282" marker-end="url(#ar)"/>
-      <text class="el" x="720" y="272" text-anchor="start">utterances</text>
-      <path class="n" d="M966 318 H1034" marker-end="url(#ar)"/>
-      <path class="n" d="M710 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="720" y="466" text-anchor="start">log</text>
-      <path class="n" d="M930 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="940" y="466" text-anchor="start">starts</text>
-      <path class="n" d="M894 518 H746" marker-end="url(#ar)"/>
-      <text class="el" x="820" y="510" text-anchor="middle">memories</text>
-      <path class="n" d="M966 518 H1034" marker-end="url(#ar)"/>
-      <text class="el" x="1000" y="510" text-anchor="middle">embed</text>
+      <text class="el" x="720" y="272" text-anchor="start">grab</text>
+      <path class="n" d="M850 254 V282" marker-end="url(#ar)"/>
+      <text class="el" x="860" y="272" text-anchor="start">utterances</text>
+      <path class="n" d="M1106 318 H1174" marker-end="url(#ar)"/>
+      <path class="n" d="M850 394 V482" marker-end="url(#ar)"/>
+      <text class="el" x="860" y="466" text-anchor="start">log</text>
       <path class="n" d="M1070 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="1080" y="466" text-anchor="start">search</text>
-      <path class="n" d="M930 594 V614 H1250 V600" marker-end="url(#ar)"/>
-      <text class="el" x="1160" y="607" text-anchor="middle">images</text>
-      <path class="n dash" d="M218 760 H150" marker-end="url(#ar)"/>
-      <text class="el" x="184" y="752" text-anchor="middle">checks</text>
-      <path class="n dash" d="M290 760 H358" marker-end="url(#ar)"/>
-      <text class="el" x="324" y="752" text-anchor="middle">push</text>
-      <path class="n dash" d="M394 724 V646" marker-end="url(#ar)"/>
-      <text class="el" x="404" y="690" text-anchor="start">deploy</text>
+      <text class="el" x="1080" y="466" text-anchor="start">starts</text>
+      <path class="n" d="M1034 518 H886" marker-end="url(#ar)"/>
+      <text class="el" x="960" y="510" text-anchor="middle">memories</text>
+      <path class="n" d="M1106 518 H1174" marker-end="url(#ar)"/>
+      <text class="el" x="1140" y="510" text-anchor="middle">embed</text>
+      <path class="n" d="M1210 394 V482" marker-end="url(#ar)"/>
+      <text class="el" x="1220" y="466" text-anchor="start">search</text>
+      <path class="n" d="M1070 594 V614 H1390 V600" marker-end="url(#ar)"/>
+      <text class="el" x="1300" y="607" text-anchor="middle">images</text>
+      <path class="n dash" d="M253 760 H150" marker-end="url(#ar)"/>
+      <text class="el" x="201" y="752" text-anchor="middle">checks</text>
+      <path class="n dash" d="M325 760 H428" marker-end="url(#ar)"/>
+      <text class="el" x="376" y="752" text-anchor="middle">push</text>
+      <path class="n dash" d="M464 724 V646" marker-end="url(#ar)"/>
+      <text class="el" x="474" y="690" text-anchor="start">deploy</text>
+      <path class="e" d="M454 318 H386" marker-end="url(#ar)"/>
+      <text class="el a" x="420" y="310" text-anchor="middle">/api/*</text>
+      <path class="e" d="M114 594 V614 H490 V400" marker-end="url(#ar)"/>
+      <text class="el a" x="500" y="520" text-anchor="start">passkey</text>
     </svg>
 
     <!-- NODES ============================================================= -->
@@ -277,59 +281,67 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_betterauth%%" alt=""></div>
       <div class="name"><span>auth</span></div><div class="role"><span>Better Auth</span></div>
     </div>
+    <div class="node" style="left:424px;top:288px">
+      <div class="tile"><img src="%%ICON_accountweb%%" alt=""></div>
+      <div class="name"><span>account-web</span></div><div class="role"><span>sign-in pages</span></div>
+    </div>
+    <div class="node" style="left:48px;top:488px">
+      <div class="tile"><img src="%%ICON_phone%%" alt=""></div>
+      <div class="name"><span>Phone · PC</span></div><div class="role"><span>approves sign-in</span></div>
+    </div>
     <div class="node" style="left:284px;top:488px">
       <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
       <div class="name"><span>D1 · auth</span></div><div class="role"><span>accounts · sessions</span></div>
     </div>
-    <div class="node" style="left:504px;top:148px">
+    <div class="node" style="left:644px;top:148px">
       <div class="tile"><img src="%%ICON_participant%%" alt=""></div>
       <div class="name"><span>Participant</span></div><div class="role"><span>pose · held object</span></div>
     </div>
-    <div class="node" style="left:644px;top:148px">
+    <div class="node" style="left:784px;top:148px">
       <div class="tile"><img src="%%ICON_speech%%" alt=""></div>
       <div class="name"><span>Speech</span></div><div class="role"><span>one per open mic</span></div>
     </div>
-    <div class="node" style="left:504px;top:288px">
+    <div class="node" style="left:644px;top:288px">
       <div class="tile"><img src="%%ICON_objects%%" alt=""></div>
       <div class="name"><span>Shared objects</span></div><div class="role"><span>per session</span></div>
     </div>
-    <div class="node" style="left:644px;top:288px">
+    <div class="node" style="left:784px;top:288px">
       <div class="tile"><img src="%%ICON_log%%" alt=""></div>
       <div class="name"><span>Room log</span></div><div class="role"><span>utterances · title</span></div>
     </div>
-    <div class="node" style="left:644px;top:488px">
+    <div class="node" style="left:784px;top:488px">
       <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
       <div class="name"><span>D1</span></div><div class="role"><span>users · rooms · log</span></div>
     </div>
-    <div class="node" style="left:864px;top:288px">
+    <div class="node" style="left:1004px;top:288px">
       <div class="tile"><img src="%%ICON_agent%%" alt=""></div>
       <div class="name"><span>Agent</span></div><div class="role"><span>Agents SDK</span></div>
     </div>
-    <div class="node" style="left:1004px;top:288px">
+    <div class="node" style="left:1144px;top:288px">
       <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
       <div class="name"><span>AI SDK</span></div><div class="role"><span>Zod tools</span></div>
     </div>
-    <div class="node" style="left:864px;top:488px">
+    <div class="node" style="left:1004px;top:488px">
       <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
       <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
     </div>
-    <div class="node" style="left:1004px;top:488px">
+    <div class="node" style="left:1144px;top:488px">
       <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
       <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
     </div>
-    <div class="node" style="left:1184px;top:488px">
+    <div class="node" style="left:1324px;top:488px">
       <div class="tile"><img src="%%ICON_cfr2%%" alt=""></div>
       <div class="name"><span>R2</span></div><div class="role"><span>images</span></div>
     </div>
-    <div class="node" style="left:1324px;top:148px">
+    <div class="node" style="left:1464px;top:148px">
       <div class="tile"><img src="%%ICON_deepgram%%" alt=""></div>
       <div class="name"><span>Deepgram Nova-3</span></div><div class="role"><span>Workers AI · ja</span></div>
     </div>
-    <div class="node" style="left:1324px;top:288px">
+    <div class="node" style="left:1464px;top:288px">
       <div class="tile"><img src="%%ICON_cfgateway%%" alt=""></div>
       <div class="name"><span>AI Gateway</span></div><div class="role"><span>logs · limits</span></div>
     </div>
-    <div class="node" style="left:1504px;top:288px">
+    <div class="node" style="left:1644px;top:288px">
       <div class="tile"><img src="%%ICON_llm%%" alt=""></div>
       <div class="name"><span>LLM / image</span></div><div class="role"><span>any provider</span></div>
     </div>
@@ -337,39 +349,39 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_actions%%" alt=""></div>
       <div class="name"><span>GitHub Actions</span></div><div class="role"><span>check · test</span></div>
     </div>
-    <div class="node" style="left:188px;top:730px">
+    <div class="node" style="left:223px;top:730px">
       <div class="tile"><img src="%%ICON_github%%" alt=""></div>
       <div class="name"><span>GitHub</span></div><div class="role"><span>repository</span></div>
     </div>
-    <div class="node" style="left:328px;top:730px">
+    <div class="node" style="left:398px;top:730px">
       <div class="tile"><img src="%%ICON_cfworkers%%" alt=""></div>
       <div class="name"><span>Workers Builds</span></div><div class="role"><span>deploy · previews</span></div>
     </div>
-    <div class="node" style="left:554px;top:730px">
+    <div class="node" style="left:624px;top:730px">
       <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
       <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
     </div>
-    <div class="node" style="left:694px;top:730px">
+    <div class="node" style="left:799px;top:730px">
       <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
       <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
     </div>
-    <div class="node" style="left:834px;top:730px">
+    <div class="node" style="left:974px;top:730px">
       <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
       <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
     </div>
-    <div class="node" style="left:1060px;top:730px">
+    <div class="node" style="left:1200px;top:730px">
       <div class="tile"><img src="%%ICON_vite%%" alt=""></div>
       <div class="name"><span>Vite</span></div><div class="role"><span>dev server</span></div>
     </div>
-    <div class="node" style="left:1200px;top:730px">
+    <div class="node" style="left:1340px;top:730px">
       <div class="tile"><img src="%%ICON_vitest%%" alt=""></div>
       <div class="name"><span>Vitest</span></div><div class="role"><span>tests</span></div>
     </div>
-    <div class="node" style="left:1340px;top:730px">
+    <div class="node" style="left:1480px;top:730px">
       <div class="tile"><img src="%%ICON_rolldown%%" alt=""></div>
       <div class="name"><span>Rolldown</span></div><div class="role"><span>bundler</span></div>
     </div>
-    <div class="node" style="left:1480px;top:730px">
+    <div class="node" style="left:1620px;top:730px">
       <div class="tile"><img src="%%ICON_oxc%%" alt=""></div>
       <div class="name"><span>Oxlint · Oxfmt</span></div><div class="role"><span>lint · format</span></div>
     </div>
