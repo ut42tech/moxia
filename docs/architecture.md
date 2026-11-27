@@ -7,7 +7,7 @@
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
-  0016 (service hosts), 0017 (room ↔ agent bindings)
+  0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -25,7 +25,7 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 | --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
 | **Room**        | its participants, the session's shared objects, the room log                | admits and drops participants, broadcasts state, decides who holds which object, records utterances, titles itself | `services/room`, one Durable Object per room                |
 | **Participant** | head and hand poses, the object it holds, its connection, its speech stream | streams its poses and audio, grabs and moves shared objects                                                        | a class inside its Room DO                                  |
-| **User**        | id, display name, passkeys and sessions; profile, a reference to its agent  | signs in (ADR 0012)                                                                                                | identity in `services/auth`'s D1; profile in D1 via `api`   |
+| **User**        | id, display name, passkeys and sessions; profile, a reference to its agent  | signs in (ADR 0012, 0018)                                                                                          | identity in `services/auth`'s D1; profile in D1 via `api`   |
 | **Agent**       | the user's profile and long-term memories                                   | reads the conversation, decides whether and what to show, returns presentation intents, remembers after a room     | `services/agent`, one Durable Object per agent (Agents SDK) |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
@@ -76,17 +76,20 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
    client and nowhere else.
 7. **Clients never hold API keys.** All model calls go through services.
 8. **Every service has its own host; apps are static files.** All clients call the same
-   `api` (ADR 0016).
+   `api` (ADR 0016). The one exception is `account-web`, which shares the auth host because
+   its pages use passkeys (ADR 0018).
 9. **Only `auth` handles credentials.** Other services check sessions through `auth` and
    never see a passkey. A room is joined with a short-lived ticket from `api`, so the
-   session token never appears in a WebSocket URL.
+   session token never appears in a WebSocket URL. Headsets sign in with a device code; web
+   apps on other hosts sign in by redirect to `account-web` (ADR 0018).
 
 ## Layout
 
 ```
 apps/                one directory per experience × runtime (ADR 0005)
   mr-web/            co-located MR on WebXR (IWSDK)        ← first app
-  console/           operator console                       (later)
+  account-web/       sign-in pages on the auth host: invites, device approval (ADR 0018)
+  console/           operator console; signs in by redirect (later)
 services/            Cloudflare Workers (ADR 0005, 0010)
   auth/              auth Worker (Better Auth): accounts, passkeys, device sign-in
   api/               entry Worker (Hono): checks sessions, room list, routes WebSockets
@@ -105,10 +108,13 @@ share moves to `packages/` when the second app appears, not before.
 
 ## Data flow (first app)
 
-Hosts (ADR 0016): `mr-web` at `moxia.ut42tech.com`, `api` at `moxia-api.ut42tech.com`,
-`auth` at `moxia-auth.ut42tech.com`. `room` and `agent` are reached only through bindings.
+Hosts (ADR 0016, 0018): `mr-web` at `moxia.ut42tech.com`, `api` at `moxia-api.ut42tech.com`,
+`auth` at `moxia-auth.ut42tech.com/api/*` and `account-web` on the rest of that host. `room`
+and `agent` are reached only through bindings.
 
 ```
+phone or computer ──HTTPS──▶ account-web (static, auth host) ──same origin──┐
+                                                                            ▼
 mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, passkeys, sessions)
    │                  ▲ service binding: check session
    ├────HTTPS───▶ api (Worker, Hono) ──▶ D1 (users, rooms)
@@ -123,8 +129,9 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, p
 Agent DO ──starts──▶ Workflows (image generation, writing memories) ──▶ R2, D1, Vectorize
 ```
 
-1. The headset signs in with a device code that its user approves with a passkey on a
-   phone or computer, and keeps the session token `auth` returns (ADR 0012).
+1. The headset signs in with a device code that its user approves with a passkey on
+   `account-web`'s approval page on a phone or computer, and keeps the session token `auth`
+   returns (ADR 0012, 0018).
 2. The user picks or creates a room in `mr-web`; the room list comes from `api`, backed by
    D1. `api` checks every request's session with `auth`. To join, `mr-web` gets a
    short-lived ticket from `api` and opens a WebSocket with it; `api` routes it to that

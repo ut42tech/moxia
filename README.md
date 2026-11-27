@@ -12,7 +12,7 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). The agent starts Workflows for images and for writing memories, and searches its memories through a Vectorize index. D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
+  <img alt="moxia architecture: mr-web in Quest Browser (Shared Spaces) signs in to the auth Worker (Better Auth, its own D1) with a device code, which a phone or computer approves with a passkey on account-web, the sign-in pages served on the auth host, and connects to the api Worker (Hono), which checks the session and routes it to a Room DO (participant, speech, shared objects, room log). The room exchanges events and intents with the user's Agent DO (Agents SDK, AI SDK). The agent starts Workflows for images and for writing memories, and searches its memories through a Vectorize index. D1 stores users, rooms, the log and agent memory, R2 stores images, and AI Gateway reaches Deepgram Nova-3 on Workers AI and LLM and image models. CI/CD runs on GitHub Actions and Workers Builds; the toolchain is pnpm, TypeScript, Zod and Vite+ from VoidZero (Vite, Vitest, Rolldown, Oxlint, Oxfmt)." src="docs/images/architecture.png">
 </picture>
 
 ## How it works
@@ -37,24 +37,25 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 
 ## Stack
 
-| Part                | Choice                                                           | Decision                                                                  |
-| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Client              | IWSDK on WebXR, in Quest Browser                                 | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                    |
-| Co-location         | Quest Browser Shared Spaces (experimental)                       | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md) (Proposed)    |
-| Backend             | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2          | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                        |
-| Repository          | pnpm monorepo: `apps/`, `services/`, `packages/`                 | [ADR 0005](docs/adr/0005-monorepo-layout.md)                              |
-| Toolchain           | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                  | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                          |
-| Models              | AI SDK through Cloudflare AI Gateway                             | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)             |
-| Protocol            | Zod schemas, exported as JSON Schema                             | [ADR 0008](docs/adr/0008-protocol-zod.md)                                 |
-| Speech to text      | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)               |
-| Live state and data | Durable Objects for rooms and agents; D1 for everything kept     | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)           |
-| CI/CD               | GitHub Actions for checks, Workers Builds for deploys            | [ADR 0011](docs/adr/0011-ci-cd.md)                                        |
-| Long jobs           | Workflows started by agents (images, writing memories)           | [ADR 0013](docs/adr/0013-background-work-workflows.md)                    |
-| Realtime            | One WebSocket per client to its room; no voice relay co-located  | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                   |
-| Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI  | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                |
-| Sign-in             | Better Auth in its own Worker; passkeys and device codes         | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md) (Proposed) |
-| Hosts               | Each service on its own host; apps are static files              | [ADR 0016](docs/adr/0016-service-hosts.md)                                |
-| Room ↔ agent        | Durable Object bindings both ways, no open connection            | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                          |
+| Part                | Choice                                                            | Decision                                                                  |
+| ------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Client              | IWSDK on WebXR, in Quest Browser                                  | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                    |
+| Co-location         | Quest Browser Shared Spaces (experimental)                        | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md) (Proposed)    |
+| Backend             | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2           | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                        |
+| Repository          | pnpm monorepo: `apps/`, `services/`, `packages/`                  | [ADR 0005](docs/adr/0005-monorepo-layout.md)                              |
+| Toolchain           | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                   | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                          |
+| Models              | AI SDK through Cloudflare AI Gateway                              | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)             |
+| Protocol            | Zod schemas, exported as JSON Schema                              | [ADR 0008](docs/adr/0008-protocol-zod.md)                                 |
+| Speech to text      | Deepgram Nova-3 (Japanese) on Workers AI, streamed from the room  | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md)               |
+| Live state and data | Durable Objects for rooms and agents; D1 for everything kept      | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)           |
+| CI/CD               | GitHub Actions for checks, Workers Builds for deploys             | [ADR 0011](docs/adr/0011-ci-cd.md)                                        |
+| Long jobs           | Workflows started by agents (images, writing memories)            | [ADR 0013](docs/adr/0013-background-work-workflows.md)                    |
+| Realtime            | One WebSocket per client to its room; no voice relay co-located   | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                   |
+| Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI   | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                |
+| Sign-in             | Better Auth in its own Worker; passkeys and device codes          | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md) (Proposed) |
+| Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md)                     |
+| Hosts               | Each service on its own host; apps are static files               | [ADR 0016](docs/adr/0016-service-hosts.md)                                |
+| Room ↔ agent        | Durable Object bindings both ways, no open connection             | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                          |
 
 ## Repository
 
