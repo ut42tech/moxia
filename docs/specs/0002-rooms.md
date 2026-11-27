@@ -16,11 +16,13 @@ keeps its own conversation and context.
 2. "New room" creates a room with a default title (date and time) that can be renamed.
 3. Picking a room joins it. Co-located users pick the same room to be together; nothing
    joins a room automatically.
-4. A room keeps its conversation log and state after everyone has left. Joining it again
-   continues the same room.
-5. Shared objects keep their state when a room is resumed, but not their physical place:
-   the shared space (and its origin) is new in every session, so on resume they are placed
-   again in front of the first participant.
+4. A room keeps its log after everyone has left: the conversation, and a history of what
+   was generated and shared in it. Joining it again continues the same room, with the same
+   conversation context.
+5. Objects placed in the space last only for the session. When the last participant
+   leaves, the room clears them, like tidying up a room. The next session starts with an
+   empty space, which may be in another physical place. The log still records that those
+   objects were generated and shared.
 6. Regular users cannot delete rooms. Removing a room is an operator action (later, from
    the console).
 
@@ -30,6 +32,8 @@ keeps its own conversation and context.
 - [ ] Two users who pick the same room are in the same room; users who pick different rooms
       are not, even in the same physical space.
 - [ ] After everyone leaves and rejoins a room, it is the same room (same id, same log).
+- [ ] After everyone leaves and rejoins a room, no objects from the last session are in the
+      space, and the log still lists the objects that were generated and shared.
 - [ ] There is no delete action for regular users, in the UI or in the API.
 
 ## Out of scope
