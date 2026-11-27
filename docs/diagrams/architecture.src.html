@@ -82,7 +82,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 
 .scroller { overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); }
 /* CANVAS SIZE: set width/height here AND on svg.edges AND its viewBox — keep the three in sync */
-.canvas { position: relative; width: 1800px; height: 904px; background: var(--color-paper);
+.canvas { position: relative; width: 1224px; height: 1546px; background: var(--color-paper);
   background-image:
     linear-gradient(var(--color-rule) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
@@ -133,7 +133,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 .node .name span, .node .role span { background: var(--color-veil); backdrop-filter: blur(1.5px);
   padding: 0 var(--space-xs); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-svg.edges { position:absolute; inset:0; width:1800px; height:904px; pointer-events:none; }
+svg.edges { position:absolute; inset:0; width:1224px; height:1546px; pointer-events:none; }
 .e  { stroke: var(--color-accent); stroke-width:1.6; fill:none; }   /* primary flow */
 .n  { stroke: var(--color-neutral); stroke-width:1.4; fill:none; }  /* internal */
 path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
@@ -171,219 +171,244 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
   <div class="canvas">
 
     <!-- GROUPS ============================================================ -->
-    <div class="group ga" style="left:236px; top:40px; width:1384px; height:598px;">
-      <div class="g-label"><img src="%%ICON_cloudflare%%" alt="">Cloudflare</div>
-    </div>
-    <div class="group gb" style="left:24px; top:88px; width:180px; height:350px;">
+    <div class="group gb" style="left:24px; top:268px; width:180px; height:350px;">
       <div class="g-label"><img src="%%ICON_meta%%" alt="">Quest Browser</div>
     </div>
-    <div class="group ga-nested" style="left:260px; top:88px; width:320px; height:350px;">
+    <div class="group gb" style="left:24px; top:648px; width:180px; height:210px;">
+      <div class="g-label"><img class="plate" src="%%ICON_phonebrowser%%" alt="">Phone / PC browser</div>
+    </div>
+    <div class="group gb" style="left:264px; top:12px; width:180px; height:190px;">
+      <div class="g-label"><img class="plate" src="%%ICON_pcbrowser%%" alt="">PC browser</div>
+    </div>
+    <div class="group ga" style="left:236px; top:220px; width:782px; height:818px;">
+      <div class="g-label"><img src="%%ICON_cloudflare%%" alt="">Cloudflare</div>
+    </div>
+    <div class="group ga-nested" style="left:264px; top:268px; width:180px; height:350px;">
       <div class="g-label"><img src="%%ICON_cfworkers%%" alt="">Workers</div>
     </div>
-    <div class="group ga-nested" style="left:620px; top:88px; width:320px; height:350px;">
+    <div class="group ga-nested" style="left:474px; top:268px; width:320px; height:350px;">
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Room DO · one per room</div>
     </div>
-    <div class="group ga-nested" style="left:980px; top:228px; width:320px; height:210px;">
-      <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO · one per agent</div>
+    <div class="group ga-nested" style="left:590px; top:648px; width:404px; height:210px;">
+      <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO</div>
     </div>
-    <div class="group gb" style="left:24px; top:670px; width:530px; height:210px;">
+    <div class="group gb" style="left:24px; top:1070px; width:530px; height:210px;">
       <div class="g-label"><img class="lt" src="%%ICON_github%%" alt=""><img class="dk" src="%%ICON_github_dark%%" alt="">CI/CD</div>
     </div>
-    <div class="group gb" style="left:600px; top:670px; width:530px; height:210px;">
+    <div class="group gb" style="left:600px; top:1070px; width:600px; height:210px;">
+      <div class="g-label"><img src="%%ICON_viteplus%%" alt="">Vite+ · VoidZero</div>
+    </div>
+    <div class="group gb" style="left:24px; top:1312px; width:600px; height:210px;">
       <div class="g-label"><img src="%%ICON_typescript%%" alt="">Toolchain</div>
     </div>
-    <div class="group gb" style="left:1176px; top:670px; width:600px; height:210px;">
-      <div class="g-label"><img src="%%ICON_viteplus%%" alt="">Vite+ · VoidZero</div>
+    <div class="group gb" style="left:670px; top:1312px; width:530px; height:210px;">
+      <div class="g-label"><img class="lt" src="%%ICON_react%%" alt=""><img class="dk" src="%%ICON_react_dark%%" alt="">Web UI</div>
     </div>
 
     <!-- EDGES ============================================================= -->
-    <svg class="edges" viewBox="0 0 1800 904" aria-hidden="true">
+    <svg class="edges" viewBox="0 0 1224 1546" aria-hidden="true">
       <defs>
         <!-- context-stroke inherits the line's color, so theme switches (incl. dark)
              recolor arrowheads automatically. #open is for AWS diagrams -->
-        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <marker id="ar" viewBox="0 0 1224 1546" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/>
         </marker>
-        <marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <marker id="open" viewBox="0 0 1224 1546" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
           <path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
         </marker>
       </defs>
-      <path class="e" d="M150 178 H314" marker-end="url(#ar)"/>
-      <text class="el a" x="232" y="170" text-anchor="middle">HTTPS · WSS</text>
-      <path class="e" d="M150 200 H220 V318 H314" marker-end="url(#ar)"/>
-      <text class="el a" x="267" y="310" text-anchor="middle">device code</text>
-      <path class="e" d="M386 178 H674" marker-end="url(#ar)"/>
-      <text class="el a" x="647" y="170" text-anchor="middle">routes</text>
-      <path class="e" d="M886 318 H1034" marker-start="url(#ar)" marker-end="url(#ar)"/>
-      <text class="el a" x="960" y="310" text-anchor="middle">events ⇄ intents</text>
-      <path class="e" d="M886 170 H1440 V300 H1494" marker-end="url(#ar)"/>
-      <text class="el a" x="1160" y="162" text-anchor="middle">audio stream</text>
-      <path class="e" d="M1246 330 H1494" marker-end="url(#ar)"/>
-      <text class="el a" x="1370" y="322" text-anchor="middle">model calls</text>
-      <path class="e" d="M1566 318 H1674" marker-end="url(#ar)"/>
-      <text class="el a" x="1620" y="310" text-anchor="middle">text · image</text>
-      <path class="e" d="M1530 282 V254" marker-end="url(#ar)"/>
-      <text class="el a" x="1540" y="272" text-anchor="start">STT</text>
-      <path class="n" d="M114 282 V254" marker-end="url(#ar)"/>
-      <text class="el" x="124" y="272" text-anchor="start">ref. space</text>
-      <path class="n" d="M350 254 V282" marker-end="url(#ar)"/>
-      <text class="el" x="360" y="272" text-anchor="start">session</text>
-      <path class="n" d="M350 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="360" y="466" text-anchor="start">accounts</text>
-      <path class="n" d="M386 200 H600 V518 H814" marker-end="url(#ar)"/>
-      <text class="el" x="707" y="510" text-anchor="middle">users · rooms</text>
-      <path class="n" d="M746 178 H814" marker-end="url(#ar)"/>
-      <text class="el" x="780" y="170" text-anchor="middle">audio</text>
-      <path class="n" d="M710 254 V282" marker-end="url(#ar)"/>
-      <text class="el" x="720" y="272" text-anchor="start">grab</text>
-      <path class="n" d="M850 254 V282" marker-end="url(#ar)"/>
-      <text class="el" x="860" y="272" text-anchor="start">utterances</text>
-      <path class="n" d="M1106 318 H1174" marker-end="url(#ar)"/>
-      <path class="n" d="M850 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="860" y="466" text-anchor="start">log</text>
-      <path class="n" d="M1070 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="1080" y="466" text-anchor="start">starts</text>
-      <path class="n" d="M1034 518 H886" marker-end="url(#ar)"/>
-      <text class="el" x="960" y="510" text-anchor="middle">memories</text>
-      <path class="n" d="M1106 518 H1174" marker-end="url(#ar)"/>
-      <text class="el" x="1140" y="510" text-anchor="middle">embed</text>
-      <path class="n" d="M1210 394 V482" marker-end="url(#ar)"/>
-      <text class="el" x="1220" y="466" text-anchor="start">search</text>
-      <path class="n" d="M1070 594 V614 H1390 V600" marker-end="url(#ar)"/>
-      <text class="el" x="1300" y="607" text-anchor="middle">images</text>
-      <path class="n dash" d="M253 760 H150" marker-end="url(#ar)"/>
-      <text class="el" x="201" y="752" text-anchor="middle">checks</text>
-      <path class="n dash" d="M325 760 H428" marker-end="url(#ar)"/>
-      <text class="el" x="376" y="752" text-anchor="middle">push</text>
-      <path class="n dash" d="M464 724 V646" marker-end="url(#ar)"/>
-      <text class="el" x="474" y="690" text-anchor="start">deploy</text>
-      <path class="e" d="M454 318 H386" marker-end="url(#ar)"/>
-      <text class="el a" x="420" y="310" text-anchor="middle">/api/*</text>
-      <path class="e" d="M114 594 V614 H490 V400" marker-end="url(#ar)"/>
-      <text class="el a" x="500" y="520" text-anchor="start">passkey</text>
+      <path class="e" d="M354 178 V322" marker-end="url(#ar)"/>
+      <text class="el a" x="364" y="246" text-anchor="start">operator</text>
+      <path class="e" d="M150 358 H318" marker-end="url(#ar)"/>
+      <text class="el a" x="234" y="350" text-anchor="middle">HTTPS · WSS</text>
+      <path class="e" d="M150 380 H216 V498 H318" marker-end="url(#ar)"/>
+      <text class="el a" x="267" y="490" text-anchor="middle">device code</text>
+      <path class="e" d="M150 738 H228 V520 H318" marker-end="url(#ar)"/>
+      <text class="el a" x="189" y="730" text-anchor="middle">passkey</text>
+      <path class="n" d="M114 462 V440" marker-end="url(#ar)"/>
+      <text class="el" x="124" y="452" text-anchor="start">ref. space</text>
+      <path class="n" d="M354 434 V462" marker-end="url(#ar)"/>
+      <text class="el" x="364" y="452" text-anchor="start">session</text>
+      <path class="n" d="M354 574 V702" marker-end="url(#ar)"/>
+      <text class="el" x="364" y="650" text-anchor="start">accounts</text>
+      <path class="e" d="M390 358 H528" marker-end="url(#ar)"/>
+      <text class="el a" x="501" y="350" text-anchor="middle">routes</text>
+      <path class="n" d="M390 380 H459 V918 H528" marker-end="url(#ar)"/>
+      <text class="el" x="469" y="784" text-anchor="start">users · rooms</text>
+      <path class="n" d="M600 358 H668" marker-end="url(#ar)"/>
+      <text class="el" x="634" y="350" text-anchor="middle">audio</text>
+      <path class="n" d="M564 434 V462" marker-end="url(#ar)"/>
+      <text class="el" x="574" y="452" text-anchor="start">grab</text>
+      <path class="n" d="M704 434 V462" marker-end="url(#ar)"/>
+      <text class="el" x="714" y="452" text-anchor="start">utterances</text>
+      <path class="e" d="M740 358 H800 V498 H868" marker-end="url(#ar)"/>
+      <text class="el a" x="834" y="490" text-anchor="middle">stream</text>
+      <path class="e" d="M904 462 V440" marker-end="url(#ar)"/>
+      <text class="el a" x="914" y="452" text-anchor="start">STT</text>
+      <path class="e" d="M940 498 H1068" marker-end="url(#ar)"/>
+      <text class="el a" x="1004" y="490" text-anchor="middle">text · image</text>
+      <path class="e" d="M704 574 V702" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <text class="el a" x="714" y="626" text-anchor="start">events ⇄ intents</text>
+      <path class="n" d="M740 738 H868" marker-end="url(#ar)"/>
+      <path class="e" d="M904 702 V580" marker-end="url(#ar)"/>
+      <text class="el a" x="914" y="626" text-anchor="start">model calls</text>
+      <path class="n" d="M668 520 H632 V640 H564 V882" marker-end="url(#ar)"/>
+      <text class="el" x="554" y="872" text-anchor="end">log</text>
+      <path class="n" d="M704 814 V882" marker-end="url(#ar)"/>
+      <text class="el" x="714" y="872" text-anchor="start">starts</text>
+      <path class="n" d="M668 918 H600" marker-end="url(#ar)"/>
+      <text class="el" x="634" y="910" text-anchor="middle">memories</text>
+      <path class="n" d="M740 918 H868" marker-end="url(#ar)"/>
+      <text class="el" x="804" y="910" text-anchor="middle">embed</text>
+      <path class="n" d="M904 814 V882" marker-end="url(#ar)"/>
+      <text class="el" x="914" y="872" text-anchor="start">search</text>
+      <path class="n" d="M704 994 V1016 H354 V1000" marker-end="url(#ar)"/>
+      <text class="el" x="470" y="1008" text-anchor="middle">images</text>
+      <path class="n dash" d="M253 1160 H150" marker-end="url(#ar)"/>
+      <text class="el" x="201" y="1152" text-anchor="middle">checks</text>
+      <path class="n dash" d="M325 1160 H428" marker-end="url(#ar)"/>
+      <text class="el" x="376" y="1152" text-anchor="middle">push</text>
+      <path class="n dash" d="M464 1124 V1046" marker-end="url(#ar)"/>
+      <text class="el" x="474" y="1100" text-anchor="start">cf deploy</text>
     </svg>
 
     <!-- NODES ============================================================= -->
-    <!-- node: left = centerX-66; tile classes: (default) | wide | dark | bare | bare res -->
-    <div class="node" style="left:48px;top:148px">
+    <!-- node: left = centerX-66 -->
+    <div class="node" style="left:288px;top:72px">
+      <div class="tile"><img src="%%ICON_console%%" alt=""></div>
+      <div class="name"><span>console</span></div><div class="role"><span>operator · later</span></div>
+    </div>
+    <div class="node" style="left:48px;top:328px">
       <div class="tile"><img src="%%ICON_mrweb%%" alt=""></div>
       <div class="name"><span>mr-web</span></div><div class="role"><span>IWSDK · WebXR</span></div>
     </div>
-    <div class="node" style="left:48px;top:288px">
+    <div class="node" style="left:48px;top:468px">
       <div class="tile"><img src="%%ICON_spaces%%" alt=""></div>
       <div class="name"><span>Shared Spaces</span></div><div class="role"><span>shared ref. space</span></div>
     </div>
-    <div class="node" style="left:284px;top:148px">
-      <div class="tile"><img src="%%ICON_hono%%" alt=""></div>
-      <div class="name"><span>api</span></div><div class="role"><span>Hono · entry</span></div>
-    </div>
-    <div class="node" style="left:284px;top:288px">
-      <div class="tile"><img src="%%ICON_betterauth%%" alt=""></div>
-      <div class="name"><span>auth</span></div><div class="role"><span>Better Auth</span></div>
-    </div>
-    <div class="node" style="left:424px;top:288px">
+    <div class="node" style="left:48px;top:708px">
       <div class="tile"><img src="%%ICON_accountweb%%" alt=""></div>
       <div class="name"><span>account-web</span></div><div class="role"><span>sign-in pages</span></div>
     </div>
-    <div class="node" style="left:48px;top:488px">
-      <div class="tile"><img src="%%ICON_phone%%" alt=""></div>
-      <div class="name"><span>Phone · PC</span></div><div class="role"><span>approves sign-in</span></div>
+    <div class="node" style="left:288px;top:328px">
+      <div class="tile"><img src="%%ICON_hono%%" alt=""></div>
+      <div class="name"><span>api</span></div><div class="role"><span>Hono · entry</span></div>
     </div>
-    <div class="node" style="left:284px;top:488px">
+    <div class="node" style="left:288px;top:468px">
+      <div class="tile"><img src="%%ICON_betterauth%%" alt=""></div>
+      <div class="name"><span>auth</span></div><div class="role"><span>Better Auth</span></div>
+    </div>
+    <div class="node" style="left:288px;top:708px">
       <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
       <div class="name"><span>D1 · auth</span></div><div class="role"><span>accounts · sessions</span></div>
     </div>
-    <div class="node" style="left:644px;top:148px">
-      <div class="tile"><img src="%%ICON_participant%%" alt=""></div>
-      <div class="name"><span>Participant</span></div><div class="role"><span>pose · held object</span></div>
-    </div>
-    <div class="node" style="left:784px;top:148px">
-      <div class="tile"><img src="%%ICON_speech%%" alt=""></div>
-      <div class="name"><span>Speech</span></div><div class="role"><span>one per open mic</span></div>
-    </div>
-    <div class="node" style="left:644px;top:288px">
-      <div class="tile"><img src="%%ICON_objects%%" alt=""></div>
-      <div class="name"><span>Shared objects</span></div><div class="role"><span>per session</span></div>
-    </div>
-    <div class="node" style="left:784px;top:288px">
-      <div class="tile"><img src="%%ICON_log%%" alt=""></div>
-      <div class="name"><span>Room log</span></div><div class="role"><span>utterances · title</span></div>
-    </div>
-    <div class="node" style="left:784px;top:488px">
-      <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
-      <div class="name"><span>D1</span></div><div class="role"><span>users · rooms · log</span></div>
-    </div>
-    <div class="node" style="left:1004px;top:288px">
-      <div class="tile"><img src="%%ICON_agent%%" alt=""></div>
-      <div class="name"><span>Agent</span></div><div class="role"><span>Agents SDK</span></div>
-    </div>
-    <div class="node" style="left:1144px;top:288px">
-      <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
-      <div class="name"><span>AI SDK</span></div><div class="role"><span>Zod tools</span></div>
-    </div>
-    <div class="node" style="left:1004px;top:488px">
-      <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
-      <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
-    </div>
-    <div class="node" style="left:1144px;top:488px">
-      <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
-      <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
-    </div>
-    <div class="node" style="left:1324px;top:488px">
+    <div class="node" style="left:288px;top:888px">
       <div class="tile"><img src="%%ICON_cfr2%%" alt=""></div>
       <div class="name"><span>R2</span></div><div class="role"><span>images</span></div>
     </div>
-    <div class="node" style="left:1464px;top:148px">
+    <div class="node" style="left:498px;top:328px">
+      <div class="tile"><img src="%%ICON_participant%%" alt=""></div>
+      <div class="name"><span>Participant</span></div><div class="role"><span>pose · held object</span></div>
+    </div>
+    <div class="node" style="left:638px;top:328px">
+      <div class="tile"><img src="%%ICON_speech%%" alt=""></div>
+      <div class="name"><span>Speech</span></div><div class="role"><span>one per open mic</span></div>
+    </div>
+    <div class="node" style="left:498px;top:468px">
+      <div class="tile"><img src="%%ICON_objects%%" alt=""></div>
+      <div class="name"><span>Shared objects</span></div><div class="role"><span>per session</span></div>
+    </div>
+    <div class="node" style="left:638px;top:468px">
+      <div class="tile"><img src="%%ICON_log%%" alt=""></div>
+      <div class="name"><span>Room log</span></div><div class="role"><span>utterances · title</span></div>
+    </div>
+    <div class="node" style="left:638px;top:708px">
+      <div class="tile"><img src="%%ICON_agent%%" alt=""></div>
+      <div class="name"><span>Agent</span></div><div class="role"><span>Agents SDK</span></div>
+    </div>
+    <div class="node" style="left:838px;top:708px">
+      <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
+      <div class="name"><span>AI SDK</span></div><div class="role"><span>model per job</span></div>
+    </div>
+    <div class="node" style="left:498px;top:888px">
+      <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
+      <div class="name"><span>D1</span></div><div class="role"><span>users · rooms · log</span></div>
+    </div>
+    <div class="node" style="left:638px;top:888px">
+      <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
+      <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
+    </div>
+    <div class="node" style="left:838px;top:888px">
+      <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
+      <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
+    </div>
+    <div class="node" style="left:838px;top:328px">
       <div class="tile"><img src="%%ICON_deepgram%%" alt=""></div>
       <div class="name"><span>Deepgram Nova-3</span></div><div class="role"><span>Workers AI · ja</span></div>
     </div>
-    <div class="node" style="left:1464px;top:288px">
+    <div class="node" style="left:838px;top:468px">
       <div class="tile"><img src="%%ICON_cfgateway%%" alt=""></div>
       <div class="name"><span>AI Gateway</span></div><div class="role"><span>logs · limits</span></div>
     </div>
-    <div class="node" style="left:1644px;top:288px">
-      <div class="tile"><img src="%%ICON_llm%%" alt=""></div>
-      <div class="name"><span>LLM / image</span></div><div class="role"><span>any provider</span></div>
+    <div class="node" style="left:1038px;top:468px">
+      <div class="tile"><img src="%%ICON_openai%%" alt=""></div>
+      <div class="name"><span>OpenAI</span></div><div class="role"><span>GPT-6 · GPT Image</span></div>
     </div>
-    <div class="node" style="left:48px;top:730px">
+    <div class="node" style="left:48px;top:1130px">
       <div class="tile"><img src="%%ICON_actions%%" alt=""></div>
       <div class="name"><span>GitHub Actions</span></div><div class="role"><span>check · test</span></div>
     </div>
-    <div class="node" style="left:223px;top:730px">
+    <div class="node" style="left:223px;top:1130px">
       <div class="tile"><img src="%%ICON_github%%" alt=""></div>
       <div class="name"><span>GitHub</span></div><div class="role"><span>repository</span></div>
     </div>
-    <div class="node" style="left:398px;top:730px">
+    <div class="node" style="left:398px;top:1130px">
       <div class="tile"><img src="%%ICON_cfworkers%%" alt=""></div>
       <div class="name"><span>Workers Builds</span></div><div class="role"><span>deploy · previews</span></div>
     </div>
-    <div class="node" style="left:624px;top:730px">
-      <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
-      <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
-    </div>
-    <div class="node" style="left:799px;top:730px">
-      <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
-      <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
-    </div>
-    <div class="node" style="left:974px;top:730px">
-      <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
-      <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
-    </div>
-    <div class="node" style="left:1200px;top:730px">
+    <div class="node" style="left:624px;top:1130px">
       <div class="tile"><img src="%%ICON_vite%%" alt=""></div>
       <div class="name"><span>Vite</span></div><div class="role"><span>dev server</span></div>
     </div>
-    <div class="node" style="left:1340px;top:730px">
+    <div class="node" style="left:764px;top:1130px">
       <div class="tile"><img src="%%ICON_vitest%%" alt=""></div>
       <div class="name"><span>Vitest</span></div><div class="role"><span>tests</span></div>
     </div>
-    <div class="node" style="left:1480px;top:730px">
+    <div class="node" style="left:904px;top:1130px">
       <div class="tile"><img src="%%ICON_rolldown%%" alt=""></div>
       <div class="name"><span>Rolldown</span></div><div class="role"><span>bundler</span></div>
     </div>
-    <div class="node" style="left:1620px;top:730px">
+    <div class="node" style="left:1044px;top:1130px">
       <div class="tile"><img src="%%ICON_oxc%%" alt=""></div>
       <div class="name"><span>Oxlint · Oxfmt</span></div><div class="role"><span>lint · format</span></div>
+    </div>
+    <div class="node" style="left:48px;top:1372px">
+      <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
+      <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
+    </div>
+    <div class="node" style="left:188px;top:1372px">
+      <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
+      <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
+    </div>
+    <div class="node" style="left:328px;top:1372px">
+      <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
+      <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
+    </div>
+    <div class="node" style="left:468px;top:1372px">
+      <div class="tile"><img src="%%ICON_cloudflare%%" alt=""></div>
+      <div class="name"><span>cf</span></div><div class="role"><span>Cloudflare CLI</span></div>
+    </div>
+    <div class="node" style="left:694px;top:1372px">
+      <div class="tile"><img src="%%ICON_react%%" alt=""></div>
+      <div class="name"><span>React</span></div><div class="role"><span>web apps</span></div>
+    </div>
+    <div class="node" style="left:869px;top:1372px">
+      <div class="tile"><img src="%%ICON_tailwind%%" alt=""></div>
+      <div class="name"><span>Tailwind CSS</span></div><div class="role"><span>styling</span></div>
+    </div>
+    <div class="node" style="left:1044px;top:1372px">
+      <div class="tile"><img src="%%ICON_shadcn%%" alt=""></div>
+      <div class="name"><span>shadcn/ui</span></div><div class="role"><span>components</span></div>
     </div>
 
   </div>
@@ -397,7 +422,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <div class="foot">
     <span>github.com/ut42tech/moxia</span>
-    <span>icons: svgl / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / Vite+ repo / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>icons: svgl / devicon / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / Vite+ repo / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
