@@ -1,7 +1,7 @@
 # 0003: Users and sign-in
 
 - Status: Draft
-- Related: ADR 0012 (auth service), spec 0002 (rooms), `docs/architecture.md`
+- Related: ADR 0012 (auth service), ADR 0018 (sign-in pages), spec 0002 (rooms), `docs/architecture.md`
 
 ## Goal
 
@@ -29,6 +29,9 @@ never store a password.
    new code, so the next person can sign it in as their own account.
 6. **Only signed-in users use moxia.** The room list, rooms and agents need a signed-in
    account. Without one, the app and the API offer nothing but sign-in.
+7. **One place to sign in.** Invite links and approvals open moxia's account pages on the
+   auth host. Whichever app or device a person comes from, they register and use their
+   passkeys on the same pages.
 
 ## Acceptance criteria
 
@@ -54,4 +57,6 @@ never store a password.
 - Roles and per-user room permissions (any signed-in user can join any room).
 - Managing accounts and invites in the console; until the console exists, the operator
   uses a command.
+- Signing in to web apps on other hosts (the console first): by redirect to the account
+  pages, built with the console (ADR 0018).
 - Account deletion and data export for a user.

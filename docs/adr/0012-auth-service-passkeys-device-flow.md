@@ -1,6 +1,7 @@
 # 0012: A separate auth service with Better Auth: passkeys and device authorization, no passwords
 
-- Status: Proposed (until the sign-in flow is tried on a headset and a phone)
+- Status: Proposed (until the sign-in flow is tried on a headset and a phone); its pages
+  live in `apps/account-web` and web apps on other hosts sign in by redirect (0018)
 - Date: 2026-11-27
 - Amends: 0005 (adds `services/auth`), 0010 (where user identity is stored)
 - Specs: 0003 (users and sign-in)
