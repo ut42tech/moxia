@@ -25,6 +25,13 @@ export default defineConfig(({ mode }) => {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
         ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
         DB: bindings.d1({ name: 'moxia-auth' }),
+        // The pages that use Better Auth: account-web, on the auth host in production (ADR 0018).
+        BETTER_AUTH_URL: bindings.text(
+          dev ? 'https://localhost:8789' : 'https://moxia-auth.ut42tech.com',
+        ),
+        // Permanent in production: changing it makes every registered passkey unusable.
+        PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'moxia-auth.ut42tech.com'),
+        BETTER_AUTH_SECRET: bindings.secret(),
       },
     },
   };
