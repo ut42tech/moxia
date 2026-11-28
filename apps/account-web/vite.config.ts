@@ -26,5 +26,4 @@ export default defineConfig({
     // secure: false accepts auth's mkcert certificate; it applies to this dev proxy only.
     proxy: { '/api': { target: 'https://localhost:8788', secure: false } },
   },
-  test: { environment: 'happy-dom' },
 });
