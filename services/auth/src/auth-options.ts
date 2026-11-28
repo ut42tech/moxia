@@ -1,0 +1,48 @@
+import { passkey } from '@better-auth/passkey';
+import type { BetterAuthOptions } from 'better-auth';
+import { bearer, deviceAuthorization } from 'better-auth/plugins';
+
+// Imports packages only: scripts/generate-migration.ts loads this file in Node.
+
+/** The only client allowed to ask for a device code (spec 0003). */
+export const DEVICE_CLIENT_ID = 'mr-web';
+
+const DAY = 24 * 60 * 60;
+
+/** Per-mode values, from cloudflare.config.ts in the Worker (ADR 0012, 0018). */
+export interface AuthSettings {
+  /** Origin of the pages that call Better Auth; also the device verification host. */
+  baseURL: string;
+  /** Passkey relying party ID. Changing it in production makes every passkey unusable. */
+  rpID: string;
+  trustedOrigins: string[];
+  secret: string;
+}
+
+/** Better Auth's configuration: passkeys and device sign-in, no passwords (ADR 0012). */
+export function authOptions(
+  settings: AuthSettings,
+  database: BetterAuthOptions['database'],
+): BetterAuthOptions {
+  const { baseURL, rpID, trustedOrigins, secret } = settings;
+  if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters');
+  return {
+    appName: 'moxia',
+    baseURL,
+    basePath: '/api/auth',
+    secret,
+    database,
+    trustedOrigins,
+    emailAndPassword: { enabled: false },
+    session: { expiresIn: 30 * DAY, updateAge: DAY },
+    telemetry: { enabled: false },
+    plugins: [
+      passkey({ rpID, rpName: 'moxia', origin: new URL(baseURL).origin }),
+      deviceAuthorization({
+        verificationUri: new URL('/device', baseURL).href,
+        validateClient: (clientId) => clientId === DEVICE_CLIENT_ID,
+      }),
+      bearer(),
+    ],
+  };
+}

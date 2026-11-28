@@ -7,9 +7,13 @@
     "build": "vp build",
     "test": "vp test run",
     "types": "cf workers types",
+    "db:generate": "node scripts/generate-migration.ts",
+    "db:migrate:local": "cf d1 migrations apply DB --local",
     "deploy": "cf deploy"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.28",
+    "better-auth": "1.7.28",
     "hono": "4.13.23"
   },
   "devDependencies": {

@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
         ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
+        DB: bindings.d1({ name: 'moxia-auth' }),
       },
     },
   };
