@@ -114,7 +114,7 @@ of those. It cannot run a passkey ceremony on its own host either.
 
 - [ ] On the first deploy, `/api/*` on the auth host reaches `auth` and every other path
       reaches `account-web`, with both on routes over the placeholder DNS record.
-- [ ] Through the dev proxy, Better Auth's cookies and passkey registration work on
+- [x] Through the dev proxy, Better Auth's cookies and passkey registration work on
       `localhost`.
 - [ ] When the console is built: `oauthProvider` with a passkey-only `/sign-in`, no consent
       screen for first-party clients, and how `api` checks its access tokens.
