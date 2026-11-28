@@ -1,5 +1,5 @@
 import { networkInterfaces } from 'node:os';
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 /** mr-web's dev origins: localhost and this machine's LAN addresses, which headsets use. */
@@ -23,7 +23,10 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: '2026-11-27',
       compatibilityFlags: ['nodejs_compat'],
       entrypoint,
-      domains: ['moxia-auth.ut42tech.com'],
+      // Only /api/* is auth's; the rest of the host is account-web's (ADR 0018).
+      triggers: [
+        triggers.fetch({ pattern: 'moxia-auth.ut42tech.com/api/*', zone: 'ut42tech.com' }),
+      ],
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
         ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
@@ -37,6 +40,8 @@ export default defineConfig(({ mode }) => {
         // Permanent in production: changing it makes every registered passkey unusable.
         PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'moxia-auth.ut42tech.com'),
         BETTER_AUTH_SECRET: bindings.secret(),
+        // Lets `pnpm invite` create invites (POST /api/operator/invites); 32+ characters.
+        OPERATOR_TOKEN: bindings.secret(),
       },
     },
   };

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { getMigrations } from 'better-auth/db/migration';
 import { authOptions } from '../src/auth-options.ts';
+import { inviteRegistration, NO_INVITES } from '../src/invite-registration.ts';
 
 const dir = join(import.meta.dirname, '..', 'migrations');
 const committed = readdirSync(dir)
@@ -26,7 +27,9 @@ const settings = {
   trustedOrigins: [],
   secret: 'x'.repeat(32),
 };
-const { compileMigrations } = await getMigrations(authOptions(settings, db));
+const { compileMigrations } = await getMigrations(
+  authOptions(settings, db, inviteRegistration(NO_INVITES)),
+);
 const sql = (await compileMigrations()).trim();
 
 if (sql === '' || sql === ';') {

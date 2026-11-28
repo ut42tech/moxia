@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createAuth } from './auth';
+import { inviteRoutes } from './invite-routes';
 import { allowedOrigins } from './origins';
 
-// Better Auth with passkeys and device sign-in, no passwords (ADR 0012). Invites and the
-// account-web pages come with the next steps of spec 0003.
+// Better Auth with passkeys and device sign-in, no passwords (ADR 0012), and invites: the
+// operator creates them, and a first passkey needs one (spec 0003). account-web's
+// `/invite/$token` page uses them; device sign-in pages come with step 3.
 const app = new Hono<{ Bindings: Env }>();
 
 app.use(
@@ -12,7 +14,8 @@ app.use(
   cors({ origin: (origin, c) => (allowedOrigins(c.env).includes(origin) ? origin : null) }),
 );
 
-app.get('/health', (c) => c.json({ service: 'auth', ok: true }));
+app.get('/api/health', (c) => c.json({ service: 'auth', ok: true }));
 app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
+app.route('/', inviteRoutes);
 
 export default app;

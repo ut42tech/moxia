@@ -8,7 +8,7 @@ import { serviceUrls } from './service-urls';
 type Line = { label: string; result: Promise<string> };
 
 async function health(url: string): Promise<string> {
-  const res = await fetch(`${url}/health`);
+  const res = await fetch(url);
   return JSON.stringify(await res.json());
 }
 
@@ -29,8 +29,8 @@ function handshake(api: string): Promise<string> {
 export function showWiring(): void {
   const urls = serviceUrls(location, import.meta.env);
   const lines: Line[] = [
-    { label: 'api /health', result: health(urls.api) },
-    { label: 'auth /health', result: health(urls.auth) },
+    { label: 'api /health', result: health(`${urls.api}/health`) },
+    { label: 'auth /api/health', result: health(`${urls.auth}/api/health`) },
     { label: 'room hello', result: handshake(urls.api) },
   ];
 

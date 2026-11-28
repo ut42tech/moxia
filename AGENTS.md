@@ -26,11 +26,12 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 ## Layout
 
 See `docs/architecture.md` (ADR 0004–0021; 0003 and 0012 Proposed until verified). Every
-part exists and is wired, but none has features yet.
+part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client (IWSDK). Static files only. Its own `AGENTS.md`
   covers IWSDK.
-- `services/auth/` — auth Worker (Hono now, Better Auth with spec 0003).
+- `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey).
+- `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
 - `services/api/` — entry Worker (Hono): `/health`, `/rooms/:roomId/connect`.
 - `services/room/` — `Room` Durable Object.
 - `services/agent/` — `UserAgent` Durable Object (Agents SDK).
@@ -48,7 +49,7 @@ names).
 
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
-  inside), auth `:8788`.
+  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth).
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
@@ -59,8 +60,13 @@ names).
   `services/auth/migrations/`, or says they are up to date.
 - `pnpm --filter @moxia/auth db:migrate:local` — apply auth's migrations to the local D1
   database; run it before the first `pnpm dev` and after pulling a new migration. auth also
-  needs `BETTER_AUTH_SECRET` in `services/auth/.dev.vars` (32+ characters, e.g.
-  `openssl rand -base64 32`).
+  needs `BETTER_AUTH_SECRET` and `OPERATOR_TOKEN` in `services/auth/.dev.vars` (32+
+  characters each, e.g. `openssl rand -base64 32`).
+- `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
+  the user if needed and print a single-use invite link for their first passkey. Reads
+  `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
+  `--url https://moxia-auth.ut42tech.com`); `--url` is the auth origin (default
+  `https://localhost:8788`).
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.
 

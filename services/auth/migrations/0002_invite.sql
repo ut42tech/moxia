@@ -1,0 +1,1 @@
+create table "invite" ("id" text not null primary key, "userId" text not null unique references "user" ("id") on delete cascade, "tokenHash" text not null unique, "expiresAt" integer not null, "usedAt" integer, "createdAt" integer not null);

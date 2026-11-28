@@ -1,8 +1,9 @@
 import { passkey } from '@better-auth/passkey';
 import type { BetterAuthOptions } from 'better-auth';
 import { bearer, deviceAuthorization } from 'better-auth/plugins';
+import type { PasskeyRegistration } from './invite-registration';
 
-// Imports packages only: scripts/generate-migration.ts loads this file in Node.
+// Imports packages and types only: scripts/generate-migration.ts loads this file in Node.
 
 /** The only client allowed to ask for a device code (spec 0003). */
 export const DEVICE_CLIENT_ID = 'mr-web';
@@ -19,10 +20,14 @@ export interface AuthSettings {
   secret: string;
 }
 
-/** Better Auth's configuration: passkeys and device sign-in, no passwords (ADR 0012). */
+/**
+ * Better Auth's configuration: passkeys and device sign-in, no passwords (ADR 0012).
+ * `registration` is `inviteRegistration(…)`: a first passkey only with an open invite.
+ */
 export function authOptions(
   settings: AuthSettings,
   database: BetterAuthOptions['database'],
+  registration: PasskeyRegistration,
 ): BetterAuthOptions {
   const { baseURL, rpID, trustedOrigins, secret } = settings;
   // Env types the secret as a string, but it is undefined when it was never set.
@@ -40,7 +45,14 @@ export function authOptions(
     session: { expiresIn: 30 * DAY, updateAge: DAY },
     telemetry: { enabled: false },
     plugins: [
-      passkey({ rpID, rpName: 'moxia', origin: new URL(baseURL).origin }),
+      passkey({
+        rpID,
+        rpName: 'moxia',
+        origin: new URL(baseURL).origin,
+        registration,
+        // Sign-in never asks for the address, so the passkey must be discoverable.
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      }),
       deviceAuthorization({
         verificationUri: new URL('/device', baseURL).href,
         validateClient: (clientId) => clientId === DEVICE_CLIENT_ID,
