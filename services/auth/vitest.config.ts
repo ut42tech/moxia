@@ -11,6 +11,7 @@ export default defineConfig(async () => ({
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, 'migrations')),
           BETTER_AUTH_SECRET: 'test-secret-not-used-anywhere-else-000',
+          OPERATOR_TOKEN: 'test-operator-token-not-used-anywhere-else-000',
         },
       },
     }),

@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => {
         // Permanent in production: changing it makes every registered passkey unusable.
         PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'moxia-auth.ut42tech.com'),
         BETTER_AUTH_SECRET: bindings.secret(),
+        // Lets `pnpm invite` create invites (POST /api/operator/invites); 32+ characters.
+        OPERATOR_TOKEN: bindings.secret(),
       },
     },
   };
