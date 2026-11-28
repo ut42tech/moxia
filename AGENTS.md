@@ -26,12 +26,12 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 ## Layout
 
 See `docs/architecture.md` (ADR 0004–0021; 0003 and 0012 Proposed until verified). Every
-part exists and is wired, but none has features yet.
+part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client (IWSDK). Static files only. Its own `AGENTS.md`
   covers IWSDK.
 - `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey).
-- `services/auth/` — auth Worker (Hono now, Better Auth with spec 0003).
+- `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
 - `services/api/` — entry Worker (Hono): `/health`, `/rooms/:roomId/connect`.
 - `services/room/` — `Room` Durable Object.
 - `services/agent/` — `UserAgent` Durable Object (Agents SDK).
@@ -64,7 +64,8 @@ names).
   characters each, e.g. `openssl rand -base64 32`).
 - `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
   the user if needed and print a single-use invite link for their first passkey. Reads
-  `OPERATOR_TOKEN` from `.dev.vars`; `--url` is the auth origin (default
+  `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
+  `--url https://moxia-auth.ut42tech.com`); `--url` is the auth origin (default
   `https://localhost:8788`).
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.

@@ -5,8 +5,8 @@ import { inviteRoutes } from './invite-routes';
 import { allowedOrigins } from './origins';
 
 // Better Auth with passkeys and device sign-in, no passwords (ADR 0012), and invites: the
-// operator creates them, and a first passkey needs one (spec 0003). The account-web pages
-// that use these endpoints come with the next steps of spec 0003.
+// operator creates them, and a first passkey needs one (spec 0003). account-web's
+// `/invite/$token` page uses them; device sign-in pages come with step 3.
 const app = new Hono<{ Bindings: Env }>();
 
 app.use(

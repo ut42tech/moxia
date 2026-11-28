@@ -35,8 +35,9 @@ same-origin, as it will be in production.
 - Invite links are `<BETTER_AUTH_URL>/invite/<token>`, built from the var and never from the
   request host. In development that is `https://localhost:8789`, account-web's dev server, not
   auth's `:8788`.
-- Invites last 7 days. Only the SHA-256 of the token is stored, and the token is 32 random bytes
-  in base64url. There is one invite row per user. A new invite replaces the user's previous one.
+- Invites last 7 days. The `invite` table stores only the SHA-256 of the token, and the token is
+  32 random bytes in base64url. Better Auth's passkey challenge row holds the raw token until
+  its ceremony is verified; expired verification rows are cleaned up later (step 5's plan). There is one invite row per user. A new invite replaces the user's previous one.
 - Addresses are trimmed and lowercased before they are looked up or stored.
 - No password, no email sent, `emailVerified` stays false.
 - No Cloudflare resource is created and nothing is deployed. Config changes for production

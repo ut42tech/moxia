@@ -23,6 +23,10 @@ const invalidInvite = () => new APIError('BAD_REQUEST', { message: 'invite is no
  * The invite token is the plugin's `context`. A caller with a session skips `resolveUser`,
  * so `afterVerification` is the gate: it uses up the invite for the passkey's user, or
  * refuses, before the passkey is stored.
+ *
+ * The plugin keeps `context` (the raw token) in Better Auth's `verification` row with the
+ * challenge until that ceremony is verified. An abandoned ceremony leaves the raw token in
+ * D1 while the invite is open; only the `invite` table holds just the SHA-256.
  */
 export function inviteRegistration(invites: InviteGate): PasskeyRegistration {
   return {
