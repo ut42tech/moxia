@@ -50,6 +50,7 @@ describe('POST /api/operator/invites', () => {
     const email = `new-${unique()}@example.com`;
     const res = await invite({ email, name: 'New User' });
     expect(res.status).toBe(201);
+    expect(res.headers.get('cache-control')).toBe('no-store');
     const body = await res.json<Created>();
     expect(body.inviteUrl).toMatch(
       /^https:\/\/moxia-auth\.ut42tech\.com\/invite\/[A-Za-z0-9_-]{43}$/,
@@ -62,6 +63,7 @@ describe('POST /api/operator/invites', () => {
 
     const found = await lookup(tokenOf(body.inviteUrl));
     expect(found.status).toBe(200);
+    expect(found.headers.get('cache-control')).toBe('no-store');
     expect(await found.json()).toEqual({ name: 'New User', email });
   });
 
@@ -161,6 +163,7 @@ describe('GET /api/invites/:token', () => {
   test('an unknown token is a 404', async () => {
     const res = await lookup('A'.repeat(43));
     expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('no-store');
     expect(await res.json()).toEqual({ error: 'invite_not_found' });
   });
 

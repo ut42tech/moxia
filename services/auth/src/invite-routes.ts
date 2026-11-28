@@ -71,11 +71,13 @@ inviteRoutes.post('/api/operator/invites', async (c) => {
 
   const { token, expiresAt } = await new InviteStore(c.env.DB).issue(userId);
   const inviteUrl = new URL(`/invite/${token}`, c.env.BETTER_AUTH_URL).href;
+  c.header('Cache-Control', 'no-store');
   return c.json({ userId, inviteUrl, expiresAt: new Date(expiresAt).toISOString() }, 201);
 });
 
 // No auth: the token is the credential.
 inviteRoutes.get('/api/invites/:token', async (c) => {
+  c.header('Cache-Control', 'no-store');
   const open = await new InviteStore(c.env.DB).findOpen(c.req.param('token'));
   if (!open) return c.json({ error: 'invite_not_found' }, 404);
   return c.json({ name: open.name, email: open.email });

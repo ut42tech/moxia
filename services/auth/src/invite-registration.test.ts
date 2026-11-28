@@ -34,6 +34,11 @@ async function usedAt(userId: string): Promise<number | null> {
   return row?.usedAt ?? null;
 }
 
+async function expectInvalid(res: Response): Promise<void> {
+  expect(res.status).toBe(400);
+  expect(await res.json()).toMatchObject({ message: 'invite is not valid' });
+}
+
 const registerOptions = (context?: string) =>
   exports.default.fetch(
     `${host}/api/auth/passkey/generate-register-options${
@@ -71,12 +76,12 @@ describe('passkey registration options', () => {
   });
 
   test('no invite token is a 400', async () => {
-    expect((await registerOptions()).status).toBe(400);
-    expect((await registerOptions('')).status).toBe(400);
+    await expectInvalid(await registerOptions());
+    await expectInvalid(await registerOptions(''));
   });
 
   test('an unknown token is a 400', async () => {
-    expect((await registerOptions('not-a-token')).status).toBe(400);
+    await expectInvalid(await registerOptions('not-a-token'));
   });
 
   test('a used token is a 400', async () => {
@@ -84,7 +89,7 @@ describe('passkey registration options', () => {
     const store = new InviteStore(env.DB);
     const { token } = await store.issue(user.id);
     expect(await store.consume(token, user.id)).toBe(true);
-    expect((await registerOptions(token)).status).toBe(400);
+    await expectInvalid(await registerOptions(token));
   });
 
   test('an expired token is a 400', async () => {
@@ -93,7 +98,7 @@ describe('passkey registration options', () => {
     await env.DB.prepare('update "invite" set "expiresAt" = ? where "userId" = ?')
       .bind(Date.now() - 1000, user.id)
       .run();
-    expect((await registerOptions(token)).status).toBe(400);
+    await expectInvalid(await registerOptions(token));
   });
 
   test('a replaced token is a 400', async () => {
@@ -101,14 +106,14 @@ describe('passkey registration options', () => {
     const store = new InviteStore(env.DB);
     const first = await store.issue(user.id);
     await store.issue(user.id);
-    expect((await registerOptions(first.token)).status).toBe(400);
+    await expectInvalid(await registerOptions(first.token));
   });
 
   test('a token whose user already has a passkey is a 400', async () => {
     const user = await addUser();
     const { token } = await new InviteStore(env.DB).issue(user.id);
     await addPasskey(user.id);
-    expect((await registerOptions(token)).status).toBe(400);
+    await expectInvalid(await registerOptions(token));
   });
 });
 
