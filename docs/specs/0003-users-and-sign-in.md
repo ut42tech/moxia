@@ -12,9 +12,11 @@ never store a password.
 ## Behavior
 
 1. **Getting an account.** Accounts are created by an operator; there is no public sign-up.
-   The operator gives the person a one-time invite link. Opening it on a phone or computer
-   creates the account's passkey. An account has a display name and needs no email or
-   password.
+   The operator invites a person by email address and gives them a one-time invite link.
+   Opening it on a phone or computer creates the account's passkey. An account has a
+   display name and an email address, which identifies the account: one address, one
+   account (an alias such as `name+lab@…` makes a separate account). There is no password,
+   and moxia sends no email; the address is not typed to sign in.
 2. **Signing in a headset.** A headset that is not signed in shows only the sign-in screen:
    a short code and a QR code. The person scans the QR code (or opens the shown address and
    types the code) on a phone or computer, signs in there with a passkey, sees which device
@@ -37,7 +39,11 @@ never store a password.
 
 - [ ] A headset can be signed in without typing on the headset: a code or QR code on the
       headset, approval with a passkey on another device.
-- [ ] No password is ever asked for or stored, and no email is needed.
+- [ ] No password is ever asked for or stored, and no email is sent. The email address is
+      never typed to sign in.
+- [ ] Inviting an address that already has an account with a passkey is refused.
+- [ ] The email address stays in the auth service; other services and the room log know
+      the user by id and display name only.
 - [ ] An account can be created only from a valid, unused invite link. Registering without
       one, or reusing a used invite, is refused.
 - [ ] When one phone holds passkeys for two accounts, each approval asks which account to
@@ -52,7 +58,11 @@ never store a password.
 
 ## Out of scope
 
-- Public sign-up, email addresses, email or social sign-in.
+- Public sign-up, sending email, signing in with an email address (password, magic link
+  or code).
+- Social sign-in. Google sign-in may come later, linked to an account by its email address.
+- Checking that an invited address is real (it stays unverified until social sign-in needs
+  it).
 - Signing in with a passkey directly in the headset browser (a possible second path later).
 - Roles and per-user room permissions (any signed-in user can join any room).
 - Managing accounts and invites in the console; until the console exists, the operator
