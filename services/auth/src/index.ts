@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { createAuth } from './auth';
 import { allowedOrigins } from './origins';
 
-// Empty for now: accounts, passkeys and device sign-in come with spec 0003 (ADR 0012).
+// Better Auth with passkeys and device sign-in, no passwords (ADR 0012). Invites and the
+// account-web pages come with the next steps of spec 0003.
 const app = new Hono<{ Bindings: Env }>();
 
 app.use(
@@ -11,5 +13,6 @@ app.use(
 );
 
 app.get('/health', (c) => c.json({ service: 'auth', ok: true }));
+app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
 
 export default app;

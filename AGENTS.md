@@ -54,6 +54,13 @@ names).
 - `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
   `cloudflare.config.ts` (`cf workers types`). Git-ignored; `pnpm check`, dev and build
   regenerate them.
+- `pnpm --filter @moxia/auth db:generate` — after changing Better Auth's options
+  (`services/auth/src/auth-options.ts`): writes the next SQL migration to
+  `services/auth/migrations/`, or says they are up to date.
+- `pnpm --filter @moxia/auth db:migrate:local` — apply auth's migrations to the local D1
+  database; run it before the first `pnpm dev` and after pulling a new migration. auth also
+  needs `BETTER_AUTH_SECRET` in `services/auth/.dev.vars` (32+ characters, e.g.
+  `openssl rand -base64 32`).
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.
 
