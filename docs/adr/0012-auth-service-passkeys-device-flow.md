@@ -44,8 +44,12 @@ Constraints:
 
 ### Creating accounts: invite only
 
-- An operator creates an account and gets a one-time **invite link**. Opening it on a phone
-  or computer registers the account's first passkey.
+- An operator creates an account for a person's **email address** and gets a one-time
+  **invite link**. Opening it on a phone or computer registers the account's first passkey.
+- The email address identifies the account and is unique (Better Auth's `user` table
+  requires it). It is not a credential: it is never typed to sign in, no email is sent, and
+  it stays unverified. A later social sign-in (Google) can link to the account by this
+  address. It stays inside `auth`; other services know a user by id and display name.
 - Invites are issued from the operator console (`apps/console`, deferred) once it exists.
   Until then, an operator command calls an invite endpoint on `auth` that only operators
   can reach.
@@ -131,13 +135,14 @@ Constraints:
 - D1 cannot be reached by the Better Auth CLI. Schema changes are generated as SQL and
   applied as Wrangler D1 migrations (or through a guarded migration endpoint, as in Better
   Auth's docs).
-- No email is sent and none is needed to sign in.
+- No email is sent and none is typed to sign in. `auth`'s D1 holds each account's email
+  address, which is personal data and never leaves `auth`.
 
 ## To verify
 
-- [ ] Whether Better Auth's `user` table requires `email` (it is required in the core schema
-      as far as the docs show). If it is, decide what accounts without an email carry, e.g. a
-      placeholder under the reserved `.invalid` domain that is never used to send mail.
+- [x] Whether Better Auth's `user` table requires `email`: it does, and it is unique
+      (`@better-auth/core` 1.7.28). Accounts carry the person's real address (above), not a
+      placeholder.
 - [ ] The full flow on hardware: device code and QR on a headset, approval with a passkey on
       a phone, the headset receiving its session.
 - [ ] The account picker appears on every approval when one phone holds passkeys for several

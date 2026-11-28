@@ -68,24 +68,35 @@ This document only adds what they leave open, and the order of the work.
 Items marked _(my call)_ were decided while writing this design and can be changed in
 review.
 
-### Accounts have a placeholder email
+### Accounts are identified by their email address
 
 - Better Auth's `user` table requires `email`, and it is unique (checked in
   `@better-auth/core` 1.7.28). This answers ADR 0012's first "To verify" item.
-- Each account gets `<random id>@users.moxia.invalid`. The `.invalid` top-level domain is
-  reserved (RFC 2606), so no mail can ever be delivered there. The address is never shown
-  and never used. `emailVerified` stays false.
-- The address is created together with the user, by the invite endpoint (step 2), because
-  the passkey plugin's `resolveUser` does not create users: it only names the existing user
-  the new passkey belongs to (checked in `@better-auth/passkey` 1.7.28).
+- Decided in review: an account carries the person's real email address as its identifier.
+  Invites are made per address, so one address is one account; an alias (`name+lab@…`)
+  makes another. Google sign-in, if it is added later, links to the account with the same
+  address. An alias account cannot be linked that way, because Google returns the base
+  address.
+- The address is not a credential. Sign-in stays passkey only: passkeys are discoverable,
+  so nobody types the address. No password is stored and no email is sent.
+- The operator enters the address, and nothing checks that it is real, so `emailVerified`
+  stays false _(my call)_. Whether linking a Google account needs it is decided with Google
+  sign-in.
+- The address stays inside `auth` _(my call)_. `api`, `room` and `agent` get a user's id
+  and display name only, and the room log refers to users by id.
+- The user is created by the invite endpoint (step 2), because the passkey plugin's
+  `resolveUser` does not create users: it only names the existing user the new passkey
+  belongs to (checked in `@better-auth/passkey` 1.7.28).
 
 ### Invites _(my call, built in step 2)_
 
 - An `invite` table in `auth`'s D1, written only by `auth`: id, the user it belongs to, a
   hash of the token, expiry, when it was used, when it was created. Its migration is
   written by hand next to the generated ones.
-- `POST /api/operator/invites` with a display name creates the user and an invite in one
-  batch, and returns the link `https://<auth host>/invite/<token>`. It requires an
+- `POST /api/operator/invites` with an email address and a display name creates the user
+  and an invite in one batch, and returns the link `https://<auth host>/invite/<token>`.
+  For an address whose user has no passkey yet, it replaces that user's open invite with a
+  new one; for a user who already has a passkey, it refuses. It requires an
   operator token (`OPERATOR_TOKEN`, a secret) as a bearer token. The operator command is a
   package script in `services/auth` that calls it. Until the console exists, this is the
   only way to create an account.
@@ -166,7 +177,7 @@ it can use what the previous step found.
 
 | Step | Pull request                                                                                                                           | Checked by hand before merge                                                               |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1    | Better Auth with D1 in `services/auth`: configuration, plugins, committed migrations; ADR 0012's email item                            | `pnpm dev`: auth starts, local migrations apply, `/api/auth/get-session` answers           |
+| 1    | Better Auth with D1 in `services/auth`: configuration, plugins, committed migrations                                                   | `pnpm dev`: auth starts, local migrations apply, `/api/auth/get-session` answers           |
 | 2    | `apps/account-web` (React, Tailwind CSS, shadcn/ui) with `/invite/…`; the invite table, endpoint and command; `auth` moves to `/api/*` | create an invite with the command, register a passkey at `localhost`, reuse refused        |
 | 3    | Device sign-in: mr-web's sign-in screen and sign-out; `account-web`'s `/device`                                                        | an mr-web tab is signed in by approving its code at `localhost`; sign-out shows a new code |
 | 4    | `api` checks sessions; room tickets; the room WebSocket requires a ticket                                                              | a signed-in mr-web tab connects to a room; without a session it is refused                 |
@@ -188,7 +199,7 @@ it can use what the previous step found.
   - the production configuration has `rpID` `moxia-auth.ut42tech.com` and the production
     base URL, and trusts `https://moxia.ut42tech.com`;
   - the existing `/health` and CORS tests still pass.
-- ADR 0012: tick the email item and record the placeholder address. `AGENTS.md` and
+- ADR 0012's email item is already settled by this design's pull request. `AGENTS.md` and
   `services/auth`'s README (if any) gain the migration commands.
 
 ## Left to the builder
