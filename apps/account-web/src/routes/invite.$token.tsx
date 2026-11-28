@@ -8,5 +8,5 @@ export const Route = createFileRoute('/invite/$token')({
 
 function Invite() {
   const { token } = Route.useParams();
-  return <InvitePage token={token} api={inviteApi} />;
+  return <InvitePage key={token} token={token} api={inviteApi} />;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,31 +16,27 @@ type State =
 export function InvitePage({ token, api }: { token: string; api: InviteApi }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
 
-  const lookup = useCallback(
-    async (isCurrent: () => boolean = () => true) => {
-      let next: State;
-      try {
-        const invitee = await api.lookup(token);
-        next = invitee ? { kind: 'ready', ...invitee } : { kind: 'not-found' };
-      } catch {
-        next = { kind: 'offline' };
-      }
-      if (isCurrent()) setState(next);
-    },
-    [api, token],
-  );
+  // Bumped by retry so the effect looks the invite up again.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
-    void lookup(() => current);
+    api.lookup(token).then(
+      (invitee) => {
+        if (current) setState(invitee ? { kind: 'ready', ...invitee } : { kind: 'not-found' });
+      },
+      () => {
+        if (current) setState({ kind: 'offline' });
+      },
+    );
     return () => {
       current = false;
     };
-  }, [lookup]);
+  }, [api, token, attempt]);
 
   function retry() {
     setState({ kind: 'loading' });
-    void lookup();
+    setAttempt((n) => n + 1);
   }
 
   async function register(name: string, email: string) {
