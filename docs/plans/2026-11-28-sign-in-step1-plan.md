@@ -184,8 +184,8 @@ Expected: prints `migrations are up to date`; only `0001_better_auth.sql` is lis
 
 - [ ] **Step 9: Run the tests to verify they pass**
 
-Run: `pnpm --filter @moxia/auth test`
-Expected: PASS, including the existing `index.test.ts`.
+Run: `pnpm test` (root: `api`'s tests build and bind `auth`, see Task 2)
+Expected: PASS, including auth's existing `index.test.ts` and every `api` test.
 
 - [ ] **Step 10: Commit**
 
@@ -201,7 +201,8 @@ git commit -m "feat(auth): Better Auth options and its D1 schema as committed mi
 - Modify: `services/auth/cloudflare.config.ts`
 - Create: `services/auth/src/auth.ts`
 - Modify: `services/auth/src/index.ts`
-- Test: `services/auth/src/auth.test.ts`
+- Test: `services/auth/src/auth.test.ts`; `services/api/test/api.test.ts` must keep passing
+  unchanged
 
 **Interfaces:**
 
@@ -325,8 +326,11 @@ device sign-in pages come in the next steps). `/health` stays at `/health`.
 
 - [ ] **Step 6: Run the tests to verify they pass**
 
-Run: `pnpm --filter @moxia/auth test`
-Expected: PASS (both test files).
+Run: `pnpm test` (root)
+Expected: PASS. `api`'s tests run `auth` from its build through `services/api/test/workers.ts`,
+which passes only text vars and Durable Objects: `auth` gets no `DB` and no secret there. That
+is fine while `api` only calls `auth`'s `/health`, which never builds Better Auth. Do not
+change `workers.ts` in this step; step 4 (session checks) adds D1 and the secret to it.
 
 - [ ] **Step 7: Commit**
 

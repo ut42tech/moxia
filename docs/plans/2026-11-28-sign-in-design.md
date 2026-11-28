@@ -101,6 +101,9 @@ review.
   package script in `services/auth` that calls it. Until the console exists, this is the
   only way to create an account.
 - Only the token's hash is stored. An invite expires after 7 days.
+- The endpoint trims and lowercases the address before it looks up or creates the user.
+  It writes through Better Auth's internal adapter, not the sign-up route, so nothing else
+  normalizes it, and `Foo@…` and `foo@…` must not become two accounts.
 - Registration uses `registration.requireSession: false`. The invite token travels in the
   plugin's `context` parameter. `resolveUser` accepts it only if it is valid, unused and
   not expired, and returns that invite's user. `afterVerification` marks the invite used.
