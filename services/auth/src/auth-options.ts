@@ -25,7 +25,10 @@ export function authOptions(
   database: BetterAuthOptions['database'],
 ): BetterAuthOptions {
   const { baseURL, rpID, trustedOrigins, secret } = settings;
-  if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters');
+  // Env types the secret as a string, but it is undefined when it was never set.
+  if (typeof secret !== 'string' || secret.length < 32) {
+    throw new Error('BETTER_AUTH_SECRET is missing or shorter than 32 characters');
+  }
   return {
     appName: 'moxia',
     baseURL,

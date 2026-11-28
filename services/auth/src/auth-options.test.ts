@@ -37,6 +37,12 @@ describe('authOptions', () => {
     );
   });
 
+  test('a missing secret is refused by name', () => {
+    // A deploy or dev server without the secret has `undefined` here, whatever Env says.
+    const secret = undefined as unknown as string;
+    expect(() => authOptions({ ...settings, secret }, env.DB)).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
   test('the device client id is mr-web', () => {
     expect(DEVICE_CLIENT_ID).toBe('mr-web');
   });
