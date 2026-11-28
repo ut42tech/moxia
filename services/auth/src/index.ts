@@ -12,7 +12,7 @@ app.use(
   cors({ origin: (origin, c) => (allowedOrigins(c.env).includes(origin) ? origin : null) }),
 );
 
-app.get('/health', (c) => c.json({ service: 'auth', ok: true }));
+app.get('/api/health', (c) => c.json({ service: 'auth', ok: true }));
 app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
 
 export default app;
