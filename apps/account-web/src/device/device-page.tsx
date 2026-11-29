@@ -43,10 +43,8 @@ const UNUSABLE: Record<Unusable, string> = {
  * session it did not just create with a passkey. It signs out on load, after every decision
  * and after every failure.
  */
-export function DevicePage({ initialCode, api }: { initialCode?: string; api: DeviceApprovalApi }) {
-  const [state, setState] = useState<State>(() =>
-    initialCode ? { kind: 'ready', userCode: formatUserCode(initialCode) } : { kind: 'enter-code' },
-  );
+export function DevicePage({ api }: { api: DeviceApprovalApi }) {
+  const [state, setState] = useState<State>({ kind: 'enter-code' });
   // A session left on this browser must not claim the code (spec 0003, behavior 3).
   const [signedOut, setSignedOut] = useState(false);
 
@@ -264,7 +262,9 @@ function CodeForm({ onSubmit }: { onSubmit: (userCode: string) => void }) {
         <CardTitle>
           <h1>ヘッドセットのサインイン</h1>
         </CardTitle>
-        <CardDescription>ヘッドセットに表示されているコードを入力してください。</CardDescription>
+        <CardDescription>
+          ヘッドセットに表示されているコードを入力してください。ほかの人から送られてきたコードは承認しないでください。そのヘッドセットがあなたのアカウントでサインインしてしまいます。
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={submit}>

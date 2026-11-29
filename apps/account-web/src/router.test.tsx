@@ -17,14 +17,12 @@ vi.mock('@/lib/device-approval', async (importOriginal) => ({
 afterEach(cleanup);
 
 describe('the router', () => {
-  // Device codes use 2–9, so a code can look like a number.
-  test.each(['2E345678', '23456789', 'ABCD-EFGH'])(
-    "the link's code %s stays as written",
-    async (code) => {
-      const plain = code.replace('-', '');
-      const history = createMemoryHistory({ initialEntries: [`/device?user_code=${code}`] });
-      render(<RouterProvider router={createAppRouter(history)} />);
-      expect(await screen.findByText(`${plain.slice(0, 4)}-${plain.slice(4)}`)).toBeTruthy();
-    },
-  );
+  // Device-code phishing: a code sent as a link must not be pre-filled. The person types
+  // the code their headset shows.
+  test('/device ignores a code in the link and asks for one', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/device?user_code=ABCD-EFGH'] });
+    render(<RouterProvider router={createAppRouter(history)} />);
+    expect(await screen.findByLabelText('コード')).toBeTruthy();
+    expect(screen.queryByText('ABCD-EFGH')).toBeNull();
+  });
 });

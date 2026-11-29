@@ -30,8 +30,14 @@ function fakeApi(overrides: Partial<DeviceApprovalApi> = {}) {
   return { api: recorded, calls };
 }
 
-async function signInAndClaim(api: DeviceApprovalApi, initialCode = 'ABCD-EFGH') {
-  render(<DevicePage initialCode={initialCode} api={api} />);
+async function enterCode(typed = 'ABCD-EFGH') {
+  await userEvent.type(await screen.findByLabelText('コード'), typed);
+  await userEvent.click(screen.getByRole('button', { name: '次へ' }));
+}
+
+async function signInAndClaim(api: DeviceApprovalApi) {
+  render(<DevicePage api={api} />);
+  await enterCode();
   await userEvent.click(await screen.findByRole('button', { name: 'パスキーでサインイン' }));
 }
 
@@ -41,8 +47,9 @@ describe('DevicePage', () => {
     const { api, calls } = fakeApi({
       signOut: () => new Promise<void>((resolve) => (finishSignOut = resolve)),
     });
-    render(<DevicePage initialCode="ABCD-EFGH" api={api} />);
+    render(<DevicePage api={api} />);
     expect(calls).toEqual(['signOut']);
+    await enterCode();
     expect(
       (screen.getByRole('button', { name: 'パスキーでサインイン' }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -56,14 +63,20 @@ describe('DevicePage', () => {
     );
   });
 
-  test('asks for the code when the link has none', async () => {
+  test('takes the code in lower case with a hyphen', async () => {
     const { api, calls } = fakeApi();
     render(<DevicePage api={api} />);
-    await userEvent.type(await screen.findByLabelText('コード'), 'abcd-efgh');
-    await userEvent.click(screen.getByRole('button', { name: '次へ' }));
+    await enterCode('abcd-efgh');
     await userEvent.click(await screen.findByRole('button', { name: 'パスキーでサインイン' }));
     await screen.findByRole('button', { name: '承認' });
     expect(calls).toContain('claim ABCD-EFGH');
+  });
+
+  test('warns against codes received from someone else', async () => {
+    render(<DevicePage api={fakeApi().api} />);
+    expect(
+      await screen.findByText(/ほかの人から送られてきたコードは承認しないでください/),
+    ).toBeTruthy();
   });
 
   test('the code input asks for capitals and no autocorrect', async () => {
@@ -76,7 +89,8 @@ describe('DevicePage', () => {
 
   test('shows the code, then signs in with a passkey, then claims', async () => {
     const { api, calls } = fakeApi();
-    render(<DevicePage initialCode="abcdefgh" api={api} />);
+    render(<DevicePage api={api} />);
+    await enterCode('abcdefgh');
     expect(await screen.findByText('ABCD-EFGH')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'パスキーでサインイン' }));
     await screen.findByRole('button', { name: '承認' });

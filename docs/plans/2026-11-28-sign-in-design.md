@@ -145,6 +145,8 @@ review.
   phone works only in production. This is why phones are used only in step 5.
 - The headset shows the code and the approval page's address, and no QR code: its screen is
   seen only by the person wearing it (decided while planning step 3).
+- The approval page never takes the code from its URL. A link with someone else's code is
+  how device-code phishing works, so the person types the code their headset shows.
 - The approval page signs in with a passkey, shows which device asks, approves or denies,
   then signs out (ADR 0012).
 - In mr-web, the sign-in screen and the signed-in state are a 2D page shown before mixed

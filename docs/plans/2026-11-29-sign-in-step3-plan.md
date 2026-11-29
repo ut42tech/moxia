@@ -96,7 +96,7 @@ These are not in the design. Each one can be changed in review.
   `verification_uri` with its scheme (`https://moxia-auth.ut42tech.com/device`: a bare host is opened as http, which the dev servers do not answer), and the person
   types the code on the approval page. The code input is the page's main path: it accepts
   lower case and the hyphen, and asks for the right keyboard (`autocapitalize="characters"`,
-  `autocomplete="off"`, `spellcheck={false}`). A link with `?user_code=` still fills it in.
+  `autocomplete="off"`, `spellcheck={false}`). The page never takes the code from the URL (`?user_code=`): a link carrying someone else's code is how device-code phishing works, and the page warns not to approve a code received from someone else (changed after a security review).
 - **No re-entry to the pages once the scene has started, in this step.** Starting the scene
   is one-way until the page is reloaded. Sign-out is on the signed-in page. The room list
   (spec 0002) decides how the scene is left.
