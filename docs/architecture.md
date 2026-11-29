@@ -8,7 +8,7 @@
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
-  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI)
+  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -88,7 +88,8 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 
 ```
 apps/                one directory per experience × runtime (ADR 0005)
-  mr-web/            co-located MR on WebXR (IWSDK)        ← first app
+  mr-web/            co-located MR on WebXR (IWSDK); its flat pages (sign-in, room list)
+                     in React (ADR 0022)                    ← first app
   account-web/       sign-in pages on the auth host: invites, device approval (ADR 0018)
   console/           operator console; signs in by redirect to account-web (later)
                      account-web and console: React, Tailwind CSS, shadcn/ui (ADR 0019)
@@ -100,6 +101,8 @@ services/            Cloudflare Workers (ADR 0005, 0010)
 packages/
   protocol/          wire messages as Zod schemas (ADR 0008); `./rpc` holds the
                      TypeScript contracts between services (ADR 0017)
+  ui/                shadcn/ui components and the Tailwind theme, shared by the React
+                     apps (ADR 0022)
   room-client/       connect to a room, keep state in sync; no rendering (later, when a
                      second app needs it — until then it lives in mr-web)
 ```
