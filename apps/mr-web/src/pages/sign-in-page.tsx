@@ -55,7 +55,7 @@ export function SignInPage({
         {code ? (
           <>
             <p className="text-center text-xl font-medium break-all" translate="no">
-              {code.verificationUri.replace(/^https?:\/\//, '')}
+              {code.verificationUri}
             </p>
             <p
               className="text-center font-mono text-6xl font-semibold tracking-widest"

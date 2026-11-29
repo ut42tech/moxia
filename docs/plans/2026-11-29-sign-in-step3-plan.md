@@ -93,7 +93,7 @@ These are not in the design. Each one can be changed in review.
   client, adding `deviceAuthorizationClient()`.
 - **No QR code.** Only the person wearing the headset sees its screen, so no phone camera can
   scan it (spec 0003 and ADR 0012 were changed for this). The headset shows the code and
-  `verification_uri` without its scheme (`moxia-auth.ut42tech.com/device`), and the person
+  `verification_uri` with its scheme (`https://moxia-auth.ut42tech.com/device`: a bare host is opened as http, which the dev servers do not answer), and the person
   types the code on the approval page. The code input is the page's main path: it accepts
   lower case and the hyphen, and asks for the right keyboard (`autocapitalize="characters"`,
   `autocomplete="off"`, `spellcheck={false}`). A link with `?user_code=` still fills it in.
@@ -496,7 +496,7 @@ once. Sign-in comes in Task 6.
   `App` reads the state with `useSyncExternalStore`. `checking` shows 「確認しています…」.
   `unreachable` shows that the server cannot be reached and that it is retrying.
   `signed-out` shows the sign-in page: the code as `ABCD-EFGH` in large type, the
-  `verificationUri` without its scheme, an instruction to open it on a phone or computer and
+  `verificationUri` in full, an instruction to open it on a phone or computer and
   type the code, and the notice when there is one.
   The sign-in page also has 「新しいコードを表示」, which calls `renewCode()`.
   `signed-in` shows the user's name with 「サインアウト」 and 「続ける」. 「続ける」 shows
@@ -504,7 +504,7 @@ once. Sign-in comes in Task 6.
   It is one line, and the apps share no non-UI package yet.
 
 - [ ] **Step 1:** Write `app.test.tsx` with a fake session whose state the test sets:
-      `signed out shows the code and the address without https://`,
+      `signed out shows the code and the full address`,
       `shows the denied and expired notices`,
       `新しいコードを表示 renews the code`,
       `signed in shows the name and not the email`,
@@ -535,7 +535,7 @@ Run `pnpm dev` with auth's local database migrated and an account invited and re
 `https://localhost:8789` (step 2). Use two browser windows on the Mac: mr-web at
 `https://localhost:8081`, and account-web at `https://localhost:8789`.
 
-- [ ] mr-web shows a code and `localhost:8789/device`, and no scene.
+- [ ] mr-web shows a code and `https://localhost:8789/device`, and no scene.
 - [ ] Opening that address, typing the code, signing in with the passkey and approving signs the mr-web tab in
       within one polling interval. It shows the account's name, not its email address.
 - [ ] After approving, account-web is signed out: `GET /api/auth/get-session` in its tab

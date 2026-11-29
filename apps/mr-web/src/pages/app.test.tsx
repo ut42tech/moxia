@@ -43,11 +43,11 @@ function renderApp(state: SignInState) {
 }
 
 describe('App', () => {
-  test('signed out shows the code and the address without https://', () => {
+  // With the scheme: a bare host is opened as http, which the dev servers do not answer.
+  test('signed out shows the code and the full address', () => {
     renderApp({ kind: 'signed-out', code, notice: null });
     expect(screen.getByText('ABCD-EFGH')).toBeTruthy();
-    expect(screen.getByText('moxia-auth.ut42tech.com/device')).toBeTruthy();
-    expect(screen.queryByText(/https:\/\//)).toBeNull();
+    expect(screen.getByText('https://moxia-auth.ut42tech.com/device')).toBeTruthy();
   });
 
   test.each([
