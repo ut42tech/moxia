@@ -242,6 +242,39 @@ describe('DeviceSession', () => {
     expect(api.requestCode).not.toHaveBeenCalled();
   });
 
+  test('while the new token is checked, the code cannot be renewed', async () => {
+    const api = fakeApi();
+    api.pollToken.mockResolvedValueOnce({ kind: 'token', token: 'new' });
+    let finish: (u: typeof user) => void = () => {};
+    api.getUser.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const { session, storage } = startSession(api);
+    await advance(5000);
+    expect(session.getState()).toEqual({ kind: 'checking' });
+    session.renewCode();
+    finish(user);
+    await advance();
+    expect(session.getState()).toEqual({ kind: 'signed-in', user });
+    expect(storage.getItem(TOKEN_KEY)).toBe('new');
+    expect(api.requestCode).toHaveBeenCalledTimes(1);
+  });
+
+  test('a token that arrives after renewCode is signed out, not kept', async () => {
+    const api = fakeApi();
+    let finish: (poll: TokenPoll) => void = () => {};
+    api.pollToken.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const { session, storage } = startSession(api);
+    await advance(5000);
+    session.renewCode();
+    finish({ kind: 'token', token: 'late' });
+    await advance();
+    expect(storage.getItem(TOKEN_KEY)).toBeNull();
+    expect(api.signOut).toHaveBeenCalledWith('late');
+    expect(session.getState()).toMatchObject({
+      kind: 'signed-out',
+      code: { userCode: 'CODE0002' },
+    });
+  });
+
   test('dispose stops polling', async () => {
     const api = fakeApi();
     const { session } = startSession(api);

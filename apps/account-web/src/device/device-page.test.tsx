@@ -131,6 +131,16 @@ describe('DevicePage', () => {
     expect(screen.queryByRole('button', { name: '承認' })).toBeNull();
   });
 
+  test('a claim that fails on the network signs out and offers a retry', async () => {
+    const { api, calls } = fakeApi({
+      claim: () => Promise.reject(new TypeError('Failed to fetch')),
+    });
+    await signInAndClaim(api);
+    expect(await screen.findByText('うまくいきませんでした')).toBeTruthy();
+    expect(calls.at(-1)).toBe('signOut');
+    expect(screen.getByRole('button', { name: 'もう一度試す' })).toBeTruthy();
+  });
+
   test('an unknown passkey asks for another one', async () => {
     const signIn = vi
       .fn<DeviceApprovalApi['signIn']>()

@@ -165,7 +165,11 @@ export class DeviceSession {
       this.poll(run, code, intervalMs, notice);
       return;
     }
-    if (run !== this.run) return;
+    if (run !== this.run) {
+      // Approved just as the code was dropped: end that session rather than leave it unheld.
+      if (result.kind === 'token') void this.api.signOut(result.token).catch(() => {});
+      return;
+    }
     // Reached auth again: show the code's own notice, not "unreachable".
     if (this.state.kind === 'signed-out' && this.state.notice !== notice) {
       this.set({ kind: 'signed-out', code, notice });
@@ -181,6 +185,8 @@ export class DeviceSession {
         return this.newCode(run, 'expired');
       case 'token':
         this.storage.setItem(TOKEN_KEY, result.token);
+        // No longer signed out: the code is used up and cannot be renewed.
+        this.set({ kind: 'checking' });
         return this.signInWith(run, result.token);
     }
   }

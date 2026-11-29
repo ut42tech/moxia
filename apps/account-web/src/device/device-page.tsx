@@ -78,7 +78,16 @@ export function DevicePage({ initialCode, api }: { initialCode?: string; api: De
       return;
     }
     const account = { name: signedIn.name, email: signedIn.email };
-    const claimed = await api.claim(userCode);
+    let claimed;
+    try {
+      claimed = await api.claim(userCode);
+    } catch {
+      // Lost on the network: the code may or may not be bound to this account. Retrying signs
+      // in again, and a code bound to this account is still this account's to decide.
+      await api.signOut();
+      setState({ kind: 'failed', userCode });
+      return;
+    }
     if (!claimed.ok) {
       await api.signOut();
       setState({ kind: 'unusable', reason: claimed.reason });
