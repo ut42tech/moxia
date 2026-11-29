@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@moxia/ui/components",
+    "utils": "@moxia/ui/lib/utils",
+    "ui": "@moxia/ui/components",
+    "lib": "@moxia/ui/lib",
+    "hooks": "@moxia/ui/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",
