@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@import '@moxia/ui/styles.css';
+
+@source './pages';

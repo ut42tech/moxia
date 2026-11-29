@@ -17,9 +17,12 @@
   "dependencies": {
     "@iwsdk/core": "1.1.0",
     "@moxia/protocol": "workspace:*",
+    "@moxia/ui": "workspace:*",
     "@pmndrs/uikit": "^1.0.74",
     "@pmndrs/uikit-horizon": "^1.0.74",
     "@pmndrs/uikit-lucide": "^1.0.74",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "three": "npm:super-three@0.185.0"
   },
   "devDependencies": {
@@ -29,9 +32,17 @@
     "@iwsdk/scene-composition": "1.1.0",
     "@iwsdk/vite-plugin-dev": "1.1.0",
     "@meta-quest/metavr": "^1.8.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/three": "^0.185.0",
+    "@vitejs/plugin-react": "6.3.0",
     "@zappar/msdf-generator": "1.2.4",
     "cf": "1.0.0-rc.6",
+    "happy-dom": "21.0.4",
+    "tailwindcss": "4.3.5",
     "three-viewport-gizmo": "2.2.0",
     "vite": "*",
     "vite-plugin-mkcert": "2.1.0"

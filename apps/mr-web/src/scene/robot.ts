@@ -11,7 +11,7 @@ import { Robot } from './robot-component.js';
 /**
  * Starter-only behavior for the sample robot: face the player and play its
  * configured audio when pressed. It is safe to delete with the robot scene
- * node, Robot component declaration, and registration in src/index.ts.
+ * node, Robot component declaration, and registration in src/scene/start-scene.ts.
  */
 export class RobotSystem extends createSystem({
   robot: { required: [Robot] },

@@ -25,7 +25,7 @@ import {
 /**
  * Starter-only studio set, built in code so the starter downloads no extra
  * models: floor, stage, plinths and the graphite pieces you interact with.
- * Each one is registered in src/assets.ts and placed by the scene; it is safe
+ * Each one is registered in src/scene/assets.ts and placed by the scene; it is safe
  * to delete them together with those asset entries and scene nodes.
  *
  * The rest of the look is authored in the scene with built-in components: the
