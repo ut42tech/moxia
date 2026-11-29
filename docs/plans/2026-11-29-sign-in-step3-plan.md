@@ -4,8 +4,8 @@
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A headset that is not signed in shows a code and a QR code. Someone opens
-`account-web`'s `/device` on another device, signs in with a passkey, sees which account the
+**Goal:** A headset that is not signed in shows a code and the address of the approval
+page. Someone opens `account-web`'s `/device` on another device, types the code, signs in with a passkey, sees which account the
 headset will get, and approves or denies. The headset is then signed in, stays signed in after
 the browser is closed, and can sign out, which shows a new code.
 
@@ -17,8 +17,7 @@ a fixed order: sign out, passkey sign-in, claim the code, show the account, appr
 sign out. The shadcn components and theme move to a new `packages/ui`, which both apps use.
 
 **Tech Stack:** Better Auth 1.7.28 (device authorization and passkey clients), React 19.3,
-Tailwind CSS 4.3, shadcn/ui, TanStack Router 1.170 (account-web only), IWSDK 1.1, `uqr` 0.1.3
-(QR codes), Vite+ / Vitest (Workers pool for `auth`, happy-dom with Testing Library for the
+Tailwind CSS 4.3, shadcn/ui, TanStack Router 1.170 (account-web only), IWSDK 1.1, Vite+ / Vitest (Workers pool for `auth`, happy-dom with Testing Library for the
 apps).
 
 **Spec:** `docs/plans/2026-11-28-sign-in-design.md` (step 3 and "Device sign-in"), spec 0003,
@@ -26,8 +25,7 @@ ADR 0012, 0018, 0019, 0022.
 
 ## Global Constraints
 
-- Exact dependency versions (no `^`). To add, as of 2026-11-29: `uqr` 0.1.3. Shared with
-  account-web at the versions it pins: `react` / `react-dom` 19.3.1, `@types/react` 19.3.3,
+- Exact dependency versions (no `^`). mr-web takes account-web's versions: `react` / `react-dom` 19.3.1, `@types/react` 19.3.3,
   `@types/react-dom` 19.3.0, `@vitejs/plugin-react` 6.3.0, `tailwindcss` / `@tailwindcss/vite`
   4.3.5, `happy-dom` 21.0.4, `@testing-library/react` 16.3.3, `@testing-library/user-event`
   14.6.13, `class-variance-authority` 0.7.1, `cn` 0.5.2, `radix-ui` 1.8.1, `tw-animate-css`
@@ -89,9 +87,12 @@ These are not in the design. Each one can be changed in review.
   client would bring cookie handling that mr-web must not use, and an injected `fetch` keeps
   the tests simple. account-web keeps Better Auth's React client, adding
   `deviceAuthorizationClient()`.
-- **QR codes with `uqr`** (zero dependencies). Its `encode()` returns a `boolean[][]` matrix,
-  which a React component draws as SVG `<rect>`s, so no markup goes in through `innerHTML`.
-  The QR code holds `verification_uri_complete`.
+- **No QR code.** Only the person wearing the headset sees its screen, so no phone camera can
+  scan it (spec 0003 and ADR 0012 were changed for this). The headset shows the code and
+  `verification_uri` without its scheme (`moxia-auth.ut42tech.com/device`), and the person
+  types the code on the approval page. The code input is the page's main path: it accepts
+  lower case and the hyphen, and asks for the right keyboard (`autocapitalize="characters"`,
+  `autocomplete="off"`, `spellcheck={false}`). A link with `?user_code=` still fills it in.
 - **No re-entry to the pages once the scene has started, in this step.** Starting the scene
   is one-way until the page is reloaded. Sign-out is on the signed-in page. The room list
   (spec 0002) decides how the scene is left.
@@ -369,7 +370,6 @@ once. Sign-in comes in Task 6.
     deviceCode: string;
     userCode: string;
     verificationUri: string;
-    verificationUriComplete: string;
     expiresAt: number; // epoch ms, from expires_in
     intervalMs: number;
   }
@@ -463,12 +463,11 @@ once. Sign-in comes in Task 6.
 **Files:**
 
 - Create: `apps/mr-web/src/pages/app.tsx`, `src/pages/sign-in-page.tsx`,
-  `src/pages/signed-in-page.tsx`, `src/pages/qr-code.tsx`
+  `src/pages/signed-in-page.tsx`
 - Modify: `apps/mr-web/src/main.tsx` (creates one `DeviceSession` with
   `httpAuthApi(serviceUrls(location, import.meta.env).auth)` and `localStorage`, calls
-  `start()`, and renders `<App session={…} startScene={startScene} />`), `package.json`
-  (`uqr`)
-- Test: `apps/mr-web/src/pages/app.test.tsx`, `src/pages/qr-code.test.tsx`
+  `start()`, and renders `<App session={…} startScene={startScene} />`)
+- Test: `apps/mr-web/src/pages/app.test.tsx`
 
 **Interfaces:**
 
@@ -481,32 +480,28 @@ once. Sign-in comes in Task 6.
     session: Pick<DeviceSession, 'subscribe' | 'getState' | 'signOut'>;
     startScene: (c: HTMLDivElement) => Promise<void>;
   }): JSX.Element;
-  export function QrCode(props: { value: string; className?: string }): JSX.Element; // <svg role="img" aria-label="QR コード">
   ```
 
   `App` reads the state with `useSyncExternalStore`. `checking` shows 「確認しています…」.
   `unreachable` shows that the server cannot be reached and that it is retrying.
-  `signed-out` shows the sign-in page: the code as `ABCD-EFGH` in large type, the QR code of
-  `verificationUriComplete`, the `verificationUri` as text, and the notice when there is one.
+  `signed-out` shows the sign-in page: the code as `ABCD-EFGH` in large type, the
+  `verificationUri` without its scheme, an instruction to open it on a phone or computer and
+  type the code, and the notice when there is one.
   `signed-in` shows the user's name with 「サインアウト」 and 「続ける」. 「続ける」 shows
   `ScenePage`. The formatting of the code can reuse a copy of account-web's `formatUserCode`.
   It is one line, and the apps share no non-UI package yet.
 
-- [ ] **Step 1:** Write `qr-code.test.tsx`:
-      `draws one rect per dark module of uqr's matrix` (compare the count with
-      `encode(value).data.flat().filter(Boolean).length`).
-- [ ] **Step 2:** Write `app.test.tsx` with a fake session whose state the test sets:
-      `signed out shows the code, the QR code and the address`,
+- [ ] **Step 1:** Write `app.test.tsx` with a fake session whose state the test sets:
+      `signed out shows the code and the address without https://`,
       `shows the denied and expired notices`,
       `signed in shows the name and not the email`,
       `sign-out calls the session`,
       `the scene starts only after 続ける` (`startScene` is not called before the click, and
       is called once after it),
       `no scene while signed out` (spec 0003: only sign-in is offered).
-- [ ] **Step 3:** Run `pnpm --filter @moxia/mr-web test`. It should fail. Implement the pages
+- [ ] **Step 2:** Run `pnpm --filter @moxia/mr-web test`. It should fail. Implement the pages
       and `main.tsx`. The tests should pass.
-- [ ] **Step 4:** Run `pnpm check`. Commit: `feat(mr-web): sign-in screen with a code and QR
-      code before the scene`
+- [ ] **Step 3:** Run `pnpm check`. Commit: `feat(mr-web): sign-in screen with a code before the scene`
 
 ### Task 7: Docs
 
@@ -527,16 +522,15 @@ Run `pnpm dev` with auth's local database migrated and an account invited and re
 `https://localhost:8789` (step 2). Use two browser windows on the Mac: mr-web at
 `https://localhost:8081`, and account-web at `https://localhost:8789`.
 
-- [ ] mr-web shows a code and a QR code, and no scene. The QR code decodes to
-      `https://localhost:8789/device?user_code=…`.
-- [ ] Opening that address, signing in with the passkey and approving signs the mr-web tab in
+- [ ] mr-web shows a code and `localhost:8789/device`, and no scene.
+- [ ] Opening that address, typing the code, signing in with the passkey and approving signs the mr-web tab in
       within one polling interval. It shows the account's name, not its email address.
 - [ ] After approving, account-web is signed out: `GET /api/auth/get-session` in its tab
       returns `null`.
 - [ ] Reloading mr-web, and closing and reopening the browser, keeps it signed in.
 - [ ] 「サインアウト」 shows a new code. The old token is refused by get-session.
 - [ ] Denying shows a new code with the refused notice.
-- [ ] Typing the code by hand at `https://localhost:8789/device`, in lower case, works.
+- [ ] Typing the code in lower case, or without the hyphen, works.
 - [ ] With a second account registered, approving with the wrong account and then denying
       leaves mr-web signed out. A new code, approved with the right account, signs it in as
       that account.

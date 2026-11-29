@@ -141,8 +141,10 @@ review.
 - `verificationUri` is `account-web`'s `/device`: the auth host in production,
   `https://localhost:8789/device` in development.
 - In development a phone cannot run a passkey ceremony on a LAN address (ADR 0012), so a
-  headset's code is approved on the developer's computer at `localhost`. Scanning the QR
-  code with a phone works only in production. This is why phones are used only in step 5.
+  headset's code is approved on the developer's computer at `localhost`. Approving on a
+  phone works only in production. This is why phones are used only in step 5.
+- The headset shows the code and the approval page's address, and no QR code: its screen is
+  seen only by the person wearing it (decided while planning step 3).
 - The approval page signs in with a passkey, shows which device asks, approves or denies,
   then signs out (ADR 0012).
 - In mr-web, the sign-in screen and the signed-in state are a 2D page shown before mixed
