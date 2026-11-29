@@ -11,12 +11,10 @@ import { PanelSystem } from './panel.js';
 import { RobotSystem } from './robot.js';
 import { showWiring } from './wiring-view.js';
 
-showWiring();
-
-void World.create(
-  document.getElementById('scene-container') as HTMLDivElement,
-  projectOptions,
-).then((world) => {
+/** Creates the IWSDK World in the container and registers the systems. Call once. */
+export async function startScene(container: HTMLDivElement): Promise<void> {
+  showWiring();
+  const world = await World.create(container, projectOptions);
   world.registerSystem(RobotSystem);
   world.registerSystem(PanelSystem);
-});
+}

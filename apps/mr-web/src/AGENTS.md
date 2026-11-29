@@ -14,7 +14,7 @@ Types.Object   // avoid — not optimised
 
 ## Component
 
-Declare in a system-free module, then list it in `src/components.ts` via
+Declare in a system-free module, then list it in `src/scene/components.ts` via
 `defineComponents()` or the editor cannot author it.
 
 ```ts
@@ -64,7 +64,7 @@ Queries take `required`, `excluded` and `where` (value predicates via `eq`, `ne`
 entities in a transient state — e.g. excluding `Grabbed` so a held object is left
 alone.
 
-Register explicitly in `src/index.ts` with `world.registerSystem(MySystem)`.
+Register explicitly in `src/scene/start-scene.ts` with `world.registerSystem(MySystem)`.
 
 Read fields with `entity.getValue(Component, 'field')`. For vector fields use
 `entity.getVectorView(Component, 'field')` — it returns a `Float32Array` view with
@@ -111,7 +111,7 @@ pause simulation on blur. `world.camera.position` is local to `world.player`; us
 
 # Asset manifest contract
 
-`src/assets.ts` is imported **independently by the app runtime and the editor**,
+`src/scene/assets.ts` is imported **independently by the app runtime and the editor**,
 in separate JS realms. It must therefore be deterministic and self-contained:
 
 - no `World`, scene, iframe, editor object or DOM access
@@ -130,7 +130,7 @@ until it is registered here.
 
 ## Procedural assets
 
-Export a parentless `Object3D` from `src/scene-assets/*.scene-asset.ts` and
+Export a parentless `Object3D` from `src/scene/scene-assets/*.scene-asset.ts` and
 register it under a stable ID. The registry rejects an already-parented
 prototype.
 

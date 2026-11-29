@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertTitle } from '@moxia/ui/components/alert';
+import { Button } from '@moxia/ui/components/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@moxia/ui/components/card';
 import type { InviteApi } from '@/lib/invites';
 
 type State =

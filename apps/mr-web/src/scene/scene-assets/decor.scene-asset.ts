@@ -27,7 +27,7 @@ import {
  * the starter downloads no extra models. Everything here is light on purpose:
  * dark graphite is kept for things you can interact with. It is safe to
  * delete this file together with the gallery-set and sideboard-set entries in
- * src/assets.ts and their scene nodes.
+ * src/scene/assets.ts and their scene nodes.
  */
 
 // Small seeded random generator (mulberry32), so the marble comes out the

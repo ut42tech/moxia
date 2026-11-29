@@ -3,7 +3,7 @@
  * a headset browser. Replaced by spec 0001's UI.
  */
 import { parseServerMessage, PROTOCOL_VERSION } from '@moxia/protocol';
-import { serviceUrls } from './service-urls';
+import { serviceUrls } from '../service-urls';
 
 type Line = { label: string; result: Promise<string> };
 

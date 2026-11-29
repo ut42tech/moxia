@@ -1,6 +1,6 @@
 # 0019: Web apps with React, Tailwind CSS and shadcn/ui; mr-web stays on IWSDK's UI
 
-- Status: Accepted
+- Status: Accepted; `mr-web`'s flat pages and `packages/ui` amended by 0022
 - Date: 2026-11-28
 - Builds on: 0005 (apps per experience), 0016 (apps are static files), 0018 (`account-web`)
 

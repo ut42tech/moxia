@@ -63,8 +63,9 @@ Constraints:
 
 - Headsets sign in with the core **`deviceAuthorization`** plugin (`better-auth/plugins`,
   RFC 8628). It is not the `@better-auth/oauth-provider` variant.
-  1. The headset asks `auth` for a device code and shows the user code and a QR code of
-     `verification_uri_complete`.
+  1. The headset asks `auth` for a device code and shows the user code and
+     `verification_uri`. There is no QR code: only the person wearing the headset sees its
+     screen, so a phone cannot scan it.
   2. On a phone or computer, the person opens the approval page on the auth host, signs in
      with a passkey, sees which device is asking, and approves.
   3. The headset's polling returns a Better Auth **session token**, used as a bearer token
@@ -143,7 +144,7 @@ Constraints:
 - [x] Whether Better Auth's `user` table requires `email`: it does, and it is unique
       (`@better-auth/core` 1.7.28). Accounts carry the person's real address (above), not a
       placeholder.
-- [ ] The full flow on hardware: device code and QR on a headset, approval with a passkey on
+- [ ] The full flow on hardware: a device code on a headset, approval with a passkey on
       a phone, the headset receiving its session.
 - [ ] The account picker appears on every approval when one phone holds passkeys for several
       accounts.

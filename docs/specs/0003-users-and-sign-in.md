@@ -18,9 +18,10 @@ never store a password.
    account (an alias such as `name+lab@…` makes a separate account). There is no password,
    and moxia sends no email; the address is not typed to sign in.
 2. **Signing in a headset.** A headset that is not signed in shows only the sign-in screen:
-   a short code and a QR code. The person scans the QR code (or opens the shown address and
-   types the code) on a phone or computer, signs in there with a passkey, sees which device
-   is asking, and approves. The headset then shows the account's name and continues to the
+   a short code and the address of the approval page. The person opens the address on a
+   phone or computer and types the code, signs in there with a passkey, sees which device is
+   asking, and approves. (No QR code: the headset's screen is seen only by the person wearing
+   it, so no phone camera can scan it.) The headset then shows the account's name and continues to the
    room list (spec 0002).
 3. **Choosing the account at each approval.** The approval page asks for a passkey every
    time and does not stay signed in. An operator who runs shared headsets can keep several
@@ -37,8 +38,8 @@ never store a password.
 
 ## Acceptance criteria
 
-- [ ] A headset can be signed in without typing on the headset: a code or QR code on the
-      headset, approval with a passkey on another device.
+- [ ] A headset can be signed in without typing on the headset: a code and an address on
+      the headset, approval with a passkey on another device.
 - [ ] No password is ever asked for or stored, and no email is sent. The email address is
       never typed to sign in.
 - [ ] Inviting an address that already has an account with a passkey is refused.

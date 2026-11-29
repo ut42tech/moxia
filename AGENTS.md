@@ -25,18 +25,23 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-See `docs/architecture.md` (ADR 0004–0021; 0003 and 0012 Proposed until verified). Every
+See `docs/architecture.md` (ADR 0004–0022; 0003 and 0012 Proposed until verified). Every
 part exists and is wired; features are being added.
 
-- `apps/mr-web/` — co-located MR client (IWSDK). Static files only. Its own `AGENTS.md`
-  covers IWSDK.
-- `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey).
+- `apps/mr-web/` — co-located MR client. Static files only (ADR 0022): `src/pages/` are the
+  React pages before mixed reality (sign-in), `src/scene/` is the IWSDK scene, and
+  `src/session/` is the device sign-in flow and the stored token (no DOM). Its own
+  `AGENTS.md` covers IWSDK.
+- `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey;
+  `/device`: approve a headset's code).
 - `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
 - `services/api/` — entry Worker (Hono): `/health`, `/rooms/:roomId/connect`.
 - `services/room/` — `Room` Durable Object.
 - `services/agent/` — `UserAgent` Durable Object (Agents SDK).
 - `packages/protocol/` — wire messages as Zod schemas; `./rpc` holds the contracts between
   services.
+- `packages/ui/` — shadcn/ui components and the Tailwind theme for the React apps. Add a
+  component by running the shadcn CLI in this package.
 - `docs/architecture.md` — the parts of moxia and the rules between them.
 - `docs/specs/` — feature specs. One file per feature: `NNNN-kebab-name.md`, from `_template.md`.
 - `docs/adr/` — technical decisions. One file per decision: `NNNN-kebab-name.md`.
