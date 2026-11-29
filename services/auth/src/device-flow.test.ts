@@ -15,11 +15,10 @@ let users = 0;
 async function signedInAs(name: string): Promise<{ userId: string; token: string }> {
   users += 1;
   const ctx = await createAuth(env).$context;
-  const user = await ctx.internalAdapter.createUser({
-    email: `device-${users}@example.com`,
-    name,
-    emailVerified: false,
-  });
+  const user = await ctx.internalAdapter.createUser(
+    { email: `device-${users}@example.com`, name, emailVerified: false },
+    { method: 'admin' },
+  );
   const session = await ctx.internalAdapter.createSession(user.id);
   return { userId: user.id, token: session.token };
 }
