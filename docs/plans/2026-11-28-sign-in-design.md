@@ -150,8 +150,8 @@ review.
 - In mr-web, the sign-in screen and the signed-in state are a 2D page shown before mixed
   reality. The session token is kept in `localStorage` _(my call)_: the headset must stay
   signed in after the browser is closed, and the token is a bearer token, not a cookie.
-  How mr-web's 2D pages are built (plain DOM or React) is decided in step 3's plan; the
-  room list (spec 0002) will use the same choice.
+  mr-web's 2D pages are React, with the IWSDK scene started only after them (ADR 0022,
+  decided while planning step 3); the room list (spec 0002) is built the same way.
 
 ### Room tickets (step 4)
 
@@ -174,6 +174,15 @@ review.
 - Checked on hardware: every spec 0003 acceptance criterion, with a Quest headset and a
   phone, including two accounts' passkeys on one phone.
 - Then ADR 0012 becomes Accepted and ADR 0018's routing item is ticked.
+- Found in step 3 and left to step 5:
+  - Rate limiting. Better Auth's limiter is on only when `NODE_ENV` is `production`, and
+    by default it counts in memory, per isolate. The device plugin limits `/device` to 5
+    requests per IP per code lifetime (30 minutes). An operator approving several headsets
+    from one phone on the lab's network can reach that. Decide the storage, the client IP
+    header (`cf-connecting-ip`) and the `/device` rule, and approve several headsets in a
+    row on hardware.
+  - Cleanup. Remove `deviceCode` rows that expired and were never polled again, with the
+    expired `verification` rows (step 2).
 
 ## Steps
 
