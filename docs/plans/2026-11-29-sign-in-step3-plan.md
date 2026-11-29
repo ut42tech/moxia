@@ -221,6 +221,10 @@ do not change the plugin options to make it pass.
 - Create: `apps/account-web/src/device/device-page.tsx`
 - Create: `apps/account-web/src/routes/device.tsx` (`validateSearch`: optional string
   `user_code`)
+- Modify: `apps/account-web/src/main.tsx`: the router keeps search values as strings, with
+  `parseSearch: parseSearchWith((v) => v)` and `stringifySearch: stringifySearchWith(String)`.
+  The default parser runs `JSON.parse` on each value, so `user_code=23456789` would arrive as
+  a number and `2E345678` as `Infinity`. Both are possible codes, since the alphabet has 2–9.
 - Test: `apps/account-web/src/lib/device-approval.test.ts`,
   `apps/account-web/src/device/device-page.test.tsx`
 
@@ -284,6 +288,8 @@ do not change the plugin options to make it pass.
     `taken`. The message tells the person to show a new code on the headset.
   - `an unknown passkey asks for another one`: a retry button.
   - `a cancelled passkey prompt can be retried`.
+  - `the link's code stays as written`: in a route test with the real router, `/device?user_code=2E345678`
+    and `?user_code=23456789` both show the code unchanged.
   - The page also signs out on `pagehide` (best effort). It is not tested.
 - [ ] **Step 5:** Run the tests. They should fail.
 - [ ] **Step 6:** Implement `DevicePage({ initialCode, api }: { initialCode?: string; api:
