@@ -417,6 +417,8 @@ once. Sign-in comes in Task 6.
     /** Restores the stored token, or starts the device flow. Calling it again does nothing. */
     start(): void;
     signOut(): Promise<void>;
+    /** Drops the shown code and requests a new one (signed out only). */
+    renewCode(): void;
     /** The bearer token for api (step 4), or null. */
     token(): string | null;
     /** Stops polling and retries. */
@@ -459,6 +461,9 @@ once. Sign-in comes in Task 6.
   - `sign-out forgets the token even when the request fails`, then a new code is shown.
   - `dispose stops polling`: no API call after `dispose()`.
   - `start twice does not start two flows`.
+  - `renewCode drops the current code and shows a new one`, `renewCode does nothing while
+    signed in`. A code claimed by the wrong account on the approval page can never be approved
+    by another (Better Auth), and closing the page without denying leaves it for 30 minutes.
 - [ ] **Step 4:** Run the tests. They should fail. Implement `device-session.ts`. They should
       pass.
 - [ ] **Step 5:** Run `pnpm check`. Commit: `feat(mr-web): device sign-in session with a
@@ -493,6 +498,7 @@ once. Sign-in comes in Task 6.
   `signed-out` shows the sign-in page: the code as `ABCD-EFGH` in large type, the
   `verificationUri` without its scheme, an instruction to open it on a phone or computer and
   type the code, and the notice when there is one.
+  The sign-in page also has 「新しいコードを表示」, which calls `renewCode()`.
   `signed-in` shows the user's name with 「サインアウト」 and 「続ける」. 「続ける」 shows
   `ScenePage`. The formatting of the code can reuse a copy of account-web's `formatUserCode`.
   It is one line, and the apps share no non-UI package yet.
@@ -500,6 +506,7 @@ once. Sign-in comes in Task 6.
 - [ ] **Step 1:** Write `app.test.tsx` with a fake session whose state the test sets:
       `signed out shows the code and the address without https://`,
       `shows the denied and expired notices`,
+      `新しいコードを表示 renews the code`,
       `signed in shows the name and not the email`,
       `sign-out calls the session`,
       `the scene starts only after 続ける` (`startScene` is not called before the click, and
