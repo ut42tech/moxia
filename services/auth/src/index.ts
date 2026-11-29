@@ -6,7 +6,7 @@ import { allowedOrigins } from './origins';
 
 // Better Auth with passkeys and device sign-in, no passwords (ADR 0012), and invites: the
 // operator creates them, and a first passkey needs one (spec 0003). account-web's
-// `/invite/$token` page uses them; device sign-in pages come with step 3.
+// `/invite/$token` page uses them, and its `/device` page approves mr-web's device codes.
 const app = new Hono<{ Bindings: Env }>();
 
 app.use(
