@@ -11,7 +11,7 @@ the browser is closed, and can sign out, which shows a new code.
 
 **Architecture:** `auth` already runs Better Auth's device authorization plugin (step 1). This
 step adds its two clients. In `mr-web`, a DOM-free `DeviceSession` runs the RFC 8628 flow over
-plain `fetch` and keeps the bearer token in `localStorage`. React pages render its state, and
+Better Auth's client and keeps the bearer token in `localStorage`. React pages render its state, and
 the IWSDK scene starts only after sign-in (ADR 0022). In `account-web`, the `/device` page runs
 a fixed order: sign out, passkey sign-in, claim the code, show the account, approve or deny,
 sign out. The shadcn components and theme move to a new `packages/ui`, which both apps use.
@@ -25,7 +25,8 @@ ADR 0012, 0018, 0019, 0022.
 
 ## Global Constraints
 
-- Exact dependency versions (no `^`). mr-web takes account-web's versions: `react` / `react-dom` 19.3.1, `@types/react` 19.3.3,
+- Exact dependency versions (no `^`). mr-web takes account-web's versions (and adds
+  `better-auth` 1.7.28): `react` / `react-dom` 19.3.1, `@types/react` 19.3.3,
   `@types/react-dom` 19.3.0, `@vitejs/plugin-react` 6.3.0, `tailwindcss` / `@tailwindcss/vite`
   4.3.5, `happy-dom` 21.0.4, `@testing-library/react` 16.3.3, `@testing-library/user-event`
   14.6.13, `class-variance-authority` 0.7.1, `cn` 0.5.2, `radix-ui` 1.8.1, `tw-animate-css`
@@ -83,10 +84,14 @@ These are not in the design. Each one can be changed in review.
   that will be signed in.
 - **Code lifetime and interval stay at the plugin's defaults** (30 minutes, 5 seconds).
   Shorter codes would only mean more new codes while someone walks over to a computer.
-- **mr-web uses plain `fetch`, not Better Auth's client.** There are four endpoints, the
-  client would bring cookie handling that mr-web must not use, and an injected `fetch` keeps
-  the tests simple. account-web keeps Better Auth's React client, adding
-  `deviceAuthorizationClient()`.
+- **mr-web uses Better Auth's vanilla client** (`better-auth/client` with
+  `deviceAuthorizationClient()`), so requests and responses are typed from the server's
+  plugins. It is configured for bearer tokens only: `fetchOptions: { credentials: 'omit',
+  auth: { type: 'Bearer', token: () => storage.getItem(TOKEN_KEY) ?? undefined } }`. Tests
+  pass a stub through `fetchOptions.customFetchImpl`. Better Auth has no polling loop, so
+  the loop, the retries and the stored token stay in `DeviceSession` (Better Auth's own
+  device-flow docs write the loop by hand too). account-web keeps Better Auth's React
+  client, adding `deviceAuthorizationClient()`.
 - **No QR code.** Only the person wearing the headset sees its screen, so no phone camera can
   scan it (spec 0003 and ADR 0012 were changed for this). The headset shows the code and
   `verification_uri` without its scheme (`moxia-auth.ut42tech.com/device`), and the person
@@ -390,7 +395,12 @@ once. Sign-in comes in Task 6.
     getUser(token: string): Promise<SessionUser | null>;
     signOut(token: string): Promise<void>;
   }
-  export function httpAuthApi(authUrl: string, fetchFn?: typeof fetch): AuthApi;
+  /** Better Auth's vanilla client on the auth host, bearer only. */
+  export function betterAuthApi(
+    authUrl: string,
+    storage: Pick<Storage, 'getItem'>,
+    customFetchImpl?: typeof fetch,
+  ): AuthApi;
 
   // device-session.ts
   export const TOKEN_KEY = 'moxia.sessionToken';
@@ -418,13 +428,14 @@ once. Sign-in comes in Task 6.
     dispose(): void;
   }
   ```
-- `getUser` keeps only `id` and `name` from get-session's `user`. `httpAuthApi` sends JSON
-  with `credentials: 'omit'`. Any other 4xx or 5xx, and network errors, throw an `Error`
-  whose message has the status but never the token.
+- `getUser` keeps only `id` and `name` from get-session's `user`. Any other error from the
+  client (other 4xx, 5xx, a network error) throws an `Error` whose message has the status but
+  never the token. `getUser` and `signOut` take the token as a parameter and pass it as the
+  request's bearer token, so they do not depend on what is stored.
 - `DeviceSession` uses `setTimeout` and `Date.now()`, so tests use Vitest's fake timers. It
   retries after 5 seconds when `auth` cannot be reached (`RETRY_MS = 5000`).
 
-- [ ] **Step 1:** Write `auth-api.test.ts` with a stub `fetch`:
+- [ ] **Step 1:** Write `auth-api.test.ts` with a stub `customFetchImpl`:
       `requestCode posts the mr-web client id and maps the response` (`expiresAt = now +
       expires_in * 1000`, `intervalMs = interval * 1000`),
       `pollToken maps each error code` (all of `authorization_pending`, `slow_down`,
@@ -465,7 +476,7 @@ once. Sign-in comes in Task 6.
 - Create: `apps/mr-web/src/pages/app.tsx`, `src/pages/sign-in-page.tsx`,
   `src/pages/signed-in-page.tsx`
 - Modify: `apps/mr-web/src/main.tsx` (creates one `DeviceSession` with
-  `httpAuthApi(serviceUrls(location, import.meta.env).auth)` and `localStorage`, calls
+  `betterAuthApi(serviceUrls(location, import.meta.env).auth, localStorage)` and `localStorage`, calls
   `start()`, and renders `<App session={…} startScene={startScene} />`)
 - Test: `apps/mr-web/src/pages/app.test.tsx`
 
