@@ -56,7 +56,7 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 ## Rules that keep the parts separate
 
 1. **The agent does not know about XR.** It returns _what_ and _for whom_: "show this
-   summary to its user only", "share this image with everyone", "stay quiet". The client
+   summary to its user only", "propose sharing this image with everyone", "stay quiet". The client
    decides _where and how_ (a panel near the speaker, an image between people). The same
    agent then works for every client.
 2. **Room and agent talk through events, not synchronous calls.** The room emits
@@ -75,14 +75,20 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
 6. **Public is synced, private is not.** The room owns and broadcasts public content.
    Private content lives only in its user's client; the room passes private intents to that
    client and nowhere else.
-7. **Clients never hold API keys.** All model calls go through services.
-8. **Every service has its own host; apps are static files.** All clients call the same
+7. **An agent makes nothing public on its own.** Its public intent is a proposal that goes
+   to its user's client first; the room broadcasts it only after the user approves it. A
+   user may turn on auto mode (off by default): the agent then shares without asking what
+   it judges safe to share, and still asks for the rest. Deciding and generating stay
+   autonomous; what others see is the user's choice, so an agent's action is never shown
+   to others as if its user had done it.
+8. **Clients never hold API keys.** All model calls go through services.
+9. **Every service has its own host; apps are static files.** All clients call the same
    `api` (ADR 0016). The one exception is `account-web`, which shares the auth host because
    its pages use passkeys (ADR 0018).
-9. **Only `auth` handles credentials.** Other services check sessions through `auth` and
-   never see a passkey. A room is joined with a short-lived ticket from `api`, so the
-   session token never appears in a WebSocket URL. Headsets sign in with a device code; web
-   apps on other hosts sign in by redirect to `account-web` (ADR 0018).
+10. **Only `auth` handles credentials.** Other services check sessions through `auth` and
+    never see a passkey. A room is joined with a short-lived ticket from `api`, so the
+    session token never appears in a WebSocket URL. Headsets sign in with a device code; web
+    apps on other hosts sign in by redirect to `account-web` (ADR 0018).
 
 ## Layout
 
@@ -148,7 +154,8 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
    utterance whether to act, what to do and for whom; only then a language model writes
    summaries and answers, and an image model draws (ADR 0020). It returns intents to the
    room, which
-   forwards them to the right clients. Private intents go to their user only. Quick calls
+   forwards them to the right clients. Private intents go to their user only; public intents
+   go to their user as a proposal and reach everyone once approved (rule 7). Quick calls
    stream from the agent; long jobs (images, writing memories) run as Workflows
    (ADR 0013). Long-term memories are searched with a tool when the conversation needs
    them (ADR 0015).
