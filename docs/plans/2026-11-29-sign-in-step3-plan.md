@@ -86,8 +86,7 @@ These are not in the design. Each one can be changed in review.
   Shorter codes would only mean more new codes while someone walks over to a computer.
 - **mr-web uses Better Auth's vanilla client** (`better-auth/client` with
   `deviceAuthorizationClient()`), so requests and responses are typed from the server's
-  plugins. It is configured for bearer tokens only: `fetchOptions: { credentials: 'omit',
-  auth: { type: 'Bearer', token: () => storage.getItem(TOKEN_KEY) ?? undefined } }`. Tests
+  plugins. It is configured for bearer tokens only: `fetchOptions: { credentials: 'omit' }` on the client, and each call that needs a session passes `fetchOptions: { auth: { type: 'Bearer', token } }`. Tests
   pass a stub through `fetchOptions.customFetchImpl`. Better Auth has no polling loop, so
   the loop, the retries and the stored token stay in `DeviceSession` (Better Auth's own
   device-flow docs write the loop by hand too). account-web keeps Better Auth's React
@@ -396,11 +395,7 @@ once. Sign-in comes in Task 6.
     signOut(token: string): Promise<void>;
   }
   /** Better Auth's vanilla client on the auth host, bearer only. */
-  export function betterAuthApi(
-    authUrl: string,
-    storage: Pick<Storage, 'getItem'>,
-    customFetchImpl?: typeof fetch,
-  ): AuthApi;
+  export function betterAuthApi(authUrl: string, customFetchImpl?: typeof fetch): AuthApi;
 
   // device-session.ts
   export const TOKEN_KEY = 'moxia.sessionToken';
@@ -476,7 +471,7 @@ once. Sign-in comes in Task 6.
 - Create: `apps/mr-web/src/pages/app.tsx`, `src/pages/sign-in-page.tsx`,
   `src/pages/signed-in-page.tsx`
 - Modify: `apps/mr-web/src/main.tsx` (creates one `DeviceSession` with
-  `betterAuthApi(serviceUrls(location, import.meta.env).auth, localStorage)` and `localStorage`, calls
+  `betterAuthApi(serviceUrls(location, import.meta.env).auth)` and `localStorage`, calls
   `start()`, and renders `<App session={…} startScene={startScene} />`)
 - Test: `apps/mr-web/src/pages/app.test.tsx`
 
