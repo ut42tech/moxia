@@ -4,6 +4,7 @@
  */
 import { parseServerMessage, PROTOCOL_VERSION } from '@moxia/protocol';
 import { serviceUrls } from '../service-urls';
+import { fetchRoomTicket } from '../session/room-ticket';
 
 type Line = { label: string; result: Promise<string> };
 
@@ -12,9 +13,13 @@ async function health(url: string): Promise<string> {
   return JSON.stringify(await res.json());
 }
 
-function handshake(api: string): Promise<string> {
+async function handshake(api: string, token: string | null): Promise<string> {
+  if (token === null) throw new Error('not signed in');
+  const ticket = await fetchRoomTicket(api, token, 'wiring');
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${api.replace(/^http/, 'ws')}/rooms/wiring/connect`);
+    const ws = new WebSocket(
+      `${api.replace(/^http/, 'ws')}/rooms/wiring/connect?ticket=${encodeURIComponent(ticket)}`,
+    );
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION }));
     ws.onmessage = (e) => {
       const msg = parseServerMessage(String(e.data));
@@ -26,12 +31,13 @@ function handshake(api: string): Promise<string> {
   });
 }
 
-export function showWiring(): void {
+/** `token` is the session's bearer token; the room is joined with a ticket for it. */
+export function showWiring(token: string | null): void {
   const urls = serviceUrls(location, import.meta.env);
   const lines: Line[] = [
     { label: 'api /health', result: health(`${urls.api}/health`) },
     { label: 'auth /api/health', result: health(`${urls.auth}/api/health`) },
-    { label: 'room hello', result: handshake(urls.api) },
+    { label: 'room hello', result: handshake(urls.api, token) },
   ];
 
   const box = document.createElement('pre');

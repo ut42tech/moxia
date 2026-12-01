@@ -11,9 +11,15 @@ import { PanelSystem } from './panel.js';
 import { RobotSystem } from './robot.js';
 import { showWiring } from './wiring-view.js';
 
-/** Creates the IWSDK World in the container and registers the systems. Call once. */
-export async function startScene(container: HTMLDivElement): Promise<void> {
-  showWiring();
+/**
+ * Creates the IWSDK World in the container and registers the systems. Call once.
+ * `token` returns the session's bearer token, for joining rooms.
+ */
+export async function startScene(
+  container: HTMLDivElement,
+  token: () => string | null,
+): Promise<void> {
+  showWiring(token());
   const world = await World.create(container, projectOptions);
   world.registerSystem(RobotSystem);
   world.registerSystem(PanelSystem);
