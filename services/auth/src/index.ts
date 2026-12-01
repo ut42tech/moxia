@@ -19,3 +19,4 @@ app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.ra
 app.route('/', inviteRoutes);
 
 export default app;
+export { AuthService } from './auth-service';

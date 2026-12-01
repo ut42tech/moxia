@@ -15,3 +15,12 @@ export interface AgentRpc {
   ping(): Promise<'pong'>;
   pingRoom(roomName: string): Promise<'pong'>;
 }
+
+/** A signed-in user as other services know them: no email address (spec 0003). */
+export type SessionUser = { id: string; name: string };
+
+export interface AuthRpc {
+  ping(): Promise<'pong'>;
+  /** The session's user, or null when the token is not a live session. */
+  sessionUser(token: string): Promise<SessionUser | null>;
+}
