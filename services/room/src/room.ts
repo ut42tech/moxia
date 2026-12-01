@@ -3,7 +3,8 @@ import { encodeServerMessage, parseClientMessage, PROTOCOL_VERSION } from '@moxi
 import type { RoomRpc, RoomWiring } from '@moxia/protocol/rpc';
 import { agentStub } from './stubs';
 
-type Attachment = { roomId: string };
+/** Who is on a socket; api sends the user from the room ticket (ADR 0012). */
+type Attachment = { roomId: string; userId: string; name: string };
 
 /** One Durable Object per room (ADR 0010). For now it only answers the handshake. */
 export class Room extends DurableObject<Env> implements RoomRpc {
@@ -12,9 +13,12 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       return new Response('expected a WebSocket upgrade', { status: 426 });
     }
     const roomId = request.headers.get('x-room-id') ?? '';
+    const userId = request.headers.get('x-user-id');
+    if (!userId) return new Response('missing user', { status: 400 });
+    const name = decodeURIComponent(request.headers.get('x-user-name') ?? '');
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ roomId } satisfies Attachment);
+    server.serializeAttachment({ roomId, userId, name } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 

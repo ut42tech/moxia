@@ -4,7 +4,12 @@ import { describe, expect, test } from 'vite-plus/test';
 
 async function connect(roomId: string): Promise<WebSocket> {
   const res = await exports.Room.getByName(roomId).fetch('https://room/connect', {
-    headers: { Upgrade: 'websocket', 'x-room-id': roomId },
+    headers: {
+      Upgrade: 'websocket',
+      'x-room-id': roomId,
+      'x-user-id': 'u1',
+      'x-user-name': encodeURIComponent('上原拓也'),
+    },
   });
   expect(res.status).toBe(101);
   const ws = res.webSocket;
@@ -21,6 +26,22 @@ function next(ws: WebSocket): Promise<{ message?: string; closeCode?: number }> 
 }
 
 describe('Room WebSocket', () => {
+  test('keeps the user api sent with the socket', async () => {
+    await connect('r-user');
+    const room = exports.Room.getByName('r-user');
+    const attachments = await runInDurableObject(room, (_, state) =>
+      state.getWebSockets().map((ws) => ws.deserializeAttachment()),
+    );
+    expect(attachments).toEqual([{ roomId: 'r-user', userId: 'u1', name: '上原拓也' }]);
+  });
+
+  test('refuses an upgrade without a user with 400', async () => {
+    const res = await exports.Room.getByName('r1').fetch('https://room/connect', {
+      headers: { Upgrade: 'websocket', 'x-room-id': 'r1' },
+    });
+    expect(res.status).toBe(400);
+  });
+
   test('answers hello with welcome and its room id', async () => {
     const ws = await connect('r1');
     const reply = next(ws);
