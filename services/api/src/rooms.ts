@@ -1,3 +1,4 @@
+import { setRoomUser } from '@moxia/protocol/rpc';
 import { Hono } from 'hono';
 import { allowedOrigins } from './origins';
 import { requireUser, type SignedIn } from './session';
@@ -46,9 +47,6 @@ export const rooms = new Hono<SignedIn>()
     if (claims === null) return c.text('a valid ticket is required', 401);
 
     const headers = new Headers(c.req.raw.headers);
-    headers.set('x-room-id', roomId);
-    headers.set('x-user-id', claims.userId);
-    // Header values must be ByteStrings; display names are not.
-    headers.set('x-user-name', encodeURIComponent(claims.name));
+    setRoomUser(headers, roomId, { id: claims.userId, name: claims.name });
     return roomStub(c.env, roomId).fetch(new Request(c.req.raw, { headers }));
   });

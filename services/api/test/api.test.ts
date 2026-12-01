@@ -35,17 +35,22 @@ function postTicket(roomId: string, headers: Record<string, string>, e: object =
 }
 
 describe('POST /rooms/:roomId/ticket', () => {
-  test('without a bearer token is 401', async () => {
-    expect((await postTicket('r1', {})).status).toBe(401);
+  // A browser reads these statuses only with the CORS header: mr-web must tell "sign in
+  // again" (401) from "try later" (503).
+  test('without a bearer token is 401, readable by the app', async () => {
+    const res = await postTicket('r1', { Origin: allowed });
+    expect(res.status).toBe(401);
+    expect(res.headers.get('access-control-allow-origin')).toBe(allowed);
   });
 
   test('with a token that is not a session is 401', async () => {
     expect((await postTicket('r1', { Authorization: 'Bearer bad' })).status).toBe(401);
   });
 
-  test('is 503 when auth cannot be reached', async () => {
-    const res = await postTicket('r1', { Authorization: 'Bearer good' }, authDown);
+  test('is 503 when auth cannot be reached, readable by the app', async () => {
+    const res = await postTicket('r1', { Authorization: 'Bearer good', Origin: allowed }, authDown);
     expect(res.status).toBe(503);
+    expect(res.headers.get('access-control-allow-origin')).toBe(allowed);
   });
 
   test('rejects a bad room id with 400', async () => {

@@ -1,7 +1,9 @@
 /**
- * Contracts between services, called over Durable Object bindings.
- * These are not wire messages; clients never see them. Types only.
+ * Contracts between services, called over Durable Object and service bindings, and the
+ * headers api uses to hand a user to a room. These are not wire messages; clients never
+ * see them.
  */
+export { readRoomUser, setRoomUser, type RoomUser } from './room-user';
 
 export type RoomWiring = { room: true; agent: boolean; roundTrip: boolean };
 
