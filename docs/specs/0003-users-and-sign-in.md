@@ -55,6 +55,8 @@ never store a password.
 - [ ] A headset that was signed in is still signed in after the browser is closed and
       reopened.
 - [ ] Without a valid session, the room list API and a room's WebSocket refuse the request.
+      (The WebSocket half is done: a room is joined only with a ticket from a signed-in
+      user. The room list does not exist yet.)
 - [ ] The same account on two headsets is the same user, with the same agent.
 
 ## Out of scope

@@ -78,9 +78,8 @@ export async function verifyTicket(
   nowSeconds: number,
 ): Promise<TicketClaims | null> {
   const key = await hmacKey(secret);
-  const parts = ticket.split('.');
-  if (parts.length !== 2) return null;
-  const [payload, signature] = parts;
+  const [payload, signature, ...rest] = ticket.split('.');
+  if (payload === undefined || signature === undefined || rest.length > 0) return null;
   try {
     const valid = await crypto.subtle.verify(
       'HMAC',

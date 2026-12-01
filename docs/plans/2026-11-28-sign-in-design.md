@@ -171,7 +171,8 @@ review.
 
 ### Step 5: first deploy and hardware
 
-- Every outward action (creating the D1 database and secrets, the DNS placeholder and
+- Every outward action (creating the D1 database and secrets — `api`'s `TICKET_SECRET`
+  too — the DNS placeholder and
   routes of ADR 0018, the first deploy) is listed in step 5's plan and done one at a time.
 - Checked on hardware: every spec 0003 acceptance criterion, with a Quest headset and a
   phone, including two accounts' passkeys on one phone.

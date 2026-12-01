@@ -55,7 +55,7 @@ describe('room tickets', () => {
 
   test('are refused when the payload was changed', async () => {
     const ticket = await issueTicket(secret, user, 'r1', now);
-    const [payload, sig] = ticket.split('.');
+    const [payload = '', sig] = ticket.split('.');
     const changed = `${payload.slice(0, -1)}${payload.endsWith('A') ? 'B' : 'A'}.${sig}`;
     expect(await verifyTicket(secret, changed, 'r1', now)).toBeNull();
   });

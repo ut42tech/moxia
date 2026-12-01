@@ -61,10 +61,12 @@ ADR 0012 ("How the other services check a user").
 ### Task 1: `AuthService.sessionUser` in auth
 
 **Files:**
+
 - Create: `services/auth/src/auth-service.ts`, `services/auth/src/auth-service.test.ts`
 - Modify: `services/auth/src/index.ts` (re-export `AuthService`), `packages/protocol/src/rpc.ts`
 
 **Interfaces:**
+
 - Produces in `@moxia/protocol/rpc`:
   ```ts
   /** A signed-in user as other services know them: no email address (spec 0003). */
@@ -80,8 +82,8 @@ ADR 0012 ("How the other services check a user").
   default Hono export.
 
 - [ ] **Step 1: Write the failing tests** in `auth-service.test.ts`. Create the user and
-  session as `device-flow.test.ts`'s `signedInAs` does (`internalAdapter.createSession`), and
-  call `exports.AuthService.sessionUser(token)` (from `cloudflare:workers`):
+      session as `device-flow.test.ts`'s `signedInAs` does (`internalAdapter.createSession`), and
+      call `exports.AuthService.sessionUser(token)` (from `cloudflare:workers`):
   - `returns only the id and name for a live session` →
     `expect(await sessionUser(token)).toEqual({ id: userId, name: '上原 テスト' })` (strict:
     no `email` key).
@@ -90,27 +92,40 @@ ADR 0012 ("How the other services check a user").
   - `ping answers pong`.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/auth test` — Expected: FAIL (no `AuthService`).
 - [ ] **Step 3: Implement.** `sessionUser` calls
-  `createAuth(this.env).api.getSession({ headers: new Headers({ Authorization: \`Bearer ${token}\` }) })`
-  and maps the result to `{ id, name }`; return `null` for an empty token without calling
-  Better Auth. Add the types above to `rpc.ts`.
+      `createAuth(this.env).api.getSession({ headers: new Headers({ Authorization: \`Bearer ${token}\` }) })`and maps the result to`{ id, name }`; return `null`for an empty token without calling
+  Better Auth. Add the types above to`rpc.ts`.
 - [ ] **Step 4: Run** `pnpm --filter @moxia/auth test` — Expected: PASS.
 - [ ] **Step 5: Commit** — `feat(auth): AuthService entrypoint that resolves a session to id and name`
 
 ### Task 2: Tickets (pure functions)
 
 **Files:**
+
 - Create: `services/api/src/tickets.ts`, `services/api/src/tickets.test.ts`
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
   export const TICKET_TTL_SECONDS = 60;
   export type TicketClaims = { userId: string; name: string; roomId: string; exp: number };
   /** Throws when the secret is missing or shorter than 32 characters. */
-  export function issueTicket(secret: string, user: SessionUser, roomId: string, nowSeconds: number): Promise<string>;
+  export function issueTicket(
+    secret: string,
+    user: SessionUser,
+    roomId: string,
+    nowSeconds: number,
+  ): Promise<string>;
   /** The claims, or null when the ticket is malformed, forged, expired or for another room. */
-  export function verifyTicket(secret: string, ticket: string, roomId: string, nowSeconds: number): Promise<TicketClaims | null>;
+  export function verifyTicket(
+    secret: string,
+    ticket: string,
+    roomId: string,
+    nowSeconds: number,
+  ): Promise<TicketClaims | null>;
   ```
+
   (`SessionUser` from `@moxia/protocol/rpc`.)
 
 - [ ] **Step 1: Write the failing tests** (secret `'s'.repeat(32)`, `now = 1_000_000`):
@@ -129,12 +144,14 @@ ADR 0012 ("How the other services check a user").
 ### Task 3: api routes, binding and Room
 
 **Files:**
+
 - Modify: `services/api/cloudflare.config.ts`, `services/api/vitest.config.ts`,
   `services/api/src/stubs.ts`, `services/api/src/health.ts`, `services/api/src/rooms.ts`,
   `services/api/test/api.test.ts`, `services/room/src/room.ts`, `services/room/src/room.test.ts`
 - Create: `services/api/src/session.ts`
 
 **Interfaces:**
+
 - Consumes: `AuthRpc`, `SessionUser` (Task 1); `issueTicket`, `verifyTicket` (Task 2).
 - Produces:
   - `authStub(env: Env): AuthRpc` in `stubs.ts` (cast like `agentStub`).
@@ -144,15 +161,15 @@ ADR 0012 ("How the other services check a user").
   - Room attachment: `{ roomId: string; userId: string; name: string }` (name decoded). Room answers 400 `'missing user'` to an upgrade without `x-user-id`.
 
 - [ ] **Step 1: Wire the binding.** In api's `cloudflare.config.ts`:
-  `AUTH: bindings.worker({ worker: 'moxia-auth', exportName: 'AuthService' })` and
-  `TICKET_SECRET: bindings.secret()`. In `vitest.config.ts` add
-  `miniflare.bindings.TICKET_SECRET: 'test-ticket-secret-not-used-anywhere-else'`. Run
-  `pnpm types`. `/health` in development now calls `authStub(env).ping()` (a fetch on the
-  binding would reach `AuthService`, not the Hono app).
+      `AUTH: bindings.worker({ worker: 'moxia-auth', exportName: 'AuthService' })` and
+      `TICKET_SECRET: bindings.secret()`. In `vitest.config.ts` add
+      `miniflare.bindings.TICKET_SECRET: 'test-ticket-secret-not-used-anywhere-else'`. Run
+      `pnpm types`. `/health` in development now calls `authStub(env).ping()` (a fetch on the
+      binding would reach `AuthService`, not the Hono app).
 - [ ] **Step 2: Write the failing tests.** In `api.test.ts`, pass a fake auth per test as
-  `{ ...env, AUTH: fakeAuth }`, where `fakeAuth.sessionUser('good')` returns
-  `{ id: 'u1', name: '上原拓也' }`, anything else `null`, and a second fake throws. (The bound
-  auth Worker in tests has no D1 or secret, so tests other than `/health` must not reach it.)
+      `{ ...env, AUTH: fakeAuth }`, where `fakeAuth.sessionUser('good')` returns
+      `{ id: 'u1', name: '上原拓也' }`, anything else `null`, and a second fake throws. (The bound
+      auth Worker in tests has no D1 or secret, so tests other than `/health` must not reach it.)
   - ticket: no `Authorization` → 401; `Bearer bad` → 401; throwing auth → 503; `Bearer good`
     → 200 with a ticket that `verifyTicket` accepts for `r1`; bad room id → 400.
   - preflight: `OPTIONS /rooms/r1/ticket` with `Origin: allowed`,
@@ -168,36 +185,39 @@ ADR 0012 ("How the other services check a user").
     an upgrade without `x-user-id` → 400.
 - [ ] **Step 3: Run** `pnpm --filter @moxia/api test && pnpm --filter @moxia/room test` — Expected: the new tests FAIL.
 - [ ] **Step 4: Implement** `session.ts`, the two routes in `rooms.ts` (ticket time from
-  `Math.floor(Date.now() / 1000)`), and Room's header check and attachment. Update the
-  comment in `rooms.ts`: the ticket now covers clients without an Origin.
+      `Math.floor(Date.now() / 1000)`), and Room's header check and attachment. Update the
+      comment in `rooms.ts`: the ticket now covers clients without an Origin.
 - [ ] **Step 5: Run** the same command — Expected: PASS.
 - [ ] **Step 6: Commit** — `feat(api): room WebSocket only with a ticket from a signed-in user`
 
 ### Task 4: mr-web's wiring view joins with a ticket
 
 **Files:**
+
 - Create: `apps/mr-web/src/session/room-ticket.ts`, `apps/mr-web/src/session/room-ticket.test.ts`
 - Modify: `apps/mr-web/src/scene/wiring-view.ts`, `apps/mr-web/src/scene/start-scene.ts`,
   `apps/mr-web/src/main.tsx`
 
 **Interfaces:**
+
 - Produces: `fetchRoomTicket(api: string, token: string, roomId: string, fetchFn = fetch): Promise<string>` — `POST ${api}/rooms/${roomId}/ticket` with `Authorization: Bearer`, `credentials: 'omit'`; throws `Error('ticket refused: <status>')` on a non-200 (never with the token in the message).
 - Changes: `startScene(container, token: () => string | null)`; `showWiring(token)`;
   `main.tsx` passes `(c) => startScene(c, () => session.token())` to `App`.
 
 - [ ] **Step 1: Write the failing tests** with a fake `fetchFn`: sends the method, URL,
-  `Authorization` header and `credentials: 'omit'`, returns the ticket; on 401 throws an
-  error whose message contains `401` and not the token.
+      `Authorization` header and `credentials: 'omit'`, returns the ticket; on 401 throws an
+      error whose message contains `401` and not the token.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/mr-web test -- room-ticket` — Expected: FAIL.
 - [ ] **Step 3: Implement** it, then make the wiring view's handshake get a ticket for room
-  `wiring` and open `…/rooms/wiring/connect?ticket=${encodeURIComponent(ticket)}`. No token:
-  the line shows `✗ room hello: not signed in`.
+      `wiring` and open `…/rooms/wiring/connect?ticket=${encodeURIComponent(ticket)}`. No token:
+      the line shows `✗ room hello: not signed in`.
 - [ ] **Step 4: Run** `pnpm --filter @moxia/mr-web test` — Expected: PASS.
 - [ ] **Step 5: Commit** — `feat(mr-web): join the wiring room with a ticket`
 
 ### Task 5: Docs and manual check
 
 **Files:**
+
 - Modify: `AGENTS.md` (Commands), `docs/adr/0012-auth-service-passkeys-device-flow.md`,
   `docs/architecture.md`, `docs/specs/0003-users-and-sign-in.md`,
   `docs/plans/2026-11-28-sign-in-design.md`
@@ -214,8 +234,8 @@ ADR 0012 ("How the other services check a user").
   - Design doc step 5: `TICKET_SECRET` must be created before the first deploy.
 - [ ] **Step 2: Verify** `pnpm check && pnpm test` from the repo root — Expected: all pass.
 - [ ] **Step 3: Manual check.** With `TICKET_SECRET` in `services/api/.dev.vars`, run
-  `pnpm dev`, sign mr-web in on `https://localhost:8081` as in step 3, press 「続ける」: the
-  wiring view shows `✓ room hello: welcome from room wiring`. Sign out, clear nothing else,
-  reload: sign-in screen only. `curl -k -i -H 'Upgrade: websocket'
+      `pnpm dev`, sign mr-web in on `https://localhost:8081` as in step 3, press 「続ける」: the
+      wiring view shows `✓ room hello: welcome from room wiring`. Sign out, clear nothing else,
+      reload: sign-in screen only. `curl -k -i -H 'Upgrade: websocket'
   https://localhost:8787/rooms/wiring/connect` → 401.
 - [ ] **Step 4: Commit** — `docs: api checks sessions through AuthService; room tickets`

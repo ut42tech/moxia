@@ -5,7 +5,7 @@ type Seen = { url: string; init: RequestInit };
 
 function fakeFetch(res: () => Response, seen: Seen[] = []): typeof fetch {
   return async (input, init = {}) => {
-    seen.push({ url: String(input), init });
+    seen.push({ url: input instanceof Request ? input.url : input.toString(), init });
     return res();
   };
 }

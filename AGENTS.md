@@ -66,7 +66,8 @@ names).
 - `pnpm --filter @moxia/auth db:migrate:local` — apply auth's migrations to the local D1
   database; run it before the first `pnpm dev` and after pulling a new migration. auth also
   needs `BETTER_AUTH_SECRET` and `OPERATOR_TOKEN` in `services/auth/.dev.vars` (32+
-  characters each, e.g. `openssl rand -base64 32`).
+  characters each, e.g. `openssl rand -base64 32`). api needs `TICKET_SECRET` (32+
+  characters) in `services/api/.dev.vars`; it signs room tickets.
 - `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
   the user if needed and print a single-use invite link for their first passkey. Reads
   `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
