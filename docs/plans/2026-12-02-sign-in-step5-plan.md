@@ -25,7 +25,7 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 
 ## Outcome (2026-12-02)
 
-Tasks 1–6 are done; Task 7 follows in its own pull request. What changed while doing it:
+Tasks 1–6 are done; Task 7 was done after the merge in its own pull request. What changed while doing it:
 
 - `pnpm deploy` is pnpm's own command; the package script is `pnpm --filter <package> run deploy`.
 - room and agent bind each other's Durable Objects, and Cloudflare refuses a binding to a
@@ -228,11 +228,17 @@ production invite commands).
 
 ### Task 7: Workers Builds (after the merge, separate pull request)
 
-- [ ] **Step 1:** The user connects each of the six Workers to the repository in the
+Done on 2026-12-02. The user connected `moxia-room` in the dashboard (GitHub App and build
+token); the other five, and room's final settings, were set with `cf builds workers create`
+/ `edit` (ADR 0011 lists them). Instead of a no-op push, each Worker was built once from
+`main` with `cf builds create <tag> --branch main`: all six succeeded and the health checks
+still passed.
+
+- [x] **Step 1:** The user connects each of the six Workers to the repository in the
       dashboard: root directory its package, build command
       `pnpm install --frozen-lockfile && pnpm build`, deploy command its `pnpm deploy`
       (auth: `pnpm db:migrate:remote && pnpm deploy`), watch paths its package plus
       `packages/`.
-- [ ] **Step 2:** Push a no-op change to `main` (via a pull request) and confirm each Worker
+- [x] **Step 2:** Push a no-op change to `main` (via a pull request) and confirm each Worker
       redeploys and Task 4's health checks still pass.
-- [ ] **Step 3:** ADR 0011 status: Workers Builds connected. Commit, pull request.
+- [x] **Step 3:** ADR 0011 status: Workers Builds connected. Commit, pull request.
