@@ -34,15 +34,20 @@ and the room list plays the part of the conversation history list in an AI chat 
 
 ## Acceptance criteria
 
-- [ ] The room list shows existing rooms and creates new ones before entering mixed reality.
-- [ ] Two users who pick the same room are in the same room; users who pick different rooms
+- [x] The room list shows existing rooms and creates new ones before entering mixed reality.
+- [x] Two users who pick the same room are in the same room; users who pick different rooms
       are not, even in the same physical space.
-- [ ] After everyone leaves and rejoins a room, it is the same room (same id, same log).
+- [x] After everyone leaves and rejoins a room, it is the same room (same id).
+- [ ] After everyone leaves and rejoins a room, its log is the same log.
 - [ ] After everyone leaves and rejoins a room, no objects from the last session are in the
       space, and the log still lists the objects that were generated and shared.
-- [ ] A new room gets a title from its conversation after the conversation has started,
-      and a room a user has renamed keeps that name.
-- [ ] There is no delete action for regular users, in the UI or in the API.
+- [ ] A new room gets a title from its conversation after the conversation has started.
+- [x] A room a user has renamed keeps that name.
+- [x] There is no delete action for regular users, in the UI or in the API.
+
+The ticked criteria were met by the rooms design (`docs/plans/2026-12-02-rooms-design.md`)
+and are checked in production by `pnpm e2e:prod` (`e2e/tests/rooms.spec.ts`, ADR 0025). The
+open ones are met by the features that produce a conversation log and shared objects.
 
 ## Out of scope
 

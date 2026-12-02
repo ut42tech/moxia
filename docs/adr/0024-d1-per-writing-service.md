@@ -1,6 +1,7 @@
 # 0024: One D1 database per writing service
 
-- Status: Proposed (accepted when rooms step 1 runs in production)
+- Status: Accepted (2026-12-03: rooms step 1 runs in production, and `pnpm e2e:prod` passes
+  against it)
 - Date: 2026-12-02
 - Amends: 0010 (where the kept tables live)
 
