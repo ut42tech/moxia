@@ -127,7 +127,7 @@ and `agent` are reached only through bindings.
 phone or computer ──HTTPS──▶ account-web (static, auth host) ──same origin──┐
                                                                             ▼
 mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, passkeys, sessions)
-   │                  ▲ service binding: check session
+   │                  ▲ service binding: AuthService checks session
    ├────HTTPS───▶ api (Worker, Hono) ──▶ D1 (users, rooms)
    │                  │ routes the WebSocket upgrade
    └────WebSocket─────▼

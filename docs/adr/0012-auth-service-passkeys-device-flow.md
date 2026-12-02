@@ -81,7 +81,10 @@ Constraints:
 
 - `api` checks the bearer token by calling `auth` over a **service binding** (Better Auth's
   `getSession`). A revoked session stops working at once, and no signing keys are
-  distributed. Stateless JWT verification (Better Auth's JWT plugin and JWKS) is the
+  distributed. The binding points at `auth`'s `AuthService` entrypoint, whose
+  `sessionUser(token)` runs `getSession` and returns only the user's id and name, so the
+  email address never leaves `auth`. No session is 401; `auth` unreachable is 503, so a
+  client does not drop a good token during an outage. Stateless JWT verification (Better Auth's JWT plugin and JWKS) is the
   fallback if the round trip ever matters.
 - Browsers cannot set headers on a WebSocket. To join a room, the client first asks `api`
   for a **ticket** (an HTTPS request with the bearer token). The ticket is short-lived

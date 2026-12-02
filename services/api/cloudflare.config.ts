@@ -24,7 +24,10 @@ export default defineConfig(({ mode }) => {
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
         ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
-        AUTH: bindings.worker({ worker: 'moxia-auth' }),
+        // auth's AuthService entrypoint: checks a session, returns id and name only (ADR 0012).
+        AUTH: bindings.worker({ worker: 'moxia-auth', exportName: 'AuthService' }),
+        // Signs room tickets; 32+ characters.
+        TICKET_SECRET: bindings.secret(),
         ROOM: bindings.durableObject({ worker: 'moxia-room', exportName: 'Room' }),
         AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }),
       },

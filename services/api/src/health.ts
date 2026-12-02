@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { agentStub, roomStub } from './stubs';
+import { agentStub, authStub, roomStub } from './stubs';
 
 const WIRING = 'wiring';
 
@@ -19,7 +19,7 @@ export const health = new Hono<{ Bindings: Env }>().get('/', async (c) => {
   if (c.env.ENVIRONMENT !== 'development') return c.json({ service: 'api', ok: true });
 
   const [auth, agent, wiring] = await Promise.all([
-    reachable(async () => (await c.env.AUTH.fetch('https://auth/api/health')).ok),
+    reachable(async () => (await authStub(c.env).ping()) === 'pong'),
     reachable(async () => (await agentStub(c.env, WIRING).ping()) === 'pong'),
     roomStub(c.env, WIRING)
       .checkWiring(WIRING)
