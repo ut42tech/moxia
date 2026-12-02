@@ -21,7 +21,9 @@ and the room list plays the part of the conversation history list in an AI chat 
    chat apps do. It only replaces the default title; a title a user has set is never
    changed.
 4. Picking a room joins it. Co-located users pick the same room to be together; nothing
-   joins a room automatically.
+   joins a room automatically. The page's address names the room it is in, so a reload
+   opens the same room again, and an address naming a room opens it after sign-in (later
+   usable as a link to a room).
 5. A room keeps its log after everyone has left: the conversation, and a history of what
    was generated and shared in it. Joining it again continues the same room, with the same
    conversation context.
@@ -44,6 +46,7 @@ and the room list plays the part of the conversation history list in an AI chat 
 - [ ] A new room gets a title from its conversation after the conversation has started.
 - [x] A room a user has renamed keeps that name.
 - [x] There is no delete action for regular users, in the UI or in the API.
+- [x] A reload in a room opens the same room; leaving it for the list forgets it.
 
 The ticked criteria were met by the rooms design (`docs/plans/2026-12-02-rooms-design.md`)
 and are checked in production by `pnpm e2e:prod` (`e2e/tests/rooms.spec.ts`, ADR 0025). The
