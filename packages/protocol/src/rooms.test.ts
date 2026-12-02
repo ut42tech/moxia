@@ -1,0 +1,28 @@
+import { describe, expect, test } from 'vite-plus/test';
+import { isRoomId, renameRoomBody, roomTitle } from './index';
+
+describe('roomTitle', () => {
+  test('a title is trimmed', () => {
+    expect(roomTitle.parse('  研究室ミーティング  ')).toBe('研究室ミーティング');
+  });
+
+  test.each([[''], ['   '], ['a\nb'], ['a\rb'], ['x'.repeat(81)]])('title %j is refused', (t) => {
+    expect(roomTitle.safeParse(t).success).toBe(false);
+  });
+
+  test('80 characters is the longest title', () => {
+    expect(roomTitle.parse('あ'.repeat(80))).toHaveLength(80);
+  });
+
+  test('a rename body needs a title', () => {
+    expect(renameRoomBody.safeParse({}).success).toBe(false);
+    expect(renameRoomBody.parse({ title: ' 研究室 ' })).toEqual({ title: '研究室' });
+  });
+});
+
+test('room ids are lowercase UUIDs', () => {
+  expect(isRoomId(crypto.randomUUID())).toBe(true);
+  for (const bad of ['r1', 'wiring', crypto.randomUUID().toUpperCase(), '']) {
+    expect(isRoomId(bad)).toBe(false);
+  }
+});

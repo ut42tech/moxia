@@ -3,3 +3,4 @@
  * Service-to-service contracts are in `@moxia/protocol/rpc`.
  */
 export * from './messages';
+export * from './rooms';
