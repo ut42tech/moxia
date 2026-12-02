@@ -20,9 +20,11 @@ describe('roomTitle', () => {
   });
 });
 
+const uuid = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+
 test('room ids are lowercase UUIDs', () => {
-  expect(isRoomId(crypto.randomUUID())).toBe(true);
-  for (const bad of ['r1', 'wiring', crypto.randomUUID().toUpperCase(), '']) {
+  expect(isRoomId(uuid)).toBe(true);
+  for (const bad of ['r1', 'wiring', uuid.toUpperCase(), '']) {
     expect(isRoomId(bad)).toBe(false);
   }
 });

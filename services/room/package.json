@@ -6,7 +6,9 @@
     "build": "vp build",
     "test": "vp test run",
     "types": "cf workers types",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000b0b0 --local --mode development --persist-to ../api/.cloudflare/state",
+    "db:migrate:remote": "cf d1 migrations apply 6d35dc1f-cc6a-4cb5-80ad-8b7e06442ac5"
   },
   "dependencies": {
     "@moxia/protocol": "workspace:*"
