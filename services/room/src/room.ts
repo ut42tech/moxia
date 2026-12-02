@@ -1,5 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
-import { encodeServerMessage, parseClientMessage, PROTOCOL_VERSION } from '@moxia/protocol';
+import {
+  encodeServerMessage,
+  parseClientMessage,
+  PROTOCOL_VERSION,
+  type Participant,
+  type ServerMessage,
+} from '@moxia/protocol';
 import {
   readRoomUser,
   type NewRoom,
@@ -10,8 +16,11 @@ import {
 import { RoomRecord } from './room-record';
 import { agentStub } from './stubs';
 
-/** Who is on a socket; api sends the user from the room ticket (ADR 0012). */
-type Attachment = RoomUser;
+/**
+ * Who is on a socket: the user api sent from the room ticket (ADR 0012), this connection's
+ * id, and whether it has said hello. Only joined sockets are listed and sent room state.
+ */
+type Attachment = RoomUser & { connectionId: string; joined: boolean };
 
 /**
  * One Durable Object per room (ADR 0010), named by the room's id. It is the only writer of
@@ -32,7 +41,11 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       console.error('could not mark the room active', error);
     });
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment(user satisfies Attachment);
+    server.serializeAttachment({
+      ...user,
+      connectionId: crypto.randomUUID(),
+      joined: false,
+    } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -44,8 +57,52 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       ws.close(1008, 'invalid message');
       return;
     }
-    const { roomId } = ws.deserializeAttachment() as Attachment;
-    ws.send(encodeServerMessage({ type: 'welcome', protocol: PROTOCOL_VERSION, roomId }));
+    const attachment = ws.deserializeAttachment() as Attachment;
+    // hello is said once; repeating it would make the room re-send the list to everyone.
+    if (attachment.joined) {
+      ws.close(1008, 'hello was already said');
+      return;
+    }
+    ws.send(
+      encodeServerMessage({
+        type: 'welcome',
+        protocol: PROTOCOL_VERSION,
+        roomId: attachment.roomId,
+      }),
+    );
+    ws.serializeAttachment({ ...attachment, joined: true } satisfies Attachment);
+    this.broadcastParticipants();
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    this.broadcastParticipants(ws);
+  }
+
+  /** A socket that drops without a close frame (a headset sleeping) leaves the list too. */
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    this.broadcastParticipants(ws);
+  }
+
+  /** Open sockets that have said hello, except `leaving`. */
+  private joined(leaving?: WebSocket): WebSocket[] {
+    return this.ctx.getWebSockets().filter((ws) => {
+      if (ws === leaving || ws.readyState !== WebSocket.OPEN) return false;
+      return (ws.deserializeAttachment() as Attachment).joined;
+    });
+  }
+
+  private broadcastParticipants(leaving?: WebSocket): void {
+    const sockets = this.joined(leaving);
+    const participants: Participant[] = sockets.map((ws) => {
+      const { connectionId, userId, name } = ws.deserializeAttachment() as Attachment;
+      return { connectionId, userId, name };
+    });
+    this.broadcast(sockets, { type: 'participants', participants });
+  }
+
+  private broadcast(sockets: WebSocket[], msg: ServerMessage): void {
+    const data = encodeServerMessage(msg);
+    for (const ws of sockets) ws.send(data);
   }
 
   async create(room: NewRoom): Promise<void> {

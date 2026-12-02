@@ -165,7 +165,8 @@ checked, and spec 0001's head markers need the same list. The Room DO keeps its 
 ## Steps
 
 Each step is one pull request. Its implementation plan is written when the step starts.
-Step 1's plan is `docs/plans/2026-12-02-rooms-step1-plan.md`.
+Step 1's plan is `docs/plans/2026-12-02-rooms-step1-plan.md` (merged as PR #20); step 2's is
+`docs/plans/2026-12-02-rooms-step2-plan.md`.
 
 | Step | Pull request                                                                                                                          | Checked by hand                                                                                                                                                                                                                |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -175,6 +176,11 @@ Step 1's plan is `docs/plans/2026-12-02-rooms-step1-plan.md`.
 Step 1 findings: the production database was created first (`6d35dc1f…`, APAC), so its ID
 was pinned from the first commit; api's tests run the bound `room` Worker with the same D1 by
 ID; until step 2, the throwaway wiring view joins the most recently active room.
+
+Step 2 findings: a repeated `hello` closes the socket with 1008 (otherwise a client could make
+the room re-broadcast at will); `RoomConnection` reports a close after `welcome`
+(`onClosed`), with no reconnect yet; `packages/ui` exports `./hooks/*` so the shadcn CLI
+resolves its aliases.
 
 ADR 0024 becomes Accepted after step 1 runs in production (the shared local database is
 checked in that step too). After step 2, spec 0002's checklist ticks the five criteria

@@ -1,16 +1,77 @@
 import type { RoomSummary } from '@moxia/protocol';
 
-/** Every room, newest activity first (spec 0002). Throws with the status when refused. */
+/*
+ * The room list on api (spec 0002). Bearer token, no cookies; a refusal throws with its
+ * status and never the token.
+ */
+
+async function call<T>(
+  fetchFn: typeof fetch,
+  what: string,
+  url: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const res = await fetchFn(url, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+  });
+  if (!res.ok) throw new Error(`${what} refused: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/** Every room, newest activity first. */
 export async function fetchRooms(
   api: string,
   token: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<RoomSummary[]> {
-  const res = await fetchFn(`${api}/rooms`, {
-    headers: { Authorization: `Bearer ${token}` },
-    credentials: 'omit',
-  });
-  if (!res.ok) throw new Error(`room list refused: ${res.status}`);
-  const { rooms } = (await res.json()) as { rooms: RoomSummary[] };
+  const { rooms } = await call<{ rooms: RoomSummary[] }>(
+    fetchFn,
+    'room list',
+    `${api}/rooms`,
+    token,
+  );
   return rooms;
+}
+
+/** A new, untitled room. */
+export async function createRoom(
+  api: string,
+  token: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<RoomSummary> {
+  const { room } = await call<{ room: RoomSummary }>(
+    fetchFn,
+    'room create',
+    `${api}/rooms`,
+    token,
+    {
+      method: 'POST',
+    },
+  );
+  return room;
+}
+
+/** Renames a room; api checks the title with the same rule (`roomTitle`). */
+export async function renameRoom(
+  api: string,
+  token: string,
+  id: string,
+  title: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<RoomSummary> {
+  const { room } = await call<{ room: RoomSummary }>(
+    fetchFn,
+    'room rename',
+    `${api}/rooms/${encodeURIComponent(id)}`,
+    token,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    },
+  );
+  return room;
 }
