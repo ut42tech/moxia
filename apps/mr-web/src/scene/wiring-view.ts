@@ -29,6 +29,10 @@ export function showWiring(token: string | null, room: RoomSummary): void {
     participants = list.map((p) => p.name).join(', ');
     render();
   });
+  connection?.onClosed((code) => {
+    participants = `disconnected (${code})`;
+    render();
+  });
 
   const lines: Line[] = [
     { label: 'api /health', result: health(`${urls.api}/health`) },

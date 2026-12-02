@@ -48,6 +48,19 @@ describe('RoomListPage', () => {
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'r-made' }));
   });
 
+  test('新しいルーム makes one room however often it is tapped while waiting', async () => {
+    let finish: (room: RoomSummary) => void = () => {};
+    const create = vi.fn(() => new Promise<RoomSummary>((resolve) => (finish = resolve)));
+    const { onPick } = renderPage(fakeRooms({ create }));
+    await screen.findByRole('button', { name: 'ゼミ' });
+    const button = screen.getByRole('button', { name: '新しいルーム' });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    finish(newer);
+    await vi.waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   test('a failed create says so and stays on the list', async () => {
     const { onPick } = renderPage(
       fakeRooms({
@@ -99,6 +112,17 @@ describe('RoomListPage', () => {
     expect(await screen.findByText('名前を変更できませんでした')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
     expect(screen.getByRole('button', { name: '研究室' })).toBeTruthy();
+  });
+
+  test('a list call that throws at once is still shown as failed', async () => {
+    renderPage(
+      fakeRooms({
+        list: vi.fn(() => {
+          throw new Error('not signed in');
+        }),
+      }),
+    );
+    expect(await screen.findByText('ルームを読み込めませんでした')).toBeTruthy();
   });
 
   test('a failed list says so and can be retried', async () => {

@@ -19,10 +19,11 @@ function token(): string {
   return value;
 }
 
+// async, so a missing token rejects like any other failure instead of throwing.
 const rooms: RoomsApi = {
-  list: () => fetchRooms(urls.api, token()),
-  create: () => createRoom(urls.api, token()),
-  rename: (id, title) => renameRoom(urls.api, token(), id, title),
+  list: async () => fetchRooms(urls.api, token()),
+  create: async () => createRoom(urls.api, token()),
+  rename: async (id, title) => renameRoom(urls.api, token(), id, title),
 };
 
 // No StrictMode: it runs effects twice in development, and the IWSDK World must start once.

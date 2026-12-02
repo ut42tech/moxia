@@ -18,11 +18,16 @@ type Options = {
 export class RoomConnection {
   private ws: WebSocket | null = null;
   private readonly participantListeners = new Set<(participants: Participant[]) => void>();
+  private readonly closedListeners = new Set<(code: number) => void>();
 
   constructor(private readonly opts: Options) {}
 
-  /** Resolves when the room has welcomed this client; rejects on an error or another first message. */
+  /**
+   * Resolves when the room has welcomed this client; rejects on an error, a close or another
+   * first message before that. Call once.
+   */
   async connect(): Promise<void> {
+    if (this.ws !== null) throw new Error('RoomConnection.connect() was already called');
     const { api, token, roomId, fetchFn = fetch, socket = (url) => new WebSocket(url) } = this.opts;
     const ticket = await fetchRoomTicket(api, token, roomId, fetchFn);
     const ws = socket(
@@ -34,6 +39,15 @@ export class RoomConnection {
       ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION }));
       ws.onerror = () => {
         if (!welcomed) reject(new Error('WebSocket error'));
+      };
+      // After welcome, a close (or an error, which is followed by one) means the connection
+      // is gone; there is no reconnect yet, so consumers are told.
+      ws.onclose = (e: CloseEvent) => {
+        if (!welcomed) {
+          reject(new Error(`closed before welcome: ${e.code}`));
+          return;
+        }
+        for (const listener of this.closedListeners) listener(e.code);
       };
       ws.onmessage = (e: MessageEvent) => {
         const msg = parseServerMessage(String(e.data));
@@ -58,6 +72,12 @@ export class RoomConnection {
   onParticipants(listener: (participants: Participant[]) => void): () => void {
     this.participantListeners.add(listener);
     return () => this.participantListeners.delete(listener);
+  }
+
+  /** Called with the close code when the connection drops after welcome. Returns an unsubscribe. */
+  onClosed(listener: (code: number) => void): () => void {
+    this.closedListeners.add(listener);
+    return () => this.closedListeners.delete(listener);
   }
 
   close(): void {

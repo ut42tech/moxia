@@ -9,13 +9,16 @@ class FakeSocket {
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e: { code: number }) => void) | null = null;
   constructor(readonly url: string) {}
   send(data: string) {
     this.sent.push(data);
   }
   close() {
     this.closed = true;
+  }
+  drop(code = 1006) {
+    this.onclose?.({ code } as never);
   }
   receive(msg: object) {
     this.onmessage?.({ data: JSON.stringify(msg) });
@@ -88,4 +91,34 @@ test('close closes the socket', async () => {
   await joined;
   connection.close();
   expect(ws.closed).toBe(true);
+});
+
+test('rejects when the socket closes before welcome', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.onopen?.();
+  ws.drop(1008);
+  await expect(joined).rejects.toThrow(/1008/);
+});
+
+test('rejects on a socket error before welcome', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.onerror?.();
+  await expect(joined).rejects.toThrow();
+});
+
+test('tells its listeners when the connection drops after welcome', async () => {
+  const { connection, opened } = setup();
+  const codes: number[] = [];
+  connection.onClosed((code) => codes.push(code));
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.onopen?.();
+  ws.receive(welcome);
+  await joined;
+  ws.drop(1006);
+  expect(codes).toEqual([1006]);
 });

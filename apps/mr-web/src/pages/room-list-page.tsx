@@ -26,23 +26,32 @@ export function RoomListPage({
 }) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [createFailed, setCreateFailed] = useState(false);
+  // A headset controller often double-taps; one tap makes one room.
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(() => {
     setLoaded({ kind: 'loading' });
-    rooms.list().then(
-      (list) => setLoaded({ kind: 'ready', rooms: list }),
-      () => setLoaded({ kind: 'failed' }),
-    );
+    // Promise.resolve().then: a list that throws at once still ends as "failed".
+    Promise.resolve()
+      .then(() => rooms.list())
+      .then(
+        (list) => setLoaded({ kind: 'ready', rooms: list }),
+        () => setLoaded({ kind: 'failed' }),
+      );
   }, [rooms]);
 
   useEffect(load, [load]);
 
   const create = async () => {
+    if (creating) return;
+    setCreating(true);
     setCreateFailed(false);
     try {
       onPick(await rooms.create());
     } catch {
       setCreateFailed(true);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -64,7 +73,9 @@ export function RoomListPage({
         </Button>
       </CardHeader>
       <CardContent className="grid gap-3">
-        <Button onClick={() => void create()}>新しいルーム</Button>
+        <Button disabled={creating} onClick={() => void create()}>
+          新しいルーム
+        </Button>
         {createFailed && (
           <Alert variant="destructive">
             <AlertTitle>ルームを作れませんでした</AlertTitle>
