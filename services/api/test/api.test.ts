@@ -127,6 +127,18 @@ describe('rooms', () => {
     );
   });
 
+  test('GET /rooms/:roomId answers one room, so a link can open it', async () => {
+    const room = await createRoom();
+    const res = await app.request(`/rooms/${room.id}`, { headers: bearer }, signedIn);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { room: RoomSummary }).room).toEqual(room);
+  });
+
+  test('GET /rooms/:roomId for an unknown room is 404', async () => {
+    const res = await app.request(`/rooms/${crypto.randomUUID()}`, { headers: bearer }, signedIn);
+    expect(res.status).toBe(404);
+  });
+
   test('PATCH renames a room with a trimmed title', async () => {
     const room = await createRoom();
     const res = await patchRoom(room.id, JSON.stringify({ title: '  研究室  ' }));
@@ -156,9 +168,10 @@ describe('rooms', () => {
   });
 
   test.each([['r1'], ['wiring'], [crypto.randomUUID().toUpperCase()]])(
-    'room id %j is 400 on PATCH, ticket and connect',
+    'room id %j is 400 on GET, PATCH, ticket and connect',
     async (id) => {
       expect((await patchRoom(id, JSON.stringify({ title: 'x' }))).status).toBe(400);
+      expect((await app.request(`/rooms/${id}`, { headers: bearer }, signedIn)).status).toBe(400);
       expect((await postTicket(id, bearer)).status).toBe(400);
       const res = await app.request(`/rooms/${id}/connect`, { headers: upgrade }, signedIn);
       expect(res.status).toBe(400);
@@ -179,6 +192,7 @@ describe('rooms', () => {
   test.each([
     ['GET', '/rooms'],
     ['POST', '/rooms'],
+    ['GET', `/rooms/${crypto.randomUUID()}`],
     ['PATCH', `/rooms/${crypto.randomUUID()}`],
   ])('%s %s without a bearer token is 401', async (method, path) => {
     const res = await app.request(path, { method }, signedIn);

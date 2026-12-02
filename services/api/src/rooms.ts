@@ -28,6 +28,11 @@ export const rooms = new Hono<SignedIn>()
     const room: RoomSummary = { id, title: null, createdAt, lastActiveAt: createdAt };
     return c.json({ room }, 201);
   })
+  /** One room, for a link that names it (mr-web's `?room=`). */
+  .get('/:roomId', requireUser, async (c) => {
+    const room = await findRoom(c.env.ROOM_DB, c.req.param('roomId'));
+    return room === null ? c.text('no such room', 404) : c.json({ room });
+  })
   .patch('/:roomId', requireUser, async (c) => {
     const id = c.req.param('roomId');
     let body: unknown;
