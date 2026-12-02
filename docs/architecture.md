@@ -10,7 +10,7 @@
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
   0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
-  0024 (one D1 per writing service)
+  0024 (one D1 per writing service), 0025 (end-to-end tests)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>

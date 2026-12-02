@@ -8,7 +8,10 @@
     "test": "vp run -r test",
     "types": "vp run -r types",
     "check": "vp run -r types && vp check",
-    "fix": "vp run -r types && vp check --fix"
+    "fix": "vp run -r types && vp check --fix",
+    "e2e": "pnpm --filter @moxia/e2e run e2e",
+    "e2e:prod": "pnpm --filter @moxia/e2e run e2e:prod",
+    "e2e:prod:setup": "pnpm --filter @moxia/e2e run e2e:prod:setup"
   },
   "devDependencies": {
     "typescript": "7.0.2",

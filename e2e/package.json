@@ -1,0 +1,15 @@
+{
+  "name": "@moxia/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vp test run",
+    "e2e": "NODE_EXTRA_CA_CERTS=$HOME/.vite-plugin-mkcert/rootCA.pem playwright test",
+    "e2e:prod": "E2E_TARGET=production playwright test",
+    "e2e:prod:setup": "node scripts/setup-production.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4"
+  }
+}

@@ -1,0 +1,28 @@
+import { defineConfig, devices } from '@playwright/test';
+import { originsFor, targetName } from './src/target';
+
+const target = targetName(process.env);
+
+/**
+ * End-to-end tests (ADR 0025). One worker and no retries: production's test accounts and
+ * rooms are shared between tests, and flakiness should show, not be retried away.
+ */
+export default defineConfig({
+  testDir: './tests',
+  globalSetup: './src/global-setup.ts',
+  workers: 1,
+  retries: 0,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  reporter: [['list']],
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: originsFor(target).app,
+    // The dev servers use a local certificate (vite-plugin-mkcert).
+    ignoreHTTPSErrors: target === 'local',
+    locale: 'ja-JP',
+    timezoneId: 'Asia/Tokyo',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+});

@@ -57,6 +57,11 @@ names).
   inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth).
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
+- `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
+  with virtual passkeys sign in and use rooms. `pnpm e2e:prod` runs them against production
+  with the test accounts in `e2e/.state/production.json` (git-ignored); create those once with
+  `OPERATOR_TOKEN=… pnpm e2e:prod:setup`. Failures leave a trace in `e2e/test-results/`
+  (`pnpm --filter @moxia/e2e exec playwright show-trace <file>`).
 - `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
   `cloudflare.config.ts` (`cf workers types`). Git-ignored; `pnpm check`, dev and build
   regenerate them.

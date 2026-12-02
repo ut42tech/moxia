@@ -8,3 +8,8 @@ dist/
 .wrangler/
 .dev.vars*
 .cloudflare/
+
+# End-to-end tests (e2e/): production passkeys and Playwright output
+e2e/.state/
+e2e/test-results/
+e2e/playwright-report/
