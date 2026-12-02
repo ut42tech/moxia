@@ -1,4 +1,5 @@
 import { bindings, defineConfig, exports } from 'cf/config';
+import { ROOM_DATABASE } from './database.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 // In development this Worker runs inside api's dev server (see services/api/vite.config.ts).
@@ -16,6 +17,11 @@ export default defineConfig(({ mode }) => ({
     workersDev: false,
     env: {
       ROOM: bindings.durableObject({ worker: 'moxia-room', exportName: 'Room' }),
+      // The room log (ADR 0024), pinned by ID. Locally a fixed ID that exists only on disk.
+      DB: bindings.d1({
+        name: ROOM_DATABASE.name,
+        id: mode === 'development' ? ROOM_DATABASE.localId : ROOM_DATABASE.productionId,
+      }),
       ...(mode === 'bootstrap'
         ? {}
         : { AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }) }),

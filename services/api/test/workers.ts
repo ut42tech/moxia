@@ -14,6 +14,7 @@ interface BuiltWorkerConfig {
     string,
     | { type: 'text'; value: string }
     | { type: 'durable-object'; worker: string; exportName: string }
+    | { type: 'd1'; name: string; id: string }
     | { type: string }
   >;
 }
@@ -57,6 +58,10 @@ export function boundWorkers() {
       compatibilityFlags: config.compatibilityFlags,
       bindings: Object.fromEntries(
         env.flatMap(([name, b]) => (b.type === 'text' && 'value' in b ? [[name, b.value]] : [])),
+      ),
+      // By ID, so a bound Worker and api share a database they both bind (ADR 0024).
+      d1Databases: Object.fromEntries(
+        env.flatMap(([name, b]) => (b.type === 'd1' && 'id' in b ? [[name, b.id]] : [])),
       ),
       durableObjects: Object.fromEntries(
         env.flatMap(([name, b]) => {

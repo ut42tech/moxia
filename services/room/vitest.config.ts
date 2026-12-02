@@ -1,6 +1,17 @@
-import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { join } from 'node:path';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vite-plus';
 
-export default defineConfig({
-  plugins: [cloudflareTest({ config: true })],
-});
+export default defineConfig(async () => ({
+  plugins: [
+    cloudflareTest({
+      config: true,
+      miniflare: {
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, 'migrations')),
+        },
+      },
+    }),
+  ],
+  test: { setupFiles: ['./test/apply-migrations.ts'] },
+}));

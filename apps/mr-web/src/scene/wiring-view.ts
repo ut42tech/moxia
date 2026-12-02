@@ -4,6 +4,7 @@
  */
 import { parseServerMessage, PROTOCOL_VERSION } from '@moxia/protocol';
 import { serviceUrls } from '../service-urls';
+import { fetchRooms } from '../session/room-list';
 import { fetchRoomTicket } from '../session/room-ticket';
 
 type Line = { label: string; result: Promise<string> };
@@ -13,12 +14,15 @@ async function health(url: string): Promise<string> {
   return JSON.stringify(await res.json());
 }
 
+/** Joins the most recently active room; creates none (the room list comes in rooms step 2). */
 async function handshake(api: string, token: string | null): Promise<string> {
   if (token === null) throw new Error('not signed in');
-  const ticket = await fetchRoomTicket(api, token, 'wiring');
+  const [room] = await fetchRooms(api, token);
+  if (room === undefined) return 'no room yet';
+  const ticket = await fetchRoomTicket(api, token, room.id);
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(
-      `${api.replace(/^http/, 'ws')}/rooms/wiring/connect?ticket=${encodeURIComponent(ticket)}`,
+      `${api.replace(/^http/, 'ws')}/rooms/${room.id}/connect?ticket=${encodeURIComponent(ticket)}`,
     );
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION }));
     ws.onmessage = (e) => {

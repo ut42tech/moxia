@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import { bindings, defineConfig } from 'cf/config';
+import { ROOM_DATABASE } from '../room/database.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 /** mr-web's dev origins: localhost and this machine's LAN addresses, which headsets use. */
@@ -29,6 +30,11 @@ export default defineConfig(({ mode }) => {
         // Signs room tickets; 32+ characters.
         TICKET_SECRET: bindings.secret(),
         ROOM: bindings.durableObject({ worker: 'moxia-room', exportName: 'Room' }),
+        // room's database, read for the room list; only the Room DO writes it (ADR 0024).
+        ROOM_DB: bindings.d1({
+          name: ROOM_DATABASE.name,
+          id: dev ? ROOM_DATABASE.localId : ROOM_DATABASE.productionId,
+        }),
         AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }),
       },
     },
