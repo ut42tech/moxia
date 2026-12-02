@@ -1,35 +1,58 @@
+import { isRoomId, renameRoomBody } from '@moxia/protocol';
 import { setRoomUser } from '@moxia/protocol/rpc';
 import { Hono } from 'hono';
 import { allowedOrigins } from './origins';
+import { findRoom, listRooms } from './room-list';
 import { requireUser, type SignedIn } from './session';
 import { roomStub } from './stubs';
 import { issueTicket, verifyTicket } from './tickets';
 
-const ROOM_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 /**
- * Joining a room (ADR 0012, 0014): a signed-in client gets a one-minute ticket, then opens
- * its WebSocket with `?ticket=…`, because browsers cannot set headers on a WebSocket.
+ * The room list (spec 0002) and joining a room (ADR 0012, 0014). api reads room's database
+ * and asks the Room DO for every write (ADR 0024). There is no delete: removing a room is
+ * an operator action.
  */
 export const rooms = new Hono<SignedIn>()
   .use('/:roomId/*', async (c, next) => {
-    if (!ROOM_ID.test(c.req.param('roomId'))) return c.text('invalid room id', 400);
+    if (!isRoomId(c.req.param('roomId'))) return c.text('invalid room id', 400);
     await next();
   })
+  .get('/', requireUser, async (c) => c.json({ rooms: await listRooms(c.env.ROOM_DB) }))
+  .post('/', requireUser, async (c) => {
+    const id = crypto.randomUUID();
+    await roomStub(c.env, id).create({ id, createdBy: c.get('user').id, createdAt: Date.now() });
+    return c.json({ room: await findRoom(c.env.ROOM_DB, id) }, 201);
+  })
+  .patch('/:roomId', requireUser, async (c) => {
+    const id = c.req.param('roomId');
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.text('expected JSON', 400);
+    }
+    const parsed = renameRoomBody.safeParse(body);
+    if (!parsed.success) return c.text('invalid title', 400);
+    if ((await findRoom(c.env.ROOM_DB, id)) === null) return c.text('no such room', 404);
+    await roomStub(c.env, id).rename(id, parsed.data.title);
+    return c.json({ room: await findRoom(c.env.ROOM_DB, id) });
+  })
+  /**
+   * A signed-in client gets a one-minute ticket for a room that exists, then opens its
+   * WebSocket with `?ticket=…`, because browsers cannot set headers on a WebSocket.
+   */
   .post('/:roomId/ticket', requireUser, async (c) => {
-    const ticket = await issueTicket(
-      c.env.TICKET_SECRET,
-      c.get('user'),
-      c.req.param('roomId'),
-      nowSeconds(),
-    );
+    const roomId = c.req.param('roomId');
+    if ((await findRoom(c.env.ROOM_DB, roomId)) === null) return c.text('no such room', 404);
+    const ticket = await issueTicket(c.env.TICKET_SECRET, c.get('user'), roomId, nowSeconds());
     return c.json({ ticket });
   })
   /**
    * Routes the WebSocket to its Room DO with the ticket's user. WebSockets have no CORS, so
-   * a browser's Origin is checked here; clients without one still need a ticket.
+   * a browser's Origin is checked here; clients without one still need a ticket. A ticket is
+   * only issued for a room that exists.
    */
   .get('/:roomId/connect', async (c) => {
     const roomId = c.req.param('roomId');
