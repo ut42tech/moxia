@@ -1,7 +1,8 @@
 # Architecture
 
 - Status: Accepted. The layout below exists, and every part runs and is wired, but none has
-  features yet. ADR 0003 and 0012 are Proposed until verified on headsets.
+  features yet. ADR 0003 and 0024 are Proposed until verified (0003 on headsets, 0024 in
+  production).
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),

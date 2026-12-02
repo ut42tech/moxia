@@ -1,4 +1,4 @@
-import { isRoomId, renameRoomBody } from '@moxia/protocol';
+import { isRoomId, renameRoomBody, type RoomSummary } from '@moxia/protocol';
 import { setRoomUser } from '@moxia/protocol/rpc';
 import { Hono } from 'hono';
 import { allowedOrigins } from './origins';
@@ -22,8 +22,11 @@ export const rooms = new Hono<SignedIn>()
   .get('/', requireUser, async (c) => c.json({ rooms: await listRooms(c.env.ROOM_DB) }))
   .post('/', requireUser, async (c) => {
     const id = crypto.randomUUID();
-    await roomStub(c.env, id).create({ id, createdBy: c.get('user').id, createdAt: Date.now() });
-    return c.json({ room: await findRoom(c.env.ROOM_DB, id) }, 201);
+    const createdAt = Date.now();
+    await roomStub(c.env, id).create({ id, createdBy: c.get('user').id, createdAt });
+    // Answered from what api sent, so a failed read-back cannot hide a room that exists.
+    const room: RoomSummary = { id, title: null, createdAt, lastActiveAt: createdAt };
+    return c.json({ room }, 201);
   })
   .patch('/:roomId', requireUser, async (c) => {
     const id = c.req.param('roomId');

@@ -9,13 +9,16 @@ export function isRoomId(s: string): boolean {
   return roomId.safeParse(s).success;
 }
 
-/** A room's title as a person sets it: trimmed, 1–80 characters, one line. */
+/**
+ * A room's title as a person sets it: trimmed, 1–80 characters (UTF-16 code units, so an
+ * emoji counts as 2), one line: no control characters and no line or paragraph separators.
+ */
 export const roomTitle = z
   .string()
   .trim()
   .min(1)
   .max(80)
-  .regex(/^[^\r\n]*$/);
+  .regex(/^[^\p{Cc}\u2028\u2029]*$/u);
 
 /** `PATCH /rooms/:roomId`'s body. */
 export const renameRoomBody = z.object({ title: roomTitle });

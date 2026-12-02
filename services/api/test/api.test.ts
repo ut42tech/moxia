@@ -95,6 +95,38 @@ describe('rooms', () => {
     expect(ids.indexOf(older.id)).toBeLessThan(ids.indexOf(newer.id));
   });
 
+  test('rooms active at the same moment list the newer one first', async () => {
+    const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+    const insert =
+      'INSERT INTO rooms (id, title, created_by, created_at, last_active_at) VALUES (?, NULL, ?, ?, ?)';
+    await env.ROOM_DB.batch([
+      env.ROOM_DB.prepare(insert).bind(a, 'u1', 1, 9e15),
+      env.ROOM_DB.prepare(insert).bind(b, 'u1', 2, 9e15),
+    ]);
+    const ids = (await listRooms()).map((r) => r.id);
+    expect(ids.slice(0, 2)).toEqual([b, a]);
+  });
+
+  test('a browser preflight for PATCH passes from an allowed origin', async () => {
+    const res = await app.request(
+      `/rooms/${R1}`,
+      {
+        method: 'OPTIONS',
+        headers: {
+          Origin: allowed,
+          'Access-Control-Request-Method': 'PATCH',
+          'Access-Control-Request-Headers': 'authorization, content-type',
+        },
+      },
+      env,
+    );
+    expect(res.headers.get('access-control-allow-origin')).toBe(allowed);
+    expect(res.headers.get('access-control-allow-methods')).toContain('PATCH');
+    expect(res.headers.get('access-control-allow-headers')?.toLowerCase()).toContain(
+      'content-type',
+    );
+  });
+
   test('PATCH renames a room with a trimmed title', async () => {
     const room = await createRoom();
     const res = await patchRoom(room.id, JSON.stringify({ title: '  研究室  ' }));

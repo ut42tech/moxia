@@ -6,7 +6,17 @@ describe('roomTitle', () => {
     expect(roomTitle.parse('  研究室ミーティング  ')).toBe('研究室ミーティング');
   });
 
-  test.each([[''], ['   '], ['a\nb'], ['a\rb'], ['x'.repeat(81)]])('title %j is refused', (t) => {
+  test.each([
+    [''],
+    ['   '],
+    ['a\nb'],
+    ['a\rb'],
+    ['a\tb'],
+    ['a\u2028b'],
+    ['a\u2029b'],
+    ['a\u0085b'],
+    ['x'.repeat(81)],
+  ])('title %j is refused', (t) => {
     expect(roomTitle.safeParse(t).success).toBe(false);
   });
 

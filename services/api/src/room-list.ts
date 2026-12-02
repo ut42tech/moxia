@@ -20,7 +20,7 @@ function summary(row: RoomRow): RoomSummary {
 /** Every room, newest activity first (spec 0002). */
 export async function listRooms(db: D1Database): Promise<RoomSummary[]> {
   const { results } = await db
-    .prepare(`SELECT ${COLUMNS} FROM rooms ORDER BY last_active_at DESC`)
+    .prepare(`SELECT ${COLUMNS} FROM rooms ORDER BY last_active_at DESC, created_at DESC, id`)
     .all<RoomRow>();
   return results.map(summary);
 }
