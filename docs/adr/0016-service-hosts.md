@@ -1,7 +1,8 @@
 # 0016: Each service on its own host; apps are static assets
 
 - Status: Accepted; `apps/account-web` shares the auth host (0018); auxiliary Workers
-  configured through `cloudflare.config.ts` by 0021
+  configured through `cloudflare.config.ts` by 0021; the production hosts in the table
+  moved to `app.`, `api.` and `auth.moxia.dev` (0023)
 - Date: 2026-11-27
 - Amends: 0004 (local development)
 

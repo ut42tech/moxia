@@ -11,6 +11,7 @@ export function authSettings(env: Env): AuthSettings {
     rpID: env.PASSKEY_RP_ID,
     trustedOrigins: allowedOrigins(env),
     secret: env.BETTER_AUTH_SECRET,
+    rateLimit: env.ENVIRONMENT !== 'development',
   };
 }
 

@@ -4,7 +4,7 @@ import type { AuthRpc } from '@moxia/protocol/rpc';
 import app from '../src/index';
 import { issueTicket, verifyTicket } from '../src/tickets';
 
-const allowed = 'https://moxia.ut42tech.com';
+const allowed = 'https://app.moxia.dev';
 const dev = { ...env, ENVIRONMENT: 'development' };
 const upgrade = { Upgrade: 'websocket' };
 const user = { id: 'u1', name: '上原拓也' };

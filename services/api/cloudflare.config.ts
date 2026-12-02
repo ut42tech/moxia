@@ -20,10 +20,10 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: '2026-11-27',
       compatibilityFlags: ['nodejs_compat'],
       entrypoint,
-      domains: ['moxia-api.ut42tech.com'],
+      domains: ['api.moxia.dev'],
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
-        ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
+        ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://app.moxia.dev'),
         // auth's AuthService entrypoint: checks a session, returns id and name only (ADR 0012).
         AUTH: bindings.worker({ worker: 'moxia-auth', exportName: 'AuthService' }),
         // Signs room tickets; 32+ characters.

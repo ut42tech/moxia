@@ -1,7 +1,7 @@
 import { exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 
-const app = 'https://moxia.ut42tech.com';
+const app = 'https://app.moxia.dev';
 
 describe('auth', () => {
   test('GET /api/health answers', async () => {

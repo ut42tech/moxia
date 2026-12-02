@@ -38,26 +38,31 @@ never store a password.
 
 ## Acceptance criteria
 
-- [ ] A headset can be signed in without typing on the headset: a code and an address on
+Checked on 2026-12-02 in production (`app.moxia.dev`, `auth.moxia.dev`) with a Quest 3 and
+a phone holding two accounts' passkeys; a code's expiry is covered by `services/auth` tests.
+
+- [x] A headset can be signed in without typing on the headset: a code and an address on
       the headset, approval with a passkey on another device.
-- [ ] No password is ever asked for or stored, and no email is sent. The email address is
+- [x] No password is ever asked for or stored, and no email is sent. The email address is
       never typed to sign in.
-- [ ] Inviting an address that already has an account with a passkey is refused.
-- [ ] The email address stays in the auth service; other services and the room log know
+- [x] Inviting an address that already has an account with a passkey is refused.
+- [x] The email address stays in the auth service; other services and the room log know
       the user by id and display name only.
-- [ ] An account can be created only from a valid, unused invite link. Registering without
+- [x] An account can be created only from a valid, unused invite link. Registering without
       one, or reusing a used invite, is refused.
-- [ ] When one phone holds passkeys for two accounts, each approval asks which account to
+- [x] When one phone holds passkeys for two accounts, each approval asks which account to
       use, and the headset is signed in as the account chosen.
-- [ ] An approval that is not confirmed, or a code that has expired, does not sign the
+- [x] An approval that is not confirmed, or a code that has expired, does not sign the
       headset in.
-- [ ] After signing out, a headset shows a new code and has no access to rooms.
-- [ ] A headset that was signed in is still signed in after the browser is closed and
+- [x] After signing out, a headset shows a new code and has no access to rooms.
+- [x] A headset that was signed in is still signed in after the browser is closed and
       reopened.
 - [ ] Without a valid session, the room list API and a room's WebSocket refuse the request.
       (The WebSocket half is done: a room is joined only with a ticket from a signed-in
-      user. The room list does not exist yet.)
-- [ ] The same account on two headsets is the same user, with the same agent.
+      user, checked in production on 2026-12-02. The room list does not exist yet.)
+- [ ] The same account on two headsets is the same user, with the same agent. (The same
+      user is checked: two headsets signed in as one account showed the same user id in the
+      wiring room on 2026-12-02. Agents are not built yet.)
 
 ## Out of scope
 

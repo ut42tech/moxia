@@ -5,10 +5,11 @@ import { authOptions, DEVICE_CLIENT_ID, type AuthSettings } from './auth-options
 import { inviteRegistration, NO_INVITES } from './invite-registration';
 
 const settings: AuthSettings = {
-  baseURL: 'https://moxia-auth.ut42tech.com',
-  rpID: 'moxia-auth.ut42tech.com',
-  trustedOrigins: ['https://moxia.ut42tech.com'],
+  baseURL: 'https://auth.moxia.dev',
+  rpID: 'auth.moxia.dev',
+  trustedOrigins: ['https://app.moxia.dev'],
   secret: 'x'.repeat(32),
+  rateLimit: true,
 };
 const registration = inviteRegistration(NO_INVITES);
 
@@ -45,6 +46,21 @@ describe('authOptions', () => {
     expect(() => authOptions({ ...settings, secret }, env.DB, registration)).toThrow(
       /BETTER_AUTH_SECRET/,
     );
+  });
+
+  test('rate limits are counted in D1 per client IP, /device 10 a minute', () => {
+    const options = authOptions(settings, env.DB, registration);
+    expect(options.rateLimit).toMatchObject({
+      enabled: true,
+      storage: 'database',
+      customRules: { '/device': { window: 60, max: 10 } },
+    });
+    expect(options.advanced?.ipAddress?.ipAddressHeaders).toEqual(['cf-connecting-ip']);
+  });
+
+  test('rate limits are off when the settings say so (development)', () => {
+    const options = authOptions({ ...settings, rateLimit: false }, env.DB, registration);
+    expect(options.rateLimit?.enabled).toBe(false);
   });
 
   test('the device client id is mr-web', () => {

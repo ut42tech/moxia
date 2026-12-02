@@ -4,7 +4,7 @@ import { createAuth } from './auth';
 
 // AuthService is what api calls over its service binding (ADR 0012).
 
-const host = 'https://moxia-auth.ut42tech.com';
+const host = 'https://auth.moxia.dev';
 
 let users = 0;
 
@@ -32,7 +32,7 @@ describe('AuthService', () => {
     const { token } = await signedInAs('サインアウト');
     const res = await exports.default.fetch(`${host}/api/auth/sign-out`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, Origin: 'https://moxia.ut42tech.com' },
+      headers: { Authorization: `Bearer ${token}`, Origin: 'https://app.moxia.dev' },
     });
     expect(res.ok).toBe(true);
     expect(await exports.AuthService.sessionUser(token)).toBeNull();

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createAuth } from './auth';
+import { removeExpired } from './cleanup';
 import { inviteRoutes } from './invite-routes';
 import { allowedOrigins } from './origins';
 
@@ -18,5 +19,11 @@ app.get('/api/health', (c) => c.json({ service: 'auth', ok: true }));
 app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
 app.route('/', inviteRoutes);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // The cron trigger in cloudflare.config.ts: once a day.
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(removeExpired(env, new Date()));
+  },
+} satisfies ExportedHandler<Env>;
 export { AuthService } from './auth-service';

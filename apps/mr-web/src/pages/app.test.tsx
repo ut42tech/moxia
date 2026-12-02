@@ -10,7 +10,7 @@ afterEach(cleanup);
 const code: DeviceCode = {
   deviceCode: 'dc',
   userCode: 'ABCDEFGH',
-  verificationUri: 'https://moxia-auth.ut42tech.com/device',
+  verificationUri: 'https://auth.moxia.dev/device',
   expiresAt: Date.now() + 60_000,
   intervalMs: 5000,
 };
@@ -47,7 +47,7 @@ describe('App', () => {
   test('signed out shows the code and the full address', () => {
     renderApp({ kind: 'signed-out', code, notice: null });
     expect(screen.getByText('ABCD-EFGH')).toBeTruthy();
-    expect(screen.getByText('https://moxia-auth.ut42tech.com/device')).toBeTruthy();
+    expect(screen.getByText('https://auth.moxia.dev/device')).toBeTruthy();
   });
 
   test.each([

@@ -18,6 +18,8 @@ export interface AuthSettings {
   rpID: string;
   trustedOrigins: string[];
   secret: string;
+  /** Rate limits on; off only in development (ADR 0012). */
+  rateLimit: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export function authOptions(
   database: BetterAuthOptions['database'],
   registration: PasskeyRegistration,
 ): BetterAuthOptions {
-  const { baseURL, rpID, trustedOrigins, secret } = settings;
+  const { baseURL, rpID, trustedOrigins, secret, rateLimit } = settings;
   // Env types the secret as a string, but it is undefined when it was never set.
   if (typeof secret !== 'string' || secret.length < 32) {
     throw new Error('BETTER_AUTH_SECRET is missing or shorter than 32 characters');
@@ -43,6 +45,15 @@ export function authOptions(
     trustedOrigins,
     emailAndPassword: { enabled: false },
     session: { expiresIn: 30 * DAY, updateAge: DAY },
+    // Counted in D1, so every isolate sees the same counts, per client IP from Cloudflare.
+    rateLimit: {
+      enabled: rateLimit,
+      storage: 'database',
+      // The device plugin allows 5 per IP in 30 minutes, which one lab network reaches after
+      // about two approvals. 10 a minute still leaves user codes far out of guessing range.
+      customRules: { '/device': { window: 60, max: 10 } },
+    },
+    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
     telemetry: { enabled: false },
     plugins: [
       passkey({

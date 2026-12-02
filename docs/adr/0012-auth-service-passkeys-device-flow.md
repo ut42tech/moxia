@@ -1,7 +1,8 @@
 # 0012: A separate auth service with Better Auth: passkeys and device authorization, no passwords
 
-- Status: Proposed (until the sign-in flow is tried on a headset and a phone); its pages
-  live in `apps/account-web` and web apps on other hosts sign in by redirect (0018)
+- Status: Accepted (the flow passed on a Quest 3 and a phone on 2026-12-02); its pages
+  live in `apps/account-web` and web apps on other hosts sign in by redirect (0018); the
+  hosts named below moved to `moxia.dev`, with relying party ID `auth.moxia.dev` (0023)
 - Date: 2026-11-27
 - Amends: 0005 (adds `services/auth`), 0010 (where user identity is stored)
 - Specs: 0003 (users and sign-in)
@@ -147,8 +148,10 @@ Constraints:
 - [x] Whether Better Auth's `user` table requires `email`: it does, and it is unique
       (`@better-auth/core` 1.7.28). Accounts carry the person's real address (above), not a
       placeholder.
-- [ ] The full flow on hardware: a device code on a headset, approval with a passkey on
-      a phone, the headset receiving its session.
-- [ ] The account picker appears on every approval when one phone holds passkeys for several
-      accounts.
-- [ ] Session lifetimes and refresh for long-lived headset sessions.
+- [x] The full flow on hardware: a device code on a headset, approval with a passkey on
+      a phone, the headset receiving its session (2026-12-02, Quest 3, production).
+- [x] The account picker appears on every approval when one phone holds passkeys for several
+      accounts (2026-12-02, two accounts).
+- [ ] Session lifetimes and refresh for long-lived headset sessions. A session survived
+      closing the browser on 2026-12-02; the 30-day expiry and its renewal cannot be seen in
+      one sitting. Check again on 2027-01-05.

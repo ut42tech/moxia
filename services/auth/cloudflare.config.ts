@@ -13,6 +13,9 @@ function devAppOrigins(): string {
 /** The local D1 database's ID in development (`db:migrate:local`); never a real database. */
 export const LOCAL_DB_ID = '00000000-0000-4000-8000-00000000a0a0';
 
+/** The production D1 database, created by the first deploy (2026-12-02). */
+export const PRODUCTION_DB_ID = '87f41518-e93c-4fa9-8bca-09b0f6a162ba';
+
 // Vars are set per mode here: env files only fill in secrets. Production is the default
 // (build, deploy, tests); `vp dev` runs in development mode.
 export default defineConfig(({ mode }) => {
@@ -25,20 +28,21 @@ export default defineConfig(({ mode }) => {
       entrypoint,
       // Only /api/* is auth's; the rest of the host is account-web's (ADR 0018).
       triggers: [
-        triggers.fetch({ pattern: 'moxia-auth.ut42tech.com/api/*', zone: 'ut42tech.com' }),
+        triggers.fetch({ pattern: 'auth.moxia.dev/api/*', zone: 'moxia.dev' }),
+        // Removes expired verification, device code and rate-limit rows (03:00 JST).
+        triggers.scheduled({ schedule: '0 18 * * *' }),
       ],
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
-        ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://moxia.ut42tech.com'),
-        // Production gets its database on the first deploy. Locally, `cf d1 migrations apply`
-        // needs an ID in UUID form, so development uses a fixed one that exists only on disk.
-        DB: bindings.d1(dev ? { name: 'moxia-auth', id: LOCAL_DB_ID } : { name: 'moxia-auth' }),
+        ALLOWED_ORIGINS: bindings.text(dev ? devAppOrigins() : 'https://app.moxia.dev'),
+        // Pinned by ID, so a deploy never resolves the name to another database. Locally,
+        // `cf d1 migrations apply` needs an ID in UUID form, so development uses a fixed one
+        // that exists only on disk.
+        DB: bindings.d1({ name: 'moxia-auth', id: dev ? LOCAL_DB_ID : PRODUCTION_DB_ID }),
         // The pages that use Better Auth: account-web, on the auth host in production (ADR 0018).
-        BETTER_AUTH_URL: bindings.text(
-          dev ? 'https://localhost:8789' : 'https://moxia-auth.ut42tech.com',
-        ),
+        BETTER_AUTH_URL: bindings.text(dev ? 'https://localhost:8789' : 'https://auth.moxia.dev'),
         // Permanent in production: changing it makes every registered passkey unusable.
-        PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'moxia-auth.ut42tech.com'),
+        PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'auth.moxia.dev'),
         BETTER_AUTH_SECRET: bindings.secret(),
         // Lets `pnpm invite` create invites (POST /api/operator/invites); 32+ characters.
         OPERATOR_TOKEN: bindings.secret(),
