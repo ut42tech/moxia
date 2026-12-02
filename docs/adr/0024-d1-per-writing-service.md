@@ -53,7 +53,9 @@ DO and read by `api`. Later come `utterances` and `room_items` (Room DO), `agent
 - Exporting a study's data means one export per database: the room log from `moxia-room`,
   agent memory from `moxia-agent`.
 - Local development: `room` runs inside `api`'s dev server (ADR 0021), and both bind
-  `moxia-room` by the same fixed local ID, so they share one database on disk. This is
-  checked in rooms step 1.
+  `moxia-room` by the same fixed local ID, so they share one database on disk (checked in
+  rooms step 1, 2026-12-02: a room created through the Room DO is listed by `api`, in
+  `pnpm dev` and in `api`'s tests). Local migrations therefore go to `api`'s dev state
+  (`--persist-to ../api/.cloudflare/state`).
 - Each database's production ID is pinned in its owner's `cloudflare.config.ts` and in
   every reader's, as `auth`'s is.

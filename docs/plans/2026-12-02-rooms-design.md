@@ -165,11 +165,16 @@ checked, and spec 0001's head markers need the same list. The Room DO keeps its 
 ## Steps
 
 Each step is one pull request. Its implementation plan is written when the step starts.
+Step 1's plan is `docs/plans/2026-12-02-rooms-step1-plan.md`.
 
 | Step | Pull request                                                                                                                          | Checked by hand                                                                                                                                                                                                                |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1    | `moxia-room` and `rooms`; Room DO `create` / `rename` / `last_active_at`; `api`'s room routes; tickets only for known rooms; ADR 0024 | before merge, with `curl` against `pnpm dev`: create, list, rename, unknown room 404, no delete. After merge, the same against production                                                                                      |
 | 2    | mr-web's room list; joining the picked room; `participants` over the WebSocket; the room client module                                | before merge, two accounts in two browser profiles (tabs of one origin share `localStorage`, so they would be one account): same room sees both, different rooms do not, rejoin is the same room. After merge, on two headsets |
+
+Step 1 findings: the production database was created first (`6d35dc1f…`, APAC), so its ID
+was pinned from the first commit; api's tests run the bound `room` Worker with the same D1 by
+ID; until step 2, the throwaway wiring view joins the most recently active room.
 
 ADR 0024 becomes Accepted after step 1 runs in production (the shared local database is
 checked in that step too). After step 2, spec 0002's checklist ticks the five criteria

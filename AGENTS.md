@@ -76,6 +76,11 @@ names).
   manager; Cloudflare cannot show it again.
 - `pnpm --filter @moxia/auth db:migrate:remote` — apply auth's migrations to the production
   D1 database. Run it before deploying code that needs a new migration.
+- `pnpm --filter @moxia/room db:migrate:local` / `db:migrate:remote` — the same for room's
+  database `moxia-room` (ADR 0024). Locally it writes to api's dev state, because room runs
+  inside api's dev server; run it before the first `pnpm dev` and after pulling a new room
+  migration. Merging deploys `room` and `api` (Workers Builds), so apply a remote migration
+  before merging code that needs it.
 - Deploying by hand: `pnpm --filter <package> run deploy` (`pnpm deploy` is pnpm's own
   command). The login has several Cloudflare accounts, so set `CLOUDFLARE_ACCOUNT_ID` to the
   one that owns `moxia.dev` (ADR 0023). On a fresh account: room with
