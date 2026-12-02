@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
       // Only /api/* is auth's; the rest of the host is account-web's (ADR 0018).
       triggers: [
         triggers.fetch({ pattern: 'moxia-auth.ut42tech.com/api/*', zone: 'ut42tech.com' }),
+        // Removes expired verification, device code and rate-limit rows (03:00 JST).
+        triggers.scheduled({ schedule: '0 18 * * *' }),
       ],
       env: {
         ENVIRONMENT: bindings.text(dev ? 'development' : 'production'),
