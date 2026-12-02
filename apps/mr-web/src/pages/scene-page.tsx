@@ -1,7 +1,17 @@
+import { Button } from '@moxia/ui/components/button';
 import { useEffect, useRef } from 'react';
 
-/** The IWSDK scene's container. The scene is started once, when the page first mounts. */
-export function ScenePage({ start }: { start: (container: HTMLDivElement) => Promise<void> }) {
+/**
+ * The IWSDK scene's container. The scene is started once, when the page first mounts.
+ * 「ルーム一覧へ」 leaves it; the World cannot be stopped, so the app reloads the page.
+ */
+export function ScenePage({
+  start,
+  onLeave,
+}: {
+  start: (container: HTMLDivElement) => Promise<void>;
+  onLeave: () => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -13,5 +23,12 @@ export function ScenePage({ start }: { start: (container: HTMLDivElement) => Pro
     });
   }, [start]);
 
-  return <div ref={container} />;
+  return (
+    <>
+      <Button variant="outline" className="fixed top-2 right-2 z-10" onClick={onLeave}>
+        ルーム一覧へ
+      </Button>
+      <div ref={container} />
+    </>
+  );
 }

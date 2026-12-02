@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 import type { DeviceCode } from '../session/auth-api';
 import type { SignInState } from '../session/device-session';
 import { App, type AppSession } from './app';
+import type { RoomsApi } from './rooms-api';
 
 afterEach(cleanup);
 
@@ -35,10 +36,18 @@ function fakeSession(initial: SignInState) {
   return session;
 }
 
+const room = { id: 'r1', title: '研究室', createdAt: 1, lastActiveAt: 1 };
+
+const rooms: RoomsApi = {
+  list: async () => [room],
+  create: async () => room,
+  rename: async () => room,
+};
+
 function renderApp(state: SignInState) {
   const session = fakeSession(state);
-  const startScene = vi.fn(async (_container: HTMLDivElement) => {});
-  render(<App session={session} startScene={startScene} />);
+  const startScene = vi.fn(async (_container: HTMLDivElement, _room: unknown) => {});
+  render(<App session={session} rooms={rooms} startScene={startScene} onLeave={() => {}} />);
   return { session, startScene };
 }
 
@@ -70,23 +79,27 @@ describe('App', () => {
     expect(screen.getByText('コードを準備しています…')).toBeTruthy();
   });
 
-  test('signed in shows the name and not the email', () => {
+  test('signed in shows the name and not the email', async () => {
     renderApp({ kind: 'signed-in', user: { id: 'u', name: 'A' } });
+    await screen.findByRole('button', { name: '研究室' });
     expect(screen.getByText(/A としてサインインしています/)).toBeTruthy();
     expect(screen.queryByText(/@/)).toBeNull();
   });
 
   test('sign-out calls the session', async () => {
     const { session } = renderApp({ kind: 'signed-in', user: { id: 'u', name: 'A' } });
+    await screen.findByRole('button', { name: '研究室' });
     await userEvent.click(screen.getByRole('button', { name: 'サインアウト' }));
     expect(session.signOut).toHaveBeenCalledTimes(1);
   });
 
-  test('the scene starts only after 続ける', async () => {
+  test('the scene starts with the room picked from the list', async () => {
     const { startScene } = renderApp({ kind: 'signed-in', user: { id: 'u', name: 'A' } });
     expect(startScene).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: '続ける' }));
+    expect(screen.queryByRole('button', { name: '続ける' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: '研究室' }));
     expect(startScene).toHaveBeenCalledTimes(1);
+    expect(startScene.mock.calls[0][1]).toEqual(room);
     expect(screen.queryByRole('button', { name: 'サインアウト' })).toBeNull();
   });
 
@@ -96,13 +109,13 @@ describe('App', () => {
     session.set({ kind: 'unreachable' });
     expect(screen.getByText(/サーバーに接続できません/)).toBeTruthy();
     session.set({ kind: 'signed-out', code, notice: null });
-    expect(screen.queryByRole('button', { name: '続ける' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '新しいルーム' })).toBeNull();
     expect(startScene).not.toHaveBeenCalled();
   });
 
-  test('follows the session from signed out to signed in', () => {
+  test('follows the session from signed out to signed in', async () => {
     const { session } = renderApp({ kind: 'signed-out', code, notice: null });
     session.set({ kind: 'signed-in', user: { id: 'u', name: 'B' } });
-    expect(screen.getByText(/B としてサインインしています/)).toBeTruthy();
+    expect(await screen.findByText(/B としてサインインしています/)).toBeTruthy();
   });
 });
