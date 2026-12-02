@@ -2,7 +2,11 @@ import { bindings, defineConfig, exports } from 'cf/config';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 // In development this Worker runs inside api's dev server (see services/api/vite.config.ts).
-export default defineConfig({
+//
+// room and agent bind each other's Durable Objects, and a deploy is refused while the other
+// script does not exist. On a fresh account: `cf deploy --mode bootstrap` here (no AGENT),
+// then deploy agent, then deploy room again normally.
+export default defineConfig(({ mode }) => ({
   worker: {
     name: 'moxia-room',
     compatibilityDate: '2026-11-27',
@@ -12,10 +16,12 @@ export default defineConfig({
     workersDev: false,
     env: {
       ROOM: bindings.durableObject({ worker: 'moxia-room', exportName: 'Room' }),
-      AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }),
+      ...(mode === 'bootstrap'
+        ? {}
+        : { AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }) }),
     },
     exports: {
       Room: exports.durableObject({ storage: 'sqlite' }),
     },
   },
-});
+}));
