@@ -22,6 +22,8 @@ export default defineConfig({
     ignoreHTTPSErrors: target === 'local',
     locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo',
+    // A stuck click fails as an error, so cleanup (and the sign-count write-back) still runs.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

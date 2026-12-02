@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { countDeviceRequests } from '../src/device-limit';
 import {
   enterRoom,
   leaveRoom,
@@ -25,10 +24,7 @@ test('two users share a room, and only that room', async ({ browser }) => {
   const run = Date.now().toString(36);
   const pair: Fixture = await signedInPair(browser, origins, target, run);
   const { a, b } = pair;
-  const devices = [
-    countDeviceRequests(a.context, origins),
-    countDeviceRequests(b.context, origins),
-  ];
+  const devices = [a.deviceRequests, b.deviceRequests];
   const sameNames = [a.name, b.name].toSorted();
 
   try {
@@ -118,8 +114,13 @@ test('two users share a room, and only that room', async ({ browser }) => {
       await expect.poll(() => participants(b.page)).toEqual(sameNames);
     });
 
-    const requests = devices.reduce((sum, read) => sum + read(), 0);
-    test.info().annotations.push({ type: 'device requests', description: String(requests) });
+    await test.step('the run stays well under production’s /device limit (10 a minute)', () => {
+      const requests = devices.reduce((sum, read) => sum + read(), 0);
+      test.info().annotations.push({ type: 'device requests', description: String(requests) });
+      // One approval per sign-in; counted from before the sign-ins.
+      expect(requests).toBeGreaterThanOrEqual(2);
+      expect(requests).toBeLessThanOrEqual(4);
+    });
   } finally {
     await closePair(pair);
   }
