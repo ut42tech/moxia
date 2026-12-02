@@ -40,6 +40,16 @@ describe('Room records', () => {
     expect(await row(id)).toMatchObject({ title: '研究室', created_by: 'u1' });
   });
 
+  test('a join still succeeds when marking the room active fails', async () => {
+    const id = crypto.randomUUID();
+    await env.DB.exec('ALTER TABLE rooms RENAME TO rooms_away');
+    try {
+      await connect(id);
+    } finally {
+      await env.DB.exec('ALTER TABLE rooms_away RENAME TO rooms');
+    }
+  });
+
   test('accepting a WebSocket marks the room active', async () => {
     const id = crypto.randomUUID();
     await exports.Room.getByName(id).create({ id, createdBy: 'u1', createdAt: 1 });

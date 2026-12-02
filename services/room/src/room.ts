@@ -27,9 +27,12 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     const user = readRoomUser(request.headers);
     if (user === null) return new Response('missing user', { status: 400 });
     const { 0: client, 1: server } = new WebSocketPair();
+    // Best effort, before the socket exists: the list's order must never block a join.
+    await this.record.touch(user.roomId, Date.now()).catch((error: unknown) => {
+      console.error('could not mark the room active', error);
+    });
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(user satisfies Attachment);
-    await this.record.touch(user.roomId, Date.now());
     return new Response(null, { status: 101, webSocket: client });
   }
 
