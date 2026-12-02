@@ -58,6 +58,11 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       return;
     }
     const attachment = ws.deserializeAttachment() as Attachment;
+    // hello is said once; repeating it would make the room re-send the list to everyone.
+    if (attachment.joined) {
+      ws.close(1008, 'hello was already said');
+      return;
+    }
     ws.send(
       encodeServerMessage({
         type: 'welcome',

@@ -161,6 +161,24 @@ describe('participants', () => {
     expect(new Set(lastList(aGot).map((p) => p.connectionId)).size).toBe(2);
   });
 
+  test('a second hello is refused with 1008 and broadcasts nothing', async () => {
+    const id = crypto.randomUUID();
+    const a = await connect(id);
+    const aGot = inbox(a);
+    a.send('{"type":"hello","protocol":1}');
+    const b = await connect(id);
+    b.send('{"type":"hello","protocol":1}');
+    await settle();
+    const before = aGot.length;
+    const closed = next(b);
+    b.send('{"type":"hello","protocol":1}');
+    expect((await closed).closeCode).toBe(1008);
+    await settle();
+    // a hears only that b left, not another join
+    expect(aGot.length).toBe(before + 1);
+    expect(lastList(aGot)).toHaveLength(1);
+  });
+
   test('a closed socket leaves the list', async () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
