@@ -40,3 +40,17 @@ describe('parseServerMessage', () => {
     },
   );
 });
+
+describe('participants', () => {
+  const entry = { connectionId: 'c1', userId: 'u1', name: '上原拓也' };
+
+  test('a participants message parses', () => {
+    const msg = { type: 'participants', participants: [entry] };
+    expect(parseServerMessage(JSON.stringify(msg))).toEqual(msg);
+  });
+
+  test('an entry without connectionId is refused', () => {
+    const msg = { type: 'participants', participants: [{ userId: 'u1', name: 'A' }] };
+    expect(parseServerMessage(JSON.stringify(msg))).toBeNull();
+  });
+});

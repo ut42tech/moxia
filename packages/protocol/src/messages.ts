@@ -9,12 +9,22 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), protocol }),
 ]);
 
+/** Someone in a room: one entry per connection, so two tabs of one user are two entries. */
+export const participant = z.object({
+  connectionId: z.string(),
+  userId: z.string(),
+  name: z.string(),
+});
+
 export const serverMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('welcome'), protocol, roomId: z.string() }),
+  /** Everyone in the room, sent to everyone in it on each join and leave. */
+  z.object({ type: z.literal('participants'), participants: z.array(participant) }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
 export type ServerMessage = z.infer<typeof serverMessage>;
+export type Participant = z.infer<typeof participant>;
 
 function parse<T>(schema: z.ZodType<T>, data: string): T | null {
   let json: unknown;

@@ -65,7 +65,15 @@ describe('Room WebSocket', () => {
     const attachments = await runInDurableObject(room, (_, state) =>
       state.getWebSockets().map((ws) => ws.deserializeAttachment()),
     );
-    expect(attachments).toEqual([{ roomId: R_USER, userId: 'u1', name: '上原拓也' }]);
+    expect(attachments).toEqual([
+      {
+        roomId: R_USER,
+        userId: 'u1',
+        name: '上原拓也',
+        connectionId: expect.any(String),
+        joined: false,
+      },
+    ]);
   });
 
   test('refuses an upgrade without a user with 400', async () => {
@@ -121,4 +129,72 @@ test('a hello queued behind a bad frame is dropped once the socket is closing', 
     ).resolves.toBeUndefined();
   });
   expect(sent).toEqual([]);
+});
+
+/** Collects every message a socket receives, parsed. */
+function inbox(ws: WebSocket): unknown[] {
+  const got: unknown[] = [];
+  ws.addEventListener('message', (e) => got.push(JSON.parse(String(e.data))));
+  return got;
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 50));
+
+type Listed = { type: string; participants?: { connectionId: string; name: string }[] };
+const lastList = (got: unknown[]) =>
+  (got as Listed[]).filter((m) => m.type === 'participants').at(-1)?.participants ?? [];
+
+describe('participants', () => {
+  test('everyone who said hello gets the list of the room', async () => {
+    const id = crypto.randomUUID();
+    const a = await connect(id);
+    const aGot = inbox(a);
+    a.send('{"type":"hello","protocol":1}');
+    await settle();
+    const b = await connect(id);
+    const bGot = inbox(b);
+    b.send('{"type":"hello","protocol":1}');
+    await settle();
+    expect((bGot as Listed[]).map((m) => m.type)).toEqual(['welcome', 'participants']);
+    expect(lastList(bGot)).toHaveLength(2);
+    expect(lastList(aGot)).toHaveLength(2);
+    expect(new Set(lastList(aGot).map((p) => p.connectionId)).size).toBe(2);
+  });
+
+  test('a closed socket leaves the list', async () => {
+    const id = crypto.randomUUID();
+    const a = await connect(id);
+    a.send('{"type":"hello","protocol":1}');
+    const b = await connect(id);
+    const bGot = inbox(b);
+    b.send('{"type":"hello","protocol":1}');
+    await settle();
+    a.close(1000, 'bye');
+    await settle();
+    expect(lastList(bGot)).toHaveLength(1);
+  });
+
+  test('a socket that never said hello is not listed and gets nothing', async () => {
+    const id = crypto.randomUUID();
+    const silent = await connect(id);
+    const silentGot = inbox(silent);
+    const b = await connect(id);
+    const bGot = inbox(b);
+    b.send('{"type":"hello","protocol":1}');
+    await settle();
+    expect(lastList(bGot)).toHaveLength(1);
+    expect(silentGot).toEqual([]);
+  });
+
+  test("another room never gets this room's list", async () => {
+    const other = await connect(crypto.randomUUID());
+    const otherGot = inbox(other);
+    other.send('{"type":"hello","protocol":1}');
+    await settle();
+    const id = crypto.randomUUID();
+    const b = await connect(id);
+    b.send('{"type":"hello","protocol":1}');
+    await settle();
+    expect(lastList(otherGot)).toHaveLength(1);
+  });
 });
