@@ -100,9 +100,11 @@ unlike `auth`'s) _(my call)_:
 
 - **`room` (Room DO) is the only writer** (ADR 0010, 0024). New RPC methods on `RoomRpc`:
   - `create(room)`: inserts the row (`id`, `created_by`, `created_at`, `last_active_at`).
-  - `rename(title)`: updates `title`.
+  - `rename(id, title)`: updates that row's `title`.
   - On each accepted WebSocket, the DO updates `last_active_at`.
-    The DO is addressed by the room id (`getByName(id)`), as today.
+    The DO is addressed by the room id (`getByName(id)`), as today. Every RPC takes the room
+    id as an argument, and the WebSocket path reads it from the socket's attachment; the DO
+    does not rely on reading its own name from `ctx.id` _(my call)_.
 - **`api` reads `moxia-room` and asks the Room DO to write** (`SELECT` only in `api`):
 
   | Route                    | Does                                                                                                                       |
@@ -113,8 +115,9 @@ unlike `auth`'s) _(my call)_:
   | `POST /rooms/:id/ticket` | as today, but 404 for an unknown room                                                                                      |
   | `GET /rooms/:id/connect` | unchanged: it trusts the ticket, which only exists for a known room                                                        |
 
-  All need a signed-in user (`requireUser`). There is no `DELETE`; a test checks that it
-  is refused.
+  All need a signed-in user (`requireUser`). For `PATCH` and the ticket, `api` looks the
+  room up in `moxia-room` first and answers 404 itself; the Room DO is only asked to write
+  a room that exists _(my call)_. There is no `DELETE`; a test checks that it is refused.
 
 - Room ids are UUIDs from now on; `ROOM_ID` in `api` narrows to that form _(my call)_.
 
@@ -163,12 +166,13 @@ checked, and spec 0001's head markers need the same list. The Room DO keeps its 
 
 Each step is one pull request. Its implementation plan is written when the step starts.
 
-| Step | Pull request                                                                                                                          | Checked by hand                                                                                                                                      |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | `moxia-room` and `rooms`; Room DO `create` / `rename` / `last_active_at`; `api`'s room routes; tickets only for known rooms; ADR 0024 | before merge, with `curl` against `pnpm dev`: create, list, rename, unknown room 404, no delete. After merge, the same against production            |
-| 2    | mr-web's room list; joining the picked room; `participants` over the WebSocket; the room client module                                | before merge, two browser tabs with two accounts: same room sees both, different rooms do not, rejoin is the same room. After merge, on two headsets |
+| Step | Pull request                                                                                                                          | Checked by hand                                                                                                                                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | `moxia-room` and `rooms`; Room DO `create` / `rename` / `last_active_at`; `api`'s room routes; tickets only for known rooms; ADR 0024 | before merge, with `curl` against `pnpm dev`: create, list, rename, unknown room 404, no delete. After merge, the same against production                                                                                      |
+| 2    | mr-web's room list; joining the picked room; `participants` over the WebSocket; the room client module                                | before merge, two accounts in two browser profiles (tabs of one origin share `localStorage`, so they would be one account): same room sees both, different rooms do not, rejoin is the same room. After merge, on two headsets |
 
-After step 2, ADR 0024 becomes Accepted, and spec 0002's checklist ticks the five criteria
+ADR 0024 becomes Accepted after step 1 runs in production (the shared local database is
+checked in that step too). After step 2, spec 0002's checklist ticks the five criteria
 in Goals; the other three stay open for their features.
 
 ## Left to the builder

@@ -8,7 +8,8 @@
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
-  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts)
+  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
+  0024 (one D1 per writing service)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -126,14 +127,14 @@ and `agent` are reached only through bindings.
 ```
 phone or computer ──HTTPS──▶ account-web (static, auth host) ──same origin──┐
                                                                             ▼
-mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 (accounts, passkeys, sessions)
+mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 moxia-auth (accounts, passkeys, sessions)
    │                  ▲ service binding: AuthService checks session
-   ├────HTTPS───▶ api (Worker, Hono) ──▶ D1 (users, rooms)
+   ├────HTTPS───▶ api (Worker, Hono) ──▶ D1 moxia-api (users); reads moxia-room
    │                  │ routes the WebSocket upgrade
    └────WebSocket─────▼
                  Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ Jev (decisions), OpenAI (language, images)
                   │  ▲ │   ◀─intents──    │
-                  │  │ └──▶ D1 (rooms, utterances, room items)   └──▶ D1 (agent memory), R2 (images)
+                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent memory), R2 (images)
                   │  └──── state, captions, intents to clients
                   └──▶ AI Gateway ──▶ Deepgram Nova-3 (one stream per open microphone)
 
