@@ -57,6 +57,15 @@ names).
   inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth).
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
+- `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
+  with virtual passkeys sign in and use rooms. `pnpm e2e:prod` runs them against production
+  with the test accounts in `e2e/.state/production.json` (git-ignored; the only copy of their
+  passkeys, so keep a copy in the password manager). Create those once by copying
+  production's token and running `OPERATOR_TOKEN="$(pbpaste)" pnpm e2e:prod:setup; pbcopy <
+  /dev/null`; a setup that fails part way resumes when run again, and if the state file is
+  lost, `E2E_SUFFIX=2` sets up the next pair. Failures leave a trace in `e2e/test-results/`
+  (`pnpm --filter @moxia/e2e exec playwright show-trace <file>`); a production trace holds a
+  test account's session, so do not share it.
 - `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
   `cloudflare.config.ts` (`cf workers types`). Git-ignored; `pnpm check`, dev and build
   regenerate them.
@@ -70,10 +79,12 @@ names).
   characters) in `services/api/.dev.vars`; it signs room tickets.
 - `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
   the user if needed and print a single-use invite link for their first passkey. Reads
-  `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
-  `--url https://auth.moxia.dev`); `--url` is the auth origin (default
-  `https://localhost:8788`). The production token is kept only in the operator's password
-  manager; Cloudflare cannot show it again.
+  `OPERATOR_TOKEN` from the environment, else `.dev.vars`; `--url` is the auth origin (default
+  `https://localhost:8788`). Against production, copy the token from the password manager
+  and run `OPERATOR_TOKEN="$(pbpaste)" pnpm --filter @moxia/auth invite … --url
+  https://auth.moxia.dev; pbcopy < /dev/null`, so the token is never typed or shown. The
+  production token is kept only in the operator's password manager; Cloudflare cannot show
+  it again.
 - `pnpm --filter @moxia/auth db:migrate:remote` — apply auth's migrations to the production
   D1 database. Run it before deploying code that needs a new migration.
 - `pnpm --filter @moxia/room db:migrate:local` / `db:migrate:remote` — the same for room's
