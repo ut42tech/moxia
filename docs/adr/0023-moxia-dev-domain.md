@@ -1,6 +1,6 @@
 # 0023: Production hosts move to `moxia.dev`: `app.`, `api.` and `auth.`
 
-- Status: Accepted (routes and Custom Domains unverified until the first deploy)
+- Status: Accepted (routes and Custom Domains verified on the first deploy, 2026-12-02)
 - Date: 2026-12-02
 - Amends: 0012 (auth host and relying party ID), 0016 (host table), 0018 (routes on the
   auth host), 0021 (the example trigger's zone)

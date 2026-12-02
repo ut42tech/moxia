@@ -171,6 +171,8 @@ review.
 
 ### Step 5: first deploy and hardware
 
+Done on 2026-12-02: `docs/plans/2026-12-02-sign-in-step5-plan.md`.
+
 - Every outward action (creating the D1 database and secrets — `api`'s `TICKET_SECRET`
   too — the DNS placeholder and
   routes of ADR 0018, the first deploy) is listed in step 5's plan and done one at a time.

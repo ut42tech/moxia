@@ -72,7 +72,17 @@ names).
   the user if needed and print a single-use invite link for their first passkey. Reads
   `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
   `--url https://auth.moxia.dev`); `--url` is the auth origin (default
-  `https://localhost:8788`).
+  `https://localhost:8788`). The production token is kept only in the operator's password
+  manager; Cloudflare cannot show it again.
+- `pnpm --filter @moxia/auth db:migrate:remote` — apply auth's migrations to the production
+  D1 database. Run it before deploying code that needs a new migration.
+- Deploying by hand: `pnpm --filter <package> run deploy` (`pnpm deploy` is pnpm's own
+  command). The login has several Cloudflare accounts, so set `CLOUDFLARE_ACCOUNT_ID` to the
+  one that owns `moxia.dev` (ADR 0023). On a fresh account: room with
+  `cf deploy --mode bootstrap` (room and agent bind each other), agent, room again, then auth
+  and api with `cf deploy --secrets-file <file>` (a new Worker's required secrets go in with
+  its first deploy), then account-web and mr-web. Change one secret later with
+  `cf workers secrets update <NAME> --worker <worker> --type secret_text --text …`.
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.
 
@@ -96,8 +106,8 @@ Run `pnpm check && pnpm test` before declaring work done.
 - Cloudflare tooling is the `cf` CLI (ADR 0021). Each Worker has its own
   `cloudflare.config.ts`, `vite.config.ts` (dev/build, `@cloudflare/vite-plugin` 2) and
   `vitest.config.ts` (tests, `@cloudflare/vitest-plugin`). Do not add Wrangler config
-  files; for the few commands `cf` lacks (`tail`, a single secret) use
-  `npx wrangler … --name <worker>`.
+  files; for the few commands `cf` lacks (`tail`) use `npx wrangler … --name <worker>`.
+  Wrangler keeps its own login, which may not see the account that owns `moxia.dev`.
 - Vars are set per mode in `cloudflare.config.ts`. Something that must only happen in
   development checks `env.ENVIRONMENT === 'development'`, which only `vp dev` (mode
   `development`) sets. Production is the default, also in tests.

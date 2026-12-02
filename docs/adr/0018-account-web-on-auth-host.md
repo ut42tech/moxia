@@ -1,6 +1,6 @@
 # 0018: Sign-in pages in `apps/account-web` on the auth host; other web apps sign in by redirect
 
-- Status: Accepted (routing on the auth host unverified until the first deploy; redirect
+- Status: Accepted (routing on the auth host verified on 2026-12-02; redirect
   sign-in is built with the console); the host moved to `auth.moxia.dev` (0023)
 - Date: 2026-11-28
 - Amends: 0005 (adds `apps/account-web`), 0012 (where its pages live), 0016 (one app shares
@@ -112,8 +112,9 @@ of those. It cannot run a passkey ceremony on its own host either.
 
 ## To verify
 
-- [ ] On the first deploy, `/api/*` on the auth host reaches `auth` and every other path
-      reaches `account-web`, with both on routes over the placeholder DNS record.
+- [x] On the first deploy, `/api/*` on the auth host reaches `auth` and every other path
+      reaches `account-web`, with both on routes over the placeholder DNS record (2026-12-02,
+      on `auth.moxia.dev`).
 - [x] Through the dev proxy, Better Auth's cookies and passkey registration work on
       `localhost`.
 - [ ] When the console is built: `oauthProvider` with a passkey-only `/sign-in`, no consent

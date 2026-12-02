@@ -23,6 +23,26 @@ check passes and the pull request is merged, Workers Builds is connected (ADR 00
 **Spec:** `docs/plans/2026-11-28-sign-in-design.md` ("Step 5: first deploy and hardware"),
 spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 
+## Outcome (2026-12-02)
+
+Tasks 1–6 are done; Task 7 follows in its own pull request. What changed while doing it:
+
+- `pnpm deploy` is pnpm's own command; the package script is `pnpm --filter <package> run deploy`.
+- room and agent bind each other's Durable Objects, and Cloudflare refuses a binding to a
+  script that does not exist. room gained `--mode bootstrap` (no `AGENT`): room bootstrap,
+  agent, room again.
+- `cf deploy` refuses a new Worker whose required secrets are unset, so auth's and api's
+  secrets went in with their first deploy (`--secrets-file`, a 0600 file deleted right after)
+  instead of `wrangler secret put` afterwards.
+- Wrangler's own login did not see the account that owns `moxia.dev`; a single secret is
+  changed with `cf workers secrets update`. `OPERATOR_TOKEN` was replaced once this way
+  because the first value was not saved.
+- `AuthService` needed no `exports` entry in auth's config: api's binding reached it in
+  production (a bogus bearer got 401, not 503).
+- The Mac's resolver kept a negative answer for the new hosts for a while, and one Chrome
+  profile showed a certificate error that a private window did not; both were client-side.
+- Task 5's checklist passed in full on a Quest 3 and a phone.
+
 ## Global Constraints
 
 - Rate limiter, decided with the user on 2026-12-02:
@@ -80,7 +100,7 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 - Produces: `AuthSettings.rateLimit: boolean`; `authSettings(env)` sets it to
   `env.ENVIRONMENT !== 'development'`.
 
-- [ ] **Step 1: Write the failing tests** in `rate-limit.test.ts`, calling
+- [x] **Step 1: Write the failing tests** in `rate-limit.test.ts`, calling
       `exports.default.fetch` as `device-flow.test.ts` does, with header
       `cf-connecting-ip`:
   - `the eleventh /device request in a minute from one IP gets 429`: 10 ×
@@ -91,18 +111,18 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
   - In `auth-options.test.ts`: production settings give `rateLimit.enabled === true`,
     storage `'database'`, `ipAddressHeaders` `['cf-connecting-ip']`; development settings
     give `enabled === false`.
-- [ ] **Step 2: Run** `pnpm --filter @moxia/auth test` → the new tests FAIL (no 429, no table).
-- [ ] **Step 3: Implement.** Add `rateLimit` to `AuthSettings` and the options from Global
+- [x] **Step 2: Run** `pnpm --filter @moxia/auth test` → the new tests FAIL (no 429, no table).
+- [x] **Step 3: Implement.** Add `rateLimit` to `AuthSettings` and the options from Global
       Constraints to `authOptions`. Set it in `authSettings` and in the generator script's
       fixed settings (`true`, so the table is generated).
-- [ ] **Step 4: Generate the migration.** `pnpm --filter @moxia/auth db:generate` writes
+- [x] **Step 4: Generate the migration.** `pnpm --filter @moxia/auth db:generate` writes
       `0003_better_auth.sql` with `create table "rateLimit"`. Then
       `pnpm --filter @moxia/auth db:migrate:local`.
-- [ ] **Step 5: Run the whole auth suite.** If an existing test now gets 429 (all its
+- [x] **Step 5: Run the whole auth suite.** If an existing test now gets 429 (all its
       requests share one IP bucket), give its helper a distinct `cf-connecting-ip` per
       simulated client (per test user in `device-flow.test.ts`). Do not turn the limiter off
       in tests. Expected: all pass, including the drift test.
-- [ ] **Step 6: Commit** `feat(auth): rate limit in D1 by client IP; /device 10 per minute`
+- [x] **Step 6: Commit** `feat(auth): rate limit in D1 by client IP; /device 10 per minute`
 
 ### Task 2: Daily cleanup of expired rows
 
@@ -118,58 +138,58 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
   `{ fetch: app.fetch, scheduled }`, with `scheduled` calling `removeExpired(env, new Date())`
   through `ctx.waitUntil`.
 
-- [ ] **Step 1: Write the failing test** `removes only expired rows`: insert through
+- [x] **Step 1: Write the failing test** `removes only expired rows`: insert through
       `(await createAuth(env).$context).adapter.create` one expired and one live row each in
       `verification` (`expiresAt` one minute ago / in an hour), `deviceCode` (same), and
       `rateLimit` (`lastRequest` two days ago / now). Run `removeExpired(env, new Date())`.
       Assert by id that each expired row is gone and each live row is still there. A second
       test, `the cron trigger runs the cleanup`, calls `exports.default.scheduled(…)` with
       `createScheduledController()` from `cloudflare:test` and checks one expired row is gone.
-- [ ] **Step 2: Run** → FAIL (`removeExpired` not defined).
-- [ ] **Step 3: Implement** with `adapter.deleteMany`: `verification` and `deviceCode` where
+- [x] **Step 2: Run** → FAIL (`removeExpired` not defined).
+- [x] **Step 3: Implement** with `adapter.deleteMany`: `verification` and `deviceCode` where
       `expiresAt` `lt` `now`; `rateLimit` where `lastRequest` `lt` `now − 1 day` in
       milliseconds (the window is at most a minute; a day keeps it simple). Add
       `triggers.scheduled({ schedule: '0 18 * * *' })` (03:00 JST) next to the fetch trigger.
-- [ ] **Step 4: Run** `pnpm check && pnpm test` from the root → PASS (api's tests confirm
+- [x] **Step 4: Run** `pnpm check && pnpm test` from the root → PASS (api's tests confirm
       `AuthService` still resolves).
-- [ ] **Step 5: Commit** `feat(auth): remove expired verification, device code and rate-limit rows daily`
+- [x] **Step 5: Commit** `feat(auth): remove expired verification, device code and rate-limit rows daily`
 
 ### Task 3: Before the first deploy (read-only, then auth)
 
-- [ ] **Step 1: Read-only checks**, no changes: `npx cf whoami`. The login has several
+- [x] **Step 1: Read-only checks**, no changes: `npx cf whoami`. The login has several
       accounts, and `cf` refuses to pick one non-interactively: export
       `CLOUDFLARE_ACCOUNT_ID` for the account that owns the zone `moxia.dev` (ADR 0023) in
       every shell that runs `cf`, `pnpm … deploy` or `wrangler`. Check the zone is active and
       list its DNS records for `app`, `api`, `auth` (a Custom Domain fails if a record
       exists). Report and stop if anything is already there. (2026-12-02: the zone was
       active and empty, and no `moxia-*` Worker or D1 database existed in any account.)
-- [ ] **Step 2: Deploy room and agent** (go each): `pnpm --filter @moxia/room build && pnpm --filter @moxia/room deploy`,
+- [x] **Step 2: Deploy room and agent** (go each): `pnpm --filter @moxia/room build && pnpm --filter @moxia/room deploy`,
       then agent. If the first is refused because the other script does not exist yet,
       deploy the other first; if both refuse, stop and report (a bootstrap step is needed).
       Confirm in the dashboard or API that both Durable Object namespaces use SQLite storage.
-- [ ] **Step 3: Deploy auth** (go). The D1 database `moxia-auth` is created. Read its id
+- [x] **Step 3: Deploy auth** (go). The D1 database `moxia-auth` is created. Read its id
       (`npx cf d1 list`).
-- [ ] **Step 4: Pin the database.** Write the id into the production `DB` binding
+- [x] **Step 4: Pin the database.** Write the id into the production `DB` binding
       (`{ name: 'moxia-auth', id: '<id>' }`) and add the script
       `"db:migrate:remote": "cf d1 migrations apply <id>"` (no `--local` means remote).
       Commit `chore(auth): pin the production D1 database`.
-- [ ] **Step 5: Secrets for auth** (user runs each with `!`):
+- [x] **Step 5: Secrets for auth** (user runs each with `!`):
   - `openssl rand -base64 32 | npx wrangler secret put BETTER_AUTH_SECRET --name moxia-auth`
   - The user generates `OPERATOR_TOKEN`, saves it, then
     `npx wrangler secret put OPERATOR_TOKEN --name moxia-auth` and pastes it.
-- [ ] **Step 6: Remote migrations** (go): `pnpm --filter @moxia/auth db:migrate:remote` →
+- [x] **Step 6: Remote migrations** (go): `pnpm --filter @moxia/auth db:migrate:remote` →
       0001–0003 applied.
 
 ### Task 4: Hosts and the rest of the Workers
 
-- [ ] **Step 1: DNS placeholder** for the auth host (go): proxied `AAAA auth 100::` in the `moxia.dev` zone
+- [x] **Step 1: DNS placeholder** for the auth host (go): proxied `AAAA auth 100::` in the `moxia.dev` zone
       (ADR 0018), created in the dashboard or with `cf`.
-- [ ] **Step 2: Check auth:** `curl https://auth.moxia.dev/api/health` → `{"service":"auth","ok":true}`.
-- [ ] **Step 3: Deploy api** (go), then its secret:
+- [x] **Step 2: Check auth:** `curl https://auth.moxia.dev/api/health` → `{"service":"auth","ok":true}`.
+- [x] **Step 3: Deploy api** (go), then its secret:
       `openssl rand -base64 32 | npx wrangler secret put TICKET_SECRET --name moxia-api`.
       `curl https://api.moxia.dev/health` shows auth, room and agent reachable.
-- [ ] **Step 4: Deploy account-web and mr-web** (go each): `pnpm --filter <app> build && pnpm --filter <app> deploy`.
-- [ ] **Step 5: Check routes:** `https://auth.moxia.dev/device` serves account-web,
+- [x] **Step 4: Deploy account-web and mr-web** (go each): `pnpm --filter <app> build && pnpm --filter <app> deploy`.
+- [x] **Step 5: Check routes:** `https://auth.moxia.dev/device` serves account-web,
       `/api/health` still reaches auth, `https://app.moxia.dev` serves mr-web.
 
 ### Task 5: Hardware check
@@ -177,17 +197,17 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 The user picks two addresses (theirs and an alias) and creates both invites:
 `OPERATOR_TOKEN=… pnpm --filter @moxia/auth invite --email … --name … --url https://auth.moxia.dev`.
 
-- [ ] Each invite link opened on the phone registers a passkey; opening a used link again is refused.
-- [ ] Inviting the first address again is refused.
-- [ ] Quest 3 opens `https://app.moxia.dev`: a code and the approval address, no typing on the headset.
-- [ ] On the phone, `/device`, type the code, the passkey picker shows both accounts, pick A, approve → the headset shows A's name.
-- [ ] Enter the wiring room: it connects (ticket path in production).
-- [ ] Close and reopen the Quest Browser: still signed in as A.
-- [ ] Sign out: a new code; the room no longer connects.
-- [ ] Approve the new code as B (the picker appears again) → B's name.
-- [ ] Deny a code → the headset is not signed in and offers a new code.
-- [ ] Approve three codes in a row from the lab network (two headsets or tabs, sign-out between): no 429.
-- [ ] Two headsets signed in as the same account show the same user id in the wiring room (if the view shows it; otherwise leave the box open).
+- [x] Each invite link opened on the phone registers a passkey; opening a used link again is refused.
+- [x] Inviting the first address again is refused.
+- [x] Quest 3 opens `https://app.moxia.dev`: a code and the approval address, no typing on the headset.
+- [x] On the phone, `/device`, type the code, the passkey picker shows both accounts, pick A, approve → the headset shows A's name.
+- [x] Enter the wiring room: it connects (ticket path in production).
+- [x] Close and reopen the Quest Browser: still signed in as A.
+- [x] Sign out: a new code; the room no longer connects.
+- [x] Approve the new code as B (the picker appears again) → B's name.
+- [x] Deny a code → the headset is not signed in and offers a new code.
+- [x] Approve three codes in a row from the lab network (two headsets or tabs, sign-out between): no 429.
+- [x] Two headsets signed in as the same account show the same user id in the wiring room (if the view shows it; otherwise leave the box open).
 
 Record the results in the pull request description.
 
@@ -197,13 +217,13 @@ Record the results in the pull request description.
 `docs/plans/2026-11-28-sign-in-design.md` (step 5 done), `AGENTS.md` (remote migration and
 production invite commands).
 
-- [ ] **Step 1:** Tick the spec 0003 boxes that Task 5 checked. These stay open with the
+- [x] **Step 1:** Tick the spec 0003 boxes that Task 5 checked. These stay open with the
       reason written next to them: the room-list half (the room list does not exist) and
       "same agent" (agents are not built; only the same user id can be checked).
-- [ ] **Step 2:** ADR 0012: tick the hardware flow and the account picker; Status Accepted.
+- [x] **Step 2:** ADR 0012: tick the hardware flow and the account picker; Status Accepted.
       "Session lifetimes and refresh" stays open (30 days cannot be seen in one sitting;
       check again on 2027-01-05). ADR 0018: tick the routing item.
-- [ ] **Step 3:** `pnpm check && pnpm test`, commit `docs: sign-in deployed and checked on hardware; ADR 0012 Accepted`,
+- [x] **Step 3:** `pnpm check && pnpm test`, commit `docs: sign-in deployed and checked on hardware; ADR 0012 Accepted`,
       push, open the pull request. The user merges.
 
 ### Task 7: Workers Builds (after the merge, separate pull request)
