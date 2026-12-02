@@ -6,7 +6,10 @@
     "test": "vp test run",
     "e2e": "NODE_EXTRA_CA_CERTS=$HOME/.vite-plugin-mkcert/rootCA.pem playwright test",
     "e2e:prod": "E2E_TARGET=production playwright test",
-    "e2e:prod:setup": "node scripts/setup-production.ts"
+    "e2e:prod:setup": "E2E_TARGET=production playwright test --config playwright.setup.config.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

@@ -4,5 +4,5 @@
     "lib": ["es2024", "dom"],
     "types": ["node"]
   },
-  "include": ["src", "tests", "scripts", "*.ts"]
+  "include": ["src", "tests", "setup", "*.ts"]
 }

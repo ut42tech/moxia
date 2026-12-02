@@ -3,12 +3,17 @@ import { expect, type Page } from '@playwright/test';
 /** What `GET /rooms` answers for each room (`RoomSummary` in `@moxia/protocol`). */
 export type Room = { id: string; title: string | null; createdAt: number; lastActiveAt: number };
 
-/** The rooms as the signed-in user on `page` sees them, through api with mr-web's token. */
-export async function listRooms(page: Page, api: string): Promise<Room[]> {
+/** mr-web's session token on `page` (`TOKEN_KEY` in `apps/mr-web/src/session/device-session.ts`). */
+export async function sessionToken(page: Page): Promise<string> {
   const token = await page.evaluate(() => localStorage.getItem('moxia.sessionToken'));
   if (token === null) throw new Error('the page is not signed in');
+  return token;
+}
+
+/** The rooms as the signed-in user on `page` sees them, through api with mr-web's token. */
+export async function listRooms(page: Page, api: string): Promise<Room[]> {
   const res = await page.request.get(`${api}/rooms`, {
-    headers: { authorization: `Bearer ${token}` },
+    headers: { authorization: `Bearer ${await sessionToken(page)}` },
   });
   expect(res.status()).toBe(200);
   return ((await res.json()) as { rooms: Room[] }).rooms;
