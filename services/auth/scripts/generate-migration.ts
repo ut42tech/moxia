@@ -26,6 +26,7 @@ const settings = {
   rpID: 'localhost',
   trustedOrigins: [],
   secret: 'x'.repeat(32),
+  rateLimit: true,
 };
 const { compileMigrations } = await getMigrations(
   authOptions(settings, db, inviteRegistration(NO_INVITES)),
