@@ -104,6 +104,26 @@ names).
 
 Run `pnpm check && pnpm test` before declaring work done.
 
+## IWSDK tools for agents
+
+mr-web was scaffolded with IWSDK's agent tooling: skills, rules and a code-review agent in
+`apps/mr-web/.claude/`, and `apps/mr-web/AGENTS.md`. Claude Code loads them only when it is
+started in `apps/mr-web`. From anywhere else, read the skill's `SKILL.md` before working in
+its area (for example `iwsdk-grab`, `iwsdk-ui`, `iwsdk-debug`), and use the CLI, which has
+the same tools as the MCP servers: `cd apps/mr-web && pnpm exec iwsdk <domain> <action>`
+(`xr`, `browser`, `ui`, `ecs`, `scene`, `reference`).
+
+- Once per clone, in `apps/mr-web`: `pnpm exec iwsdk adapter sync --tools claude` writes the
+  git-ignored `.mcp.json` (absolute paths, so it is not committed; revert its reordering of
+  `.claude/settings.json`), and `pnpm exec iwsdk reference warmup` builds the API search
+  (`pnpm exec iwsdk reference search --input-json '{"query":"…"}'`).
+- `pnpm dev` runs mr-web under `iwsdk dev`, with a managed browser that the `xr`, `browser`,
+  `ui` and `ecs` commands drive. Sign in there once. The scene starts only in a room, and
+  `?room=<id>` keeps the room across reloads, so after a code change the commands work again
+  without picking the room (`iwsdk dev status` → `browserCommandReady`).
+- The managed browser is one user. Checks with several users are end-to-end tests: on the
+  local target, `e2e/src/xr.ts` enters the emulator's session and moves each user's headset.
+
 ## Workflow
 
 1. New feature → write or update a spec in `docs/specs/` first. Implement against its acceptance criteria.

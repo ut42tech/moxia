@@ -13,3 +13,6 @@ dist/
 e2e/.state/
 e2e/test-results/
 e2e/playwright-report/
+
+# IWSDK reference search index (iwsdk reference warmup)
+.iwsdk/
