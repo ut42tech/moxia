@@ -38,7 +38,7 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 - Secret values never enter the transcript, the repo or a log. The user sets them with `!`
   commands; `BETTER_AUTH_SECRET` and `TICKET_SECRET` are piped from `openssl rand -base64 32`.
   `OPERATOR_TOKEN` is generated, saved by the user in their password manager first (Cloudflare
-  never shows it again, and `pnpm invite --url https://moxia-auth.ut42tech.com` needs it),
+  never shows it again, and `pnpm invite --url https://auth.moxia.dev` needs it),
   then set.
 - Every outward action (deploy, secret, migration, DNS record, Workers Builds) is its own
   step, announced with the exact command and done only after the user says go.
@@ -136,9 +136,13 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 
 ### Task 3: Before the first deploy (read-only, then auth)
 
-- [ ] **Step 1: Read-only checks**, no changes: `npx cf whoami`; the zone `ut42tech.com` is
-      on the account; list DNS records for `moxia`, `moxia-api`, `moxia-auth` (a Custom
-      Domain fails if a record exists). Report and stop if anything is already there.
+- [ ] **Step 1: Read-only checks**, no changes: `npx cf whoami`. The login has several
+      accounts, and `cf` refuses to pick one non-interactively: export
+      `CLOUDFLARE_ACCOUNT_ID` for the account that owns the zone `moxia.dev` (ADR 0023) in
+      every shell that runs `cf`, `pnpm … deploy` or `wrangler`. Check the zone is active and
+      list its DNS records for `app`, `api`, `auth` (a Custom Domain fails if a record
+      exists). Report and stop if anything is already there. (2026-12-02: the zone was
+      active and empty, and no `moxia-*` Worker or D1 database existed in any account.)
 - [ ] **Step 2: Deploy room and agent** (go each): `pnpm --filter @moxia/room build && pnpm --filter @moxia/room deploy`,
       then agent. If the first is refused because the other script does not exist yet,
       deploy the other first; if both refuse, stop and report (a bootstrap step is needed).
@@ -158,24 +162,24 @@ spec 0003, ADR 0012, ADR 0016, ADR 0018, ADR 0011.
 
 ### Task 4: Hosts and the rest of the Workers
 
-- [ ] **Step 1: DNS placeholder** for the auth host (go): proxied `AAAA moxia-auth 100::`
+- [ ] **Step 1: DNS placeholder** for the auth host (go): proxied `AAAA auth 100::` in the `moxia.dev` zone
       (ADR 0018), created in the dashboard or with `cf`.
-- [ ] **Step 2: Check auth:** `curl https://moxia-auth.ut42tech.com/api/health` → `{"service":"auth","ok":true}`.
+- [ ] **Step 2: Check auth:** `curl https://auth.moxia.dev/api/health` → `{"service":"auth","ok":true}`.
 - [ ] **Step 3: Deploy api** (go), then its secret:
       `openssl rand -base64 32 | npx wrangler secret put TICKET_SECRET --name moxia-api`.
-      `curl https://moxia-api.ut42tech.com/health` shows auth, room and agent reachable.
+      `curl https://api.moxia.dev/health` shows auth, room and agent reachable.
 - [ ] **Step 4: Deploy account-web and mr-web** (go each): `pnpm --filter <app> build && pnpm --filter <app> deploy`.
-- [ ] **Step 5: Check routes:** `https://moxia-auth.ut42tech.com/device` serves account-web,
-      `/api/health` still reaches auth, `https://moxia.ut42tech.com` serves mr-web.
+- [ ] **Step 5: Check routes:** `https://auth.moxia.dev/device` serves account-web,
+      `/api/health` still reaches auth, `https://app.moxia.dev` serves mr-web.
 
 ### Task 5: Hardware check
 
 The user picks two addresses (theirs and an alias) and creates both invites:
-`OPERATOR_TOKEN=… pnpm --filter @moxia/auth invite --email … --name … --url https://moxia-auth.ut42tech.com`.
+`OPERATOR_TOKEN=… pnpm --filter @moxia/auth invite --email … --name … --url https://auth.moxia.dev`.
 
 - [ ] Each invite link opened on the phone registers a passkey; opening a used link again is refused.
 - [ ] Inviting the first address again is refused.
-- [ ] Quest 3 opens `https://moxia.ut42tech.com`: a code and the approval address, no typing on the headset.
+- [ ] Quest 3 opens `https://app.moxia.dev`: a code and the approval address, no typing on the headset.
 - [ ] On the phone, `/device`, type the code, the passkey picker shows both accounts, pick A, approve → the headset shows A's name.
 - [ ] Enter the wiring room: it connects (ticket path in production).
 - [ ] Close and reopen the Quest Browser: still signed in as A.

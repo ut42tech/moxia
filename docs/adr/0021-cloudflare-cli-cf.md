@@ -4,7 +4,8 @@
   `pnpm build` pass). Deploying through Workers Builds is still to verify
 - Date: 2026-11-28
 - Amends: 0004 (local development), 0006 (Cloudflare Vite plugin version), 0011 (deploy
-  command), 0016 (how auxiliary Workers are configured)
+  command), 0016 (how auxiliary Workers are configured). The example trigger's zone is now
+  `moxia.dev` (0023)
 
 ## Context
 

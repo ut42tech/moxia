@@ -5,9 +5,9 @@ import { authOptions, DEVICE_CLIENT_ID, type AuthSettings } from './auth-options
 import { inviteRegistration, NO_INVITES } from './invite-registration';
 
 const settings: AuthSettings = {
-  baseURL: 'https://moxia-auth.ut42tech.com',
-  rpID: 'moxia-auth.ut42tech.com',
-  trustedOrigins: ['https://moxia.ut42tech.com'],
+  baseURL: 'https://auth.moxia.dev',
+  rpID: 'auth.moxia.dev',
+  trustedOrigins: ['https://app.moxia.dev'],
   secret: 'x'.repeat(32),
   rateLimit: true,
 };

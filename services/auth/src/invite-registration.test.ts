@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import { inviteRegistration, NO_INVITES, type PasskeyRegistration } from './invite-registration';
 import { InviteStore } from './invites';
 
-const host = 'https://moxia-auth.ut42tech.com';
+const host = 'https://auth.moxia.dev';
 
 let counter = 0;
 

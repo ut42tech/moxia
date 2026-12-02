@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vite-plus/test';
 // Better Auth's limiter in production mode (tests use the production vars): counted in D1,
 // keyed on the client IP that Cloudflare puts in `cf-connecting-ip`.
 
-const host = 'https://moxia-auth.ut42tech.com';
+const host = 'https://auth.moxia.dev';
 
 function checkCode(ip: string) {
   return exports.default.fetch(`${host}/api/auth/device?user_code=ABCD-EFGH`, {

@@ -6,6 +6,6 @@ export default defineConfig({
   worker: {
     name: 'moxia-mr-web',
     compatibilityDate: '2026-11-27',
-    domains: ['moxia.ut42tech.com'],
+    domains: ['app.moxia.dev'],
   },
 });

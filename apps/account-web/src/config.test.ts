@@ -8,7 +8,7 @@ describe('cloudflare.config', () => {
 
   it('takes every path on the auth host (auth keeps its more specific /api/* route)', () => {
     expect(config.worker?.triggers).toEqual([
-      expect.objectContaining({ pattern: 'moxia-auth.ut42tech.com/*', zone: 'ut42tech.com' }),
+      expect.objectContaining({ pattern: 'auth.moxia.dev/*', zone: 'moxia.dev' }),
     ]);
   });
 });

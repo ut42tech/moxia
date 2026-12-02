@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-See `docs/architecture.md` (ADR 0004–0022; 0003 and 0012 Proposed until verified). Every
+See `docs/architecture.md` (ADR 0004–0023; 0003 and 0012 Proposed until verified). Every
 part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client. Static files only (ADR 0022): `src/pages/` are the
@@ -71,7 +71,7 @@ names).
 - `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
   the user if needed and print a single-use invite link for their first passkey. Reads
   `OPERATOR_TOKEN` from the environment, else `.dev.vars` (against production, set it and pass
-  `--url https://moxia-auth.ut42tech.com`); `--url` is the auth origin (default
+  `--url https://auth.moxia.dev`); `--url` is the auth origin (default
   `https://localhost:8788`).
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.

@@ -17,9 +17,9 @@ describe('serviceUrls', () => {
   });
 
   test('in production uses the service hosts', () => {
-    expect(serviceUrls({ hostname: 'moxia.ut42tech.com' }, { PROD: true })).toEqual({
-      api: 'https://moxia-api.ut42tech.com',
-      auth: 'https://moxia-auth.ut42tech.com',
+    expect(serviceUrls({ hostname: 'app.moxia.dev' }, { PROD: true })).toEqual({
+      api: 'https://api.moxia.dev',
+      auth: 'https://auth.moxia.dev',
     });
   });
 

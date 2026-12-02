@@ -1,7 +1,7 @@
 # 0018: Sign-in pages in `apps/account-web` on the auth host; other web apps sign in by redirect
 
 - Status: Accepted (routing on the auth host unverified until the first deploy; redirect
-  sign-in is built with the console)
+  sign-in is built with the console); the host moved to `auth.moxia.dev` (0023)
 - Date: 2026-11-28
 - Amends: 0005 (adds `apps/account-web`), 0012 (where its pages live), 0016 (one app shares
   a service's host)

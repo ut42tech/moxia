@@ -4,8 +4,8 @@ export type ServiceUrls = { api: string; auth: string };
 type UrlEnv = { PROD: boolean; VITE_API_URL?: string; VITE_AUTH_URL?: string };
 
 const PRODUCTION: ServiceUrls = {
-  api: 'https://moxia-api.ut42tech.com',
-  auth: 'https://moxia-auth.ut42tech.com',
+  api: 'https://api.moxia.dev',
+  auth: 'https://auth.moxia.dev',
 };
 
 /** Dev servers' ports (services/api, services/auth). */

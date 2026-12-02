@@ -9,6 +9,6 @@ export default defineConfig({
     compatibilityDate: '2026-11-27',
     // Unknown paths get index.html, so the client router handles /invite/… and /device.
     assets: { notFoundHandling: 'single-page-application' },
-    triggers: [triggers.fetch({ pattern: 'moxia-auth.ut42tech.com/*', zone: 'ut42tech.com' })],
+    triggers: [triggers.fetch({ pattern: 'auth.moxia.dev/*', zone: 'moxia.dev' })],
   },
 });

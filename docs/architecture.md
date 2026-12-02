@@ -8,7 +8,7 @@
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
-  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages)
+  0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
 
 <picture>
@@ -119,8 +119,8 @@ share moves to `packages/` when the second app appears, not before.
 
 ## Data flow (first app)
 
-Hosts (ADR 0016, 0018): `mr-web` at `moxia.ut42tech.com`, `api` at `moxia-api.ut42tech.com`,
-`auth` at `moxia-auth.ut42tech.com/api/*` and `account-web` on the rest of that host. `room`
+Hosts (ADR 0016, 0018, 0023): `mr-web` at `app.moxia.dev`, `api` at `api.moxia.dev`,
+`auth` at `auth.moxia.dev/api/*` and `account-web` on the rest of that host. `room`
 and `agent` are reached only through bindings.
 
 ```

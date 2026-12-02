@@ -2,8 +2,8 @@ import { env, exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 import { authSettings } from './auth';
 
-const host = 'https://moxia-auth.ut42tech.com';
-const app = 'https://moxia.ut42tech.com';
+const host = 'https://auth.moxia.dev';
+const app = 'https://app.moxia.dev';
 const post = (path: string, body: unknown, origin = app) =>
   exports.default.fetch(`${host}${path}`, {
     method: 'POST',
@@ -14,9 +14,9 @@ const post = (path: string, body: unknown, origin = app) =>
 describe('Better Auth in the auth Worker', () => {
   test('production settings (tests run in production mode)', () => {
     expect(authSettings(env)).toMatchObject({
-      baseURL: 'https://moxia-auth.ut42tech.com',
-      rpID: 'moxia-auth.ut42tech.com',
-      trustedOrigins: ['https://moxia.ut42tech.com'],
+      baseURL: 'https://auth.moxia.dev',
+      rpID: 'auth.moxia.dev',
+      trustedOrigins: ['https://app.moxia.dev'],
     });
   });
 
@@ -58,7 +58,7 @@ describe('Better Auth in the auth Worker', () => {
     expect(await ok.json()).toMatchObject({
       device_code: expect.any(String),
       user_code: expect.any(String),
-      verification_uri: 'https://moxia-auth.ut42tech.com/device',
+      verification_uri: 'https://auth.moxia.dev/device',
     });
     const other = await post('/api/auth/device/code', { client_id: 'someone-else' });
     expect(other.ok).toBe(false);

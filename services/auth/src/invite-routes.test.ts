@@ -2,7 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 import { inviteRoutes } from './invite-routes';
 
-const host = 'https://moxia-auth.ut42tech.com';
+const host = 'https://auth.moxia.dev';
 
 let counter = 0;
 const unique = () => `${Date.now()}-${counter++}`;
@@ -52,9 +52,7 @@ describe('POST /api/operator/invites', () => {
     expect(res.status).toBe(201);
     expect(res.headers.get('cache-control')).toBe('no-store');
     const body = await res.json<Created>();
-    expect(body.inviteUrl).toMatch(
-      /^https:\/\/moxia-auth\.ut42tech\.com\/invite\/[A-Za-z0-9_-]{43}$/,
-    );
+    expect(body.inviteUrl).toMatch(/^https:\/\/auth\.moxia\.dev\/invite\/[A-Za-z0-9_-]{43}$/);
     expect(new Date(body.expiresAt).toISOString()).toBe(body.expiresAt);
     expect(Date.parse(body.expiresAt)).toBeGreaterThan(Date.now());
 

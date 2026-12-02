@@ -5,8 +5,8 @@ import { createAuth } from './auth';
 // The device flow as mr-web (the device) and account-web's /device page (the approver) use
 // it. Sessions are created directly, so no passkey ceremony is needed.
 
-const host = 'https://moxia-auth.ut42tech.com';
-const app = 'https://moxia.ut42tech.com';
+const host = 'https://auth.moxia.dev';
+const app = 'https://app.moxia.dev';
 const GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 
 let users = 0;
