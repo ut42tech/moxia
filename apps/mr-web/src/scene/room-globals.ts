@@ -1,9 +1,17 @@
 import type { World } from '@iwsdk/core';
 import type { RoomLink } from '../room/room-link';
+import type { MicController } from '../speech/mic-controller';
 
 /** The room link `startScene` puts on the world, for systems (they are built by IWSDK). */
 export function roomLinkOf(world: World): RoomLink {
   const link = world.globals.room as RoomLink | undefined;
   if (link === undefined) throw new Error('startScene did not set world.globals.room');
   return link;
+}
+
+/** The microphone controller `startScene` puts on the world (spec 0005). */
+export function micOf(world: World): MicController {
+  const mic = world.globals.mic as MicController | undefined;
+  if (mic === undefined) throw new Error('startScene did not set world.globals.mic');
+  return mic;
 }

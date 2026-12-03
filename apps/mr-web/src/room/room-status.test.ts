@@ -85,6 +85,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
 
 test('the hand panel uses ASCII only: the state, the uuid and how many are in the room', () => {
   expect(panelText({ ...base, alignment: 'pending', uuid: 'U1' })).toEqual({
+    mic: 'MIC -',
     state: 'ALIGNING',
     uuid: 'space U1',
     people: '2 in room',
@@ -105,4 +106,13 @@ test('the microphone and captions get their own lines', () => {
     captions: [{ name: 'A', text: 'こんにちは' }],
   });
   expect(lines.slice(-2)).toEqual(['mic: on', 'caption: A: こんにちは']);
+});
+
+test.each([
+  [null, 'MIC -'],
+  ['on', 'MIC ON'],
+  ['off', 'MIC OFF - press to turn on'],
+  ['unavailable', 'MIC UNAVAILABLE'],
+] as const)('the panel shows the microphone %s as %j', (mic, text) => {
+  expect(panelText({ ...base, mic }).mic).toBe(text);
 });

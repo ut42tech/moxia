@@ -93,6 +93,12 @@ export function linkStatus(
   };
 }
 
+const PANEL_MIC: Record<MicState, string> = {
+  on: 'MIC ON',
+  off: 'MIC OFF - press to turn on',
+  unavailable: 'MIC UNAVAILABLE',
+};
+
 const PANEL_STATES: Record<Alignment, string> = {
   local: 'NOT CO-LOCATED',
   pending: 'ALIGNING',
@@ -103,8 +109,14 @@ const PANEL_STATES: Record<Alignment, string> = {
  * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
  * shows the state, the UUID and a head count; the names are on the page's status view.
  */
-export function panelText(s: StatusInput): { state: string; uuid: string; people: string } {
+export function panelText(s: StatusInput): {
+  state: string;
+  uuid: string;
+  people: string;
+  mic: string;
+} {
   return {
+    mic: s.mic === null ? 'MIC -' : PANEL_MIC[s.mic],
     state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
     uuid: `space ${s.uuid ?? '-'}`,
     people:
