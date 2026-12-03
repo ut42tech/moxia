@@ -11,6 +11,7 @@ import { Microphone } from '../speech/microphone';
 import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
 import { HeadSyncSystem } from './head-sync';
+import { MixedRealityEntry } from './mixed-reality-entry';
 import { requestSharedFeature } from './shared-feature';
 import { StatusPanelSystem } from './status-panel';
 import { TestObjectSystem } from './test-object';
@@ -32,15 +33,25 @@ function sharedSpaceOptions(): WorldOptions {
   } as unknown as WorldOptions;
 }
 
+/** Whether this browser can open the immersive mixed-reality session the scene uses. */
+async function mixedRealitySupported(): Promise<boolean> {
+  try {
+    return (await navigator.xr?.isSessionSupported('immersive-ar')) ?? false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Joins `room`, creates the IWSDK World in the container and registers the systems. Call
- * once. `token` returns the session's bearer token.
+ * once. `token` returns the session's bearer token. Resolves with the page's way into mixed
+ * reality (spec 0006).
  */
 export async function startScene(
   container: HTMLDivElement,
   token: () => string | null,
   room: RoomSummary,
-): Promise<void> {
+): Promise<MixedRealityEntry> {
   const urls = serviceUrls(location, import.meta.env);
   const value = token();
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
@@ -67,14 +78,18 @@ export async function startScene(
   world.registerSystem(CaptionViewSystem);
   world.registerSystem(TestObjectSystem);
   world.registerSystem(StatusPanelSystem);
+  const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
+    entry.setActive(true);
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);
     // Spec 0005: on when the browser allows it here; otherwise the panel's button.
     void mic.start();
   });
   xr.addEventListener('sessionend', () => {
+    entry.setActive(false);
     mic.stop();
     link.endSession();
   });
+  return entry;
 }
