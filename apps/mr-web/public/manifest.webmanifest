@@ -1,6 +1,6 @@
 {
-  "name": "moxia",
-  "short_name": "moxia",
+  "name": "Moxia",
+  "short_name": "Moxia",
   "description": "Mixed reality with a personal AI agent for everyone in the room.",
   "start_url": "./",
   "scope": "./",

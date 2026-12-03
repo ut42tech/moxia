@@ -5,8 +5,8 @@
 
 ## Goal
 
-Users can enter mixed reality from moxia itself, not only from the browser's own button, so
-moxia also works when it is opened from a home-screen shortcut, where the browser shows no
+Users can enter mixed reality from Moxia itself, not only from the browser's own button, so
+Moxia also works when it is opened from a home-screen shortcut, where the browser shows no
 address bar and therefore no button of its own.
 
 ## Behavior
@@ -21,11 +21,11 @@ address bar and therefore no button of its own.
 4. The button is shown only where the browser can open an immersive mixed-reality session;
    elsewhere the page says that mixed reality is not available here.
 5. The app has a web app manifest (name, start page, standalone display), so a home-screen
-   shortcut opens moxia's start page, without the address bar.
+   shortcut opens Moxia's start page, without the address bar.
 
 ## Acceptance criteria
 
-- [ ] On a Quest headset, moxia opened from a home-screen shortcut (no address bar) enters
+- [ ] On a Quest headset, Moxia opened from a home-screen shortcut (no address bar) enters
       mixed reality with the page's button, and the shared space works as in a browser tab
       (two headsets aligned, spec 0001).
 - [ ] In a browser tab, both the browser's button and the page's button enter mixed reality.
