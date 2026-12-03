@@ -2,6 +2,7 @@ import { createSystem, Group, PanelDocument, PanelUI, type Entity } from '@iwsdk
 import { linkStatus, panelText } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
+import { sessionDepth } from './depth';
 import { CaptionSprite } from './caption-sprite';
 import { micOf, roomLinkOf } from './room-globals';
 
@@ -68,7 +69,7 @@ export class StatusPanelSystem extends createSystem({
     this.meter(document, mic.state === 'on' ? levelFraction(mic.level) : 0);
     if (!this.dirty) return;
     this.dirty = false;
-    const text = panelText(linkStatus(link, '', mic.state));
+    const text = panelText(linkStatus(link, '', mic.state, sessionDepth(this.world.session)));
     for (const [id, value] of Object.entries(text)) {
       document.getElementById(id)?.setProperties({ text: value });
     }

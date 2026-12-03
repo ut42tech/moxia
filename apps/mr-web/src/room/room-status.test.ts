@@ -10,6 +10,7 @@ const base: StatusInput = {
   heads: [],
   item: null,
   mic: null,
+  depth: null,
   captions: [],
 };
 
@@ -70,7 +71,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     nameOf: (id: string) => (id === 'b' ? 'B' : id),
     captions: { all: () => [{ connectionId: 'b', text: 'こんにちは', final: false }] },
   } as unknown as Parameters<typeof linkStatus>[0];
-  expect(linkStatus(link, '研究室', 'on')).toEqual({
+  expect(linkStatus(link, '研究室', 'on', true)).toEqual({
     roomLabel: '研究室',
     hello: 'welcome from room r1',
     participants: ['A', 'B'],
@@ -79,6 +80,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     heads: [{ name: 'B', position: [1, 1.5, -0.5] }],
     item: { position: [0, 1, -1], holderName: 'B' },
     mic: 'on',
+    depth: true,
     captions: [{ name: 'B', text: 'こんにちは' }],
   });
 });
@@ -89,6 +91,7 @@ test('the hand panel uses ASCII only: the state, the uuid and how many are in th
     state: 'ALIGNING',
     uuid: 'space U1',
     people: '2 in room',
+    depth: 'DEPTH -',
   });
   expect(panelText({ ...base, alignment: 'aligned', uuid: 'U1' }).state).toBe('ALIGNED (shared)');
   expect(panelText({ ...base, alignment: 'local' })).toMatchObject({
@@ -115,4 +118,19 @@ test.each([
   ['unavailable', 'MIC UNAVAILABLE'],
 ] as const)('the panel shows the microphone %s as %j', (mic, text) => {
   expect(panelText({ ...base, mic }).mic).toBe(text);
+});
+
+test.each([
+  [null, 'DEPTH -'],
+  [true, 'DEPTH ON'],
+  [false, 'DEPTH OFF'],
+] as const)('the panel shows depth %s as %j (spec 0007)', (depth, text) => {
+  expect(panelText({ ...base, depth }).depth).toBe(text);
+});
+
+test('in mixed reality the status says whether depth is on, after the space (spec 0007)', () => {
+  const lines = statusLines({ ...base, alignment: 'local', depth: false });
+  expect(lines[4]).toBe('depth: off');
+  expect(statusLines({ ...base, alignment: 'local', depth: true })[4]).toBe('depth: on');
+  expect(statusLines(base).some((line) => line.startsWith('depth:'))).toBe(false);
 });

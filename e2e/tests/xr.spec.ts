@@ -18,6 +18,8 @@ test('the emulator enters mixed reality in a room and moves the headset', async 
     await page.getByRole('button', { name: '新しいルーム' }).click();
     await welcomedRoom(page);
     await enterXR(page);
+    // Spec 0007: the emulator's room gives depth, and the status says so.
+    await expect(page.locator('pre', { hasText: 'space:' })).toContainText('depth: on');
     await setHeadPosition(page, { x: 1, y: 1.5, z: -0.5 });
     expect(await headPosition(page)).toEqual({ x: 1, y: 1.5, z: -0.5 });
   } finally {

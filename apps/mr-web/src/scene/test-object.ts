@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  DepthOccludable,
   createSystem,
   GrabSystem,
   Grabbed,
@@ -41,6 +42,8 @@ export class TestObjectSystem extends createSystem({
     this.cube = this.world.createTransformEntity(mesh, { persistent: true });
     this.cube.addComponent(SharedItem);
     this.cube.addComponent(OneHandGrabbable, {});
+    // Spec 0007: a real hand or person in front hides it.
+    this.cube.addComponent(DepthOccludable);
 
     this.mover = new ItemMover(
       (msg) => link.connection.send(msg),
