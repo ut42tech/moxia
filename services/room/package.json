@@ -11,7 +11,8 @@
     "db:migrate:remote": "cf d1 migrations apply 6d35dc1f-cc6a-4cb5-80ad-8b7e06442ac5"
   },
   "dependencies": {
-    "@moxia/protocol": "workspace:*"
+    "@moxia/protocol": "workspace:*",
+    "agents": "0.34.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.6",

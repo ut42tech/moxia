@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import { bindings, defineConfig } from 'cf/config';
+import { CLOUDFLARE_ACCOUNT } from '../../cloudflare-account.ts';
 import { ROOM_DATABASE } from '../room/database.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
@@ -16,6 +17,7 @@ function devAppOrigins(): string {
 export default defineConfig(({ mode }) => {
   const dev = mode === 'development';
   return {
+    accountId: CLOUDFLARE_ACCOUNT,
     worker: {
       name: 'moxia-api',
       compatibilityDate: '2026-11-27',

@@ -1,4 +1,5 @@
 import type { Vec3 } from '@moxia/protocol';
+import type { MicState } from '../speech/mic-controller';
 import type { RoomLink } from './room-link';
 import type { Alignment } from './shared-space';
 
@@ -14,6 +15,10 @@ export type StatusInput = {
   uuid: string | null;
   heads: { name: string; position: Vec3 }[];
   item: { position: Vec3; holderName: string | null } | null;
+  /** null when there is no microphone controller (outside mixed reality it is off). */
+  mic: MicState | null;
+  /** Captions shown now, the user's own included (spec 0005). */
+  captions: { name: string; text: string }[];
 };
 
 const LABELS: Record<Alignment, string> = {
@@ -50,6 +55,8 @@ export function statusLines(s: StatusInput): string[] {
       : [
           `object: ${at(s.item.position)} ${s.item.holderName === null ? 'free' : `held by ${s.item.holderName}`}`,
         ]),
+    ...(s.mic === null ? [] : [`mic: ${s.mic}`]),
+    ...s.captions.map((c) => `caption: ${c.name}: ${c.text}`),
   ];
 }
 
@@ -57,9 +64,10 @@ export function statusLines(s: StatusInput): string[] {
 export function linkStatus(
   link: Pick<
     RoomLink,
-    'hello' | 'participants' | 'alignment' | 'uuid' | 'heads' | 'item' | 'nameOf'
+    'hello' | 'participants' | 'alignment' | 'uuid' | 'heads' | 'item' | 'nameOf' | 'captions'
   >,
   roomLabel: string,
+  mic: MicState | null = null,
 ): StatusInput {
   return {
     roomLabel,
@@ -78,8 +86,18 @@ export function linkStatus(
             position: link.item.position,
             holderName: link.item.heldBy === null ? null : link.nameOf(link.item.heldBy),
           },
+    mic,
+    captions: link.captions
+      .all()
+      .map(({ connectionId, text }) => ({ name: link.nameOf(connectionId), text })),
   };
 }
+
+const PANEL_MIC: Record<MicState, string> = {
+  on: 'MIC ON',
+  off: 'MIC OFF - press to turn on',
+  unavailable: 'MIC UNAVAILABLE',
+};
 
 const PANEL_STATES: Record<Alignment, string> = {
   local: 'NOT CO-LOCATED',
@@ -91,8 +109,14 @@ const PANEL_STATES: Record<Alignment, string> = {
  * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
  * shows the state, the UUID and a head count; the names are on the page's status view.
  */
-export function panelText(s: StatusInput): { state: string; uuid: string; people: string } {
+export function panelText(s: StatusInput): {
+  state: string;
+  uuid: string;
+  people: string;
+  mic: string;
+} {
   return {
+    mic: s.mic === null ? 'MIC -' : PANEL_MIC[s.mic],
     state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
     uuid: `space ${s.uuid ?? '-'}`,
     people:

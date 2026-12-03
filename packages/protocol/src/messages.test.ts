@@ -4,6 +4,8 @@ import {
   encodeServerMessage,
   parseClientMessage,
   parseServerMessage,
+  AUDIO_SAMPLE_RATE,
+  MAX_AUDIO_FRAME_BYTES,
   PROTOCOL_VERSION,
   TEST_OBJECT_ID,
   type ClientMessage,
@@ -14,14 +16,14 @@ const json = (value: unknown) => JSON.stringify(value);
 
 describe('parseClientMessage', () => {
   test('accepts a hello for the current protocol version', () => {
-    expect(PROTOCOL_VERSION).toBe(2);
-    expect(parseClientMessage('{"type":"hello","protocol":2}')).toEqual({
+    expect(PROTOCOL_VERSION).toBe(3);
+    expect(parseClientMessage('{"type":"hello","protocol":3}')).toEqual({
       type: 'hello',
-      protocol: 2,
+      protocol: 3,
     });
   });
 
-  test.each([['not json'], ['{"type":"hello","protocol":1}'], ['{"type":"nope"}'], ['[]'], ['']])(
+  test.each([['not json'], ['{"type":"hello","protocol":2}'], ['{"type":"nope"}'], ['[]'], ['']])(
     'returns null for %j',
     (data) => {
       expect(parseClientMessage(data)).toBeNull();
@@ -66,14 +68,14 @@ describe('encodeClientMessage', () => {
 
 describe('encodeServerMessage', () => {
   test('encodes a welcome that parses back to the same object', () => {
-    const msg = { type: 'welcome', protocol: 2, roomId: 'r1', connectionId: 'c1' } as const;
+    const msg = { type: 'welcome', protocol: 3, roomId: 'r1', connectionId: 'c1' } as const;
     expect(JSON.parse(encodeServerMessage(msg))).toEqual(msg);
   });
 });
 
 describe('parseServerMessage', () => {
   test('accepts a welcome with the connection id', () => {
-    const msg = { type: 'welcome', protocol: 2, roomId: 'r1', connectionId: 'c1' };
+    const msg = { type: 'welcome', protocol: 3, roomId: 'r1', connectionId: 'c1' };
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });
 
@@ -92,7 +94,7 @@ describe('parseServerMessage', () => {
 
   test.each([
     ['not json'],
-    ['{"type":"welcome","protocol":2,"roomId":"r1"}'],
+    ['{"type":"welcome","protocol":3,"roomId":"r1"}'],
     ['{"type":"hello","protocol":2}'],
   ])('returns null for %j', (data) => {
     expect(parseServerMessage(data)).toBeNull();
@@ -110,5 +112,46 @@ describe('participants', () => {
   test('an entry without connectionId is refused', () => {
     const msg = { type: 'participants', participants: [{ userId: 'u1', name: 'A', space: null }] };
     expect(parseServerMessage(json(msg))).toBeNull();
+  });
+});
+
+describe('speech (spec 0005)', () => {
+  test.each([
+    ['mic on', { type: 'mic', on: true }],
+    ['mic off', { type: 'mic', on: false }],
+    ['speech end', { type: 'speech-end' }],
+  ])('a client %s message parses', (_, msg) => {
+    expect(parseClientMessage(json(msg))).toEqual(msg);
+  });
+
+  test('a mic message without on is refused', () => {
+    expect(parseClientMessage('{"type":"mic"}')).toBeNull();
+  });
+
+  test('a caption round-trips', () => {
+    const msg = {
+      type: 'caption',
+      connectionId: 'c1',
+      utteranceId: 'u1',
+      text: 'こんにちは',
+      final: false,
+    } as const;
+    expect(parseServerMessage(encodeServerMessage(msg))).toEqual(msg);
+  });
+
+  test('a caption longer than 2000 characters is refused', () => {
+    const msg = {
+      type: 'caption',
+      connectionId: 'c1',
+      utteranceId: 'u1',
+      text: 'あ'.repeat(2001),
+      final: true,
+    };
+    expect(parseServerMessage(json(msg))).toBeNull();
+  });
+
+  test('audio is 16 kHz, at most 200 ms per frame', () => {
+    expect(AUDIO_SAMPLE_RATE).toBe(16000);
+    expect(MAX_AUDIO_FRAME_BYTES).toBe(6400);
   });
 });

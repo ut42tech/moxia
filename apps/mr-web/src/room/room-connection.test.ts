@@ -33,7 +33,7 @@ class FakeSocket {
 }
 
 const ROOM = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
-const welcome = { type: 'welcome', protocol: 2, roomId: ROOM, connectionId: 'c1' };
+const welcome = { type: 'welcome', protocol: 3, roomId: ROOM, connectionId: 'c1' };
 
 function setup() {
   let socket: FakeSocket | undefined;
@@ -61,7 +61,7 @@ test('joins with a ticket, says hello and resolves on welcome', async () => {
   const ws = await opened();
   expect(ws.url).toBe(`wss://api.test/rooms/${ROOM}/connect?ticket=tk`);
   ws.open();
-  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 2 });
+  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 3 });
   ws.receive(welcome);
   await expect(joined).resolves.toBeUndefined();
 });
@@ -182,4 +182,37 @@ test('delivers heads and items to their listeners until unsubscribed', async () 
   ws.receive(head);
   expect(heads).toEqual([head]);
   expect(items).toEqual([item]);
+});
+
+test('sends audio as a binary frame once open, and drops it otherwise', async () => {
+  const { connection, opened } = setup();
+  const pcm = new ArrayBuffer(3200);
+  connection.sendAudio(pcm);
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  connection.sendAudio(pcm);
+  expect(ws.sent.filter((d) => (d as unknown) instanceof ArrayBuffer)).toEqual([pcm]);
+});
+
+test('delivers captions to their listeners', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  const got: unknown[] = [];
+  connection.onCaption((m) => got.push(m));
+  const caption = {
+    type: 'caption',
+    connectionId: 'c2',
+    utteranceId: 'u1',
+    text: 'こんにちは',
+    final: false,
+  };
+  ws.receive(caption);
+  expect(got).toEqual([caption]);
 });

@@ -6,6 +6,9 @@ import { roomLabel } from '../room/room-label';
 import { RoomLink } from '../room/room-link';
 import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
+import { MicController } from '../speech/mic-controller';
+import { Microphone } from '../speech/microphone';
+import { CaptionViewSystem } from './caption-view';
 import { HeadSyncSystem } from './head-sync';
 import { requestSharedFeature } from './shared-feature';
 import { StatusPanelSystem } from './status-panel';
@@ -41,9 +44,14 @@ export async function startScene(
   const value = token();
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
   const link = new RoomLink(connection);
-  showStatus(link, roomLabel(room));
+  const mic = new MicController(new Microphone(), connection);
+  showStatus(link, roomLabel(room), mic);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
-    () => link.setHello(`welcome from room ${room.id}`),
+    () => {
+      link.setHello(`welcome from room ${room.id}`);
+      // A microphone turned on before the socket opened told nobody.
+      mic.announce();
+    },
     (error: unknown) => link.setHello(error instanceof Error ? error : new Error(String(error))),
   );
   connection.onClosed((code) => link.setHello(new Error(`disconnected (${code})`)));
@@ -51,12 +59,19 @@ export async function startScene(
   if (navigator.xr) requestSharedFeature(navigator.xr);
   const world = await World.create(container, sharedSpaceOptions());
   world.globals.room = link;
+  world.globals.mic = mic;
   world.registerSystem(HeadSyncSystem);
+  world.registerSystem(CaptionViewSystem);
   world.registerSystem(TestObjectSystem);
   world.registerSystem(StatusPanelSystem);
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);
+    // Spec 0005: on when the browser allows it here; otherwise the panel's button.
+    void mic.start();
   });
-  xr.addEventListener('sessionend', () => link.endSession());
+  xr.addEventListener('sessionend', () => {
+    mic.stop();
+    link.endSession();
+  });
 }

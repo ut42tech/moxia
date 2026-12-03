@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import { bindings, defineConfig, triggers } from 'cf/config';
+import { CLOUDFLARE_ACCOUNT } from '../../cloudflare-account.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 /** mr-web's dev origins: localhost and this machine's LAN addresses, which headsets use. */
@@ -21,6 +22,7 @@ export const PRODUCTION_DB_ID = '87f41518-e93c-4fa9-8bca-09b0f6a162ba';
 export default defineConfig(({ mode }) => {
   const dev = mode === 'development';
   return {
+    accountId: CLOUDFLARE_ACCOUNT,
     worker: {
       name: 'moxia-auth',
       compatibilityDate: '2026-11-27',

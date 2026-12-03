@@ -1,6 +1,8 @@
 <!--
-  The status panel on the left hand (spec 0001): alignment state, shared-space UUID and how
-  many are in the room. ASCII only; src/scene/status-panel.ts sets the three texts.
+  The status panel on the left hand (spec 0001, 0005): alignment state, shared-space UUID,
+  how many are in the room, and the microphone with its level against the gate's threshold.
+  ASCII only; src/scene/status-panel.ts sets the texts, the level width, the threshold mark
+  and handles the button. The user's own caption is a sprite under the panel.
 -->
 <style>
   .root {
@@ -42,6 +44,40 @@
   .line:dark {
     color: #dddfe3;
   }
+
+  .meter {
+    width: 360px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #c9cbd1;
+    flex-direction: row;
+  }
+
+  .meter:dark {
+    background-color: #3a3b40;
+  }
+
+  .level {
+    width: 0px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #2f9e44;
+  }
+
+  .threshold {
+    position-type: absolute;
+    width: 3px;
+    height: 22px;
+    margin-top: -4px;
+    background-color: #e8590c;
+  }
+
+  .button {
+    justify-content: flex-start;
+    margin-left: 20px;
+    margin-right: 20px;
+    margin-bottom: 20px;
+  }
 </style>
 <Panel class="root">
   <div class="content">
@@ -49,5 +85,16 @@
     <span id="state" class="state">NOT IN MR</span>
     <span id="uuid" class="line">space -</span>
     <span id="people" class="line">joining...</span>
+    <span id="mic" class="line">MIC -</span>
+    <div class="meter">
+      <div id="level" class="level"></div>
+      <div id="threshold" class="threshold"></div>
+    </div>
   </div>
+  <Button id="mic-toggle" class="button">
+    <ButtonIcon>
+      <Mic></Mic>
+    </ButtonIcon>
+    <ButtonLabel>Mic on / off</ButtonLabel>
+  </Button>
 </Panel>

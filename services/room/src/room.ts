@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
+import type { Transcriber } from 'agents/voice/types';
 import {
   encodeServerMessage,
+  MAX_AUDIO_FRAME_BYTES,
   parseClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
@@ -15,16 +17,25 @@ import {
   type RoomUser,
   type RoomWiring,
 } from '@moxia/protocol/rpc';
+import { RoomLog } from './room-log';
 import { RoomRecord } from './room-record';
+import { speechTranscriber } from './speech-config';
+import { SpeechStream } from './speech-stream';
 import { TestObject } from './test-object';
 import { agentStub } from './stubs';
 
 /**
  * Who is on a socket: the user api sent from the room ticket (ADR 0012), this connection's
- * id, whether it has said hello, and the shared-space UUID it reported (ADR 0003). Only
- * joined sockets are listed and sent room state.
+ * id, whether it has said hello, the shared-space UUID it reported (ADR 0003), and whether
+ * its microphone is on (spec 0005). Only joined sockets are listed and sent room state.
+ * Kept in the attachment, so it survives the room being evicted.
  */
-type Attachment = RoomUser & { connectionId: string; joined: boolean; space: string | null };
+type Attachment = RoomUser & {
+  connectionId: string;
+  joined: boolean;
+  space: string | null;
+  mic: boolean;
+};
 
 /**
  * One Durable Object per room (ADR 0010), named by the room's id. It is the only writer of
@@ -33,6 +44,14 @@ type Attachment = RoomUser & { connectionId: string; joined: boolean; space: str
 export class Room extends DurableObject<Env> implements RoomRpc {
   private readonly record = new RoomRecord(this.env.DB);
   private readonly testObject = new TestObject(this.ctx.storage);
+  private readonly log = new RoomLog(this.env.DB);
+  /** Speech to text; tests replace it with a fake. */
+  transcriber: Transcriber = speechTranscriber(this.env.AI);
+  /**
+   * Each connection's speech stream, by connection id. Only in memory: after an eviction the
+   * next frame from a connection whose microphone is on opens a new one.
+   */
+  private readonly streams = new Map<string, SpeechStream>();
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -51,6 +70,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       connectionId: crypto.randomUUID(),
       joined: false,
       space: null,
+      mic: false,
     } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -58,8 +78,12 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
     // Frames queued behind one that closed the socket are still delivered; drop them.
     if (ws.readyState !== WebSocket.OPEN) return;
-    const msg = typeof data === 'string' ? parseClientMessage(data) : null;
     const attachment = ws.deserializeAttachment() as Attachment;
+    if (typeof data !== 'string') {
+      this.audio(ws, attachment, data);
+      return;
+    }
+    const msg = parseClientMessage(data);
     if (msg === null) {
       ws.close(1008, 'invalid message');
       return;
@@ -105,6 +129,13 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         ws.serializeAttachment({ ...attachment, space: msg.uuid } satisfies Attachment);
         this.broadcastParticipants();
         return;
+      case 'mic':
+        ws.serializeAttachment({ ...attachment, mic: msg.on } satisfies Attachment);
+        if (!msg.on) await this.stopSpeech(attachment.connectionId);
+        return;
+      case 'speech-end':
+        this.streams.get(attachment.connectionId)?.speechEnd();
+        return;
       case 'head': {
         // Poses are relayed, never stored (ADR 0010).
         const others = this.joined().filter((other) => other !== ws);
@@ -136,6 +167,41 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     }
   }
 
+  /** A binary frame: voiced audio from a joined connection whose microphone is on. */
+  private audio(ws: WebSocket, attachment: Attachment, data: ArrayBuffer): void {
+    if (!attachment.joined || !attachment.mic || data.byteLength > MAX_AUDIO_FRAME_BYTES) {
+      ws.close(1008, 'unexpected audio');
+      return;
+    }
+    this.speech(attachment).audio(data);
+  }
+
+  /** The connection's speech stream, opened on first use. */
+  private speech({ connectionId, roomId, userId }: Attachment): SpeechStream {
+    let stream = this.streams.get(connectionId);
+    if (stream === undefined) {
+      stream = new SpeechStream(this.transcriber, {
+        caption: (caption) =>
+          this.broadcast(this.joined(), { type: 'caption', connectionId, ...caption }),
+        utterance: (utterance) => {
+          this.log.add({ ...utterance, roomId, userId }).catch((error: unknown) => {
+            console.error('could not write an utterance', error);
+          });
+        },
+      });
+      this.streams.set(connectionId, stream);
+    }
+    return stream;
+  }
+
+  /** Ends and closes a connection's speech stream; what was already said is still written. */
+  private async stopSpeech(connectionId: string): Promise<void> {
+    const stream = this.streams.get(connectionId);
+    if (stream === undefined) return;
+    this.streams.delete(connectionId);
+    await stream.close();
+  }
+
   private sendItem(sockets: WebSocket[], state: ItemState): void {
     this.broadcast(sockets, { type: 'item', ...state });
   }
@@ -145,12 +211,15 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     this.broadcastParticipants(ws);
     const { connectionId } = ws.deserializeAttachment() as Attachment;
     const remaining = this.joined(ws);
+    // Not awaited before tidying up: ending the utterance waits for the model.
+    const speech = this.stopSpeech(connectionId);
     if (remaining.length === 0) {
       await this.testObject.clear();
-      return;
+    } else {
+      const dropped = await this.testObject.dropHeldBy(connectionId);
+      if (dropped !== null) this.sendItem(remaining, dropped);
     }
-    const dropped = await this.testObject.dropHeldBy(connectionId);
-    if (dropped !== null) this.sendItem(remaining, dropped);
+    await speech;
   }
 
   override async webSocketClose(ws: WebSocket): Promise<void> {
