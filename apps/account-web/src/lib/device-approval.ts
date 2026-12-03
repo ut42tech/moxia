@@ -18,7 +18,7 @@ export interface DeviceApprovalApi {
   decide(userCode: string, approve: boolean): Promise<boolean>;
 }
 
-const CLIENT_NAMES: Record<string, string> = { 'mr-web': 'moxia（ヘッドセット）' };
+const CLIENT_NAMES: Record<string, string> = { 'mr-web': 'Moxia（ヘッドセット）' };
 
 /** The name shown for a device client id. */
 export function clientName(clientId: string): string {

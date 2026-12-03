@@ -40,7 +40,7 @@ export function SignInPage({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1>moxia にサインイン</h1>
+          <h1>Moxia にサインイン</h1>
         </CardTitle>
         <CardDescription>
           スマートフォンかパソコンで次のアドレスを開き、コードを入力してください。

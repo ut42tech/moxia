@@ -74,7 +74,7 @@ export function InvitePage({ token, api }: { token: string; api: InviteApi }) {
         <Card>
           <CardHeader>
             <CardTitle>
-              <h1>moxia のアカウントを作成</h1>
+              <h1>Moxia のアカウントを作成</h1>
             </CardTitle>
             <CardDescription>
               {name}（{email}）のパスキーをこの端末に作成します。パスワードは使いません。

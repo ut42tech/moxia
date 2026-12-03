@@ -80,7 +80,7 @@ These are not in the design. Each one can be changed in review.
 - **No device label.** The plugin stores only `clientId` and `scope`. A label such as the
   user agent would mean extending its schema with text that anyone can forge. What actually
   identifies the device is the code: the headset and the approval page both show it large, as
-  `ABCD-EFGH`, next to the app's name ("moxia（ヘッドセット）" for `mr-web`) and the account
+  `ABCD-EFGH`, next to the app's name ("Moxia（ヘッドセット）" for `mr-web`) and the account
   that will be signed in.
 - **Code lifetime and interval stay at the plugin's defaults** (30 minutes, 5 seconds).
   Shorter codes would only mean more new codes while someone walks over to a computer.
@@ -254,7 +254,7 @@ do not change the plugin options to make it pass.
   export function createDeviceApprovalApi(client?: typeof authClient): DeviceApprovalApi;
   export const deviceApprovalApi: DeviceApprovalApi;
   /** The name shown for a device client id. */
-  export function clientName(clientId: string): string; // 'mr-web' → 'moxia（ヘッドセット）', else the id
+  export function clientName(clientId: string): string; // 'mr-web' → 'Moxia（ヘッドセット）', else the id
   /** 'abcdefgh' or 'ABCD-EFGH' → 'ABCD-EFGH'. */
   export function formatUserCode(code: string): string;
   ```
@@ -284,7 +284,7 @@ do not change the plugin options to make it pass.
     with `ABCD-EFGH`.
   - `shows the code, then signs in with a passkey, then claims`: the order of calls is
     `signOut, signIn, claim`.
-  - `shows the account and the app before deciding`: the name, the email, 「moxia（ヘッドセット）」
+  - `shows the account and the app before deciding`: the name, the email, 「Moxia（ヘッドセット）」
     and `ABCD-EFGH` are visible, with 「承認」 and 「拒否」 buttons.
   - `approving signs out afterwards`, and `denying signs out afterwards`: the last call is
     `signOut`. The page says the headset is signed in, or that it was refused.

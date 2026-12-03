@@ -5,8 +5,8 @@
 
 ## Goal
 
-Each person has their own moxia account, so their agent knows them across rooms, sessions
-and devices. Signing in a headset should not need typing on the headset, and moxia should
+Each person has their own Moxia account, so their agent knows them across rooms, sessions
+and devices. Signing in a headset should not need typing on the headset, and Moxia should
 never store a password.
 
 ## Behavior
@@ -16,7 +16,7 @@ never store a password.
    Opening it on a phone or computer creates the account's passkey. An account has a
    display name and an email address, which identifies the account: one address, one
    account (an alias such as `name+lab@…` makes a separate account). There is no password,
-   and moxia sends no email; the address is not typed to sign in.
+   and Moxia sends no email; the address is not typed to sign in.
 2. **Signing in a headset.** A headset that is not signed in shows only the sign-in screen:
    a short code and the address of the approval page. The person opens the address on a
    phone or computer and types the code, signs in there with a passkey, sees which device is
@@ -30,9 +30,9 @@ never store a password.
    or the session expires. The account's name is visible before entering mixed reality.
 5. **Switching accounts on a headset.** "Sign out" ends the headset's session and shows a
    new code, so the next person can sign it in as their own account.
-6. **Only signed-in users use moxia.** The room list, rooms and agents need a signed-in
+6. **Only signed-in users use Moxia.** The room list, rooms and agents need a signed-in
    account. Without one, the app and the API offer nothing but sign-in.
-7. **One place to sign in.** Invite links and approvals open moxia's account pages on the
+7. **One place to sign in.** Invite links and approvals open Moxia's account pages on the
    auth host. Whichever app or device a person comes from, they register and use their
    passkeys on the same pages.
 

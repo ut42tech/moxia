@@ -7,7 +7,7 @@
 ## Context
 
 In the first app, everyone is in the same physical room. People hear each other directly
-and see each other through passthrough, so moxia does not carry voice or video between
+and see each other through passthrough, so Moxia does not carry voice or video between
 them. What does have to move in real time:
 
 - head and hand poses, and edits to shared objects, between headsets;
@@ -29,7 +29,7 @@ between participants, which this app does not need.
   - Messages are the Zod-defined protocol (ADR 0008); microphone audio is sent as binary
     frames on the same connection.
   - Clients send poses at a fixed rate (20 to 30 Hz) and interpolate others' poses.
-- moxia relays **no voice or video between users** in co-located rooms.
+- Moxia relays **no voice or video between users** in co-located rooms.
 - **When a client is remote** (e.g. a future `vr-web`), voice and video between people use
   **Cloudflare Realtime**: RealtimeKit for ready-made calls, or Realtime SFU for control
   over tracks. The SFU's WebSocket adapter streams participants' audio as PCM to a

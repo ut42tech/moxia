@@ -1,5 +1,5 @@
 /**
- * The Cloudflare account moxia's Workers deploy to and its dev server's remote bindings
+ * The Cloudflare account Moxia's Workers deploy to and its dev server's remote bindings
  * (room's AI) use. Not a secret. Each Worker's cloudflare.config.ts sets it, so `cf` and
  * `pnpm dev` need no `CLOUDFLARE_ACCOUNT_ID` although the login can see several accounts.
  *
