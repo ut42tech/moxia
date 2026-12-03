@@ -1,0 +1,10 @@
+{
+  "name": "moxia",
+  "short_name": "moxia",
+  "description": "Mixed reality with a personal AI agent for everyone in the room.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a"
+}
