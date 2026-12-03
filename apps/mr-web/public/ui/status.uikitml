@@ -1,6 +1,7 @@
 <!--
   The status panel on the left hand (spec 0001): alignment state, shared-space UUID and how
-  many are in the room. ASCII only; src/scene/status-panel.ts sets the three texts.
+  many are in the room, and how the shared space request went. ASCII only;
+  src/scene/status-panel.ts sets the texts.
 -->
 <style>
   .root {
@@ -48,6 +49,7 @@
     <span class="title">MOXIA</span>
     <span id="state" class="state">NOT IN MR</span>
     <span id="uuid" class="line">space -</span>
+    <span id="note" class="line"></span>
     <span id="people" class="line">joining...</span>
   </div>
 </Panel>

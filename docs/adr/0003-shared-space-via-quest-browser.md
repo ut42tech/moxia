@@ -26,8 +26,10 @@ opened with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
 
 - Request `'shared'` as an optional feature by wrapping `requestSession` and `offerSession`
   before `World.create`, adding it to `optionalFeatures`.
-- Use `shared` as IWSDK's reference space, as the browser sample does. If it is not
-  granted, fall back to `local-floor` and report that the client is not co-located.
+- Use `shared` as the session's reference space, as the browser sample does: IWSDK opens
+  the session in `local-floor`, and on the first frame the client asks for `shared` and
+  sets it as three.js's reference space. If it is not granted, keep `local-floor` and
+  report that the client is not co-located.
 - In a co-located session, the shared space is the moxia room's coordinate space. Public
   content and participant poses are stored and synced in it (architecture rule 4).
 - Alignment is decided with the moxia room, not guessed. A client-side `SharedSpace`
@@ -64,6 +66,12 @@ opened with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
   The client reads the UUID from the granted space's `UUId`, as Quest Browser's sample does,
   else `uuid`, and shows it on the left-hand panel; the headset check confirms the name and
   how long `reset` takes. The emulator never grants `shared`, so it runs the fallback.
+- The first headset check (2026-12-03, two Quest 3) stayed "not co-located": the build asked
+  IWSDK to use `shared` from the start, so the space was requested before the first frame;
+  the likely cause is that this was refused and IWSDK fell back to `local-floor` (not
+  confirmed: the build did not show why). Lag, scale and movement matched. The client now
+  asks on the first frame, as the sample does, and the left-hand panel shows whether
+  `shared` was granted and how the request went, so a further failure tells which.
 - Depends on an experimental browser feature that may change with Quest Browser updates,
   which install automatically. Each headset needs the flag enabled.
 - Only works between Quest headsets in one physical room. Whether it needs internet

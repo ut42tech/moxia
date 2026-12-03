@@ -7,6 +7,7 @@ const base: StatusInput = {
   participants: ['A', 'B'],
   alignment: null,
   uuid: null,
+  note: null,
   heads: [],
   item: null,
 };
@@ -63,6 +64,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     ],
     alignment: 'local' as const,
     uuid: null,
+    note: 'shared: granted, space ok',
     heads: new Map([['b', { position: [1, 1.5, -0.5], quaternion: [0, 0, 0, 1] }]]),
     item: { itemId: 'test-object', position: [0, 1, -1], quaternion: [0, 0, 0, 1], heldBy: 'b' },
     nameOf: (id: string) => (id === 'b' ? 'B' : id),
@@ -73,6 +75,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     participants: ['A', 'B'],
     alignment: 'local',
     uuid: null,
+    note: 'shared: granted, space ok',
     heads: [{ name: 'B', position: [1, 1.5, -0.5] }],
     item: { position: [0, 1, -1], holderName: 'B' },
   });
@@ -82,6 +85,7 @@ test('the hand panel uses ASCII only: the state, the uuid and how many are in th
   expect(panelText({ ...base, alignment: 'pending', uuid: 'U1' })).toEqual({
     state: 'ALIGNING',
     uuid: 'space U1',
+    note: '',
     people: '2 in room',
   });
   expect(panelText({ ...base, alignment: 'aligned', uuid: 'U1' }).state).toBe('ALIGNED (shared)');
@@ -91,4 +95,12 @@ test('the hand panel uses ASCII only: the state, the uuid and how many are in th
   });
   expect(panelText({ ...base, participants: null }).people).toBe('joining...');
   expect(panelText({ ...base, hello: new Error('closed') }).people).toBe('disconnected');
+});
+
+test('how the shared space request went follows the space line and is on the panel', () => {
+  const note = 'shared: not granted, NotSupportedError: no';
+  const lines = statusLines({ ...base, alignment: 'local', note });
+  expect(lines.slice(3, 5)).toEqual(['space: 同じ場所にいません (-)', note]);
+  expect(panelText({ ...base, alignment: 'local', note }).note).toBe(note);
+  expect(panelText(base).note).toBe('');
 });

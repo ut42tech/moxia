@@ -1,32 +1,16 @@
 import type { RoomSummary } from '@moxia/protocol';
-import { World, type WorldOptions } from '@iwsdk/core';
+import { World } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
 import { RoomConnection } from '../room/room-connection';
 import { roomLabel } from '../room/room-label';
 import { RoomLink } from '../room/room-link';
-import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
 import { HeadSyncSystem } from './head-sync';
 import { requestSharedFeature } from './shared-feature';
+import { requestSharedSpace, type SharedRequestSession } from './shared-request';
 import { StatusPanelSystem } from './status-panel';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
-
-/**
- * IWSDK's options with Quest Browser's shared space as the reference space (ADR 0003). The
- * config file's schema has no `shared`, so it is set here; IWSDK falls back to
- * `local-floor` where the browser does not grant it (the emulator, the flag off).
- */
-function sharedSpaceOptions(): WorldOptions {
-  const xr = projectOptions.xr ?? {};
-  return {
-    ...projectOptions,
-    xr: {
-      ...xr,
-      referenceSpace: { type: 'shared', fallbackOrder: ['local-floor'] },
-    },
-  } as unknown as WorldOptions;
-}
 
 /**
  * Joins `room`, creates the IWSDK World in the container and registers the systems. Call
@@ -49,14 +33,29 @@ export async function startScene(
   connection.onClosed((code) => link.setHello(new Error(`disconnected (${code})`)));
 
   if (navigator.xr) requestSharedFeature(navigator.xr);
-  const world = await World.create(container, sharedSpaceOptions());
+  // IWSDK opens the session in `local-floor` (its default); the shared space replaces it on
+  // the first frame (ADR 0003).
+  const world = await World.create(container, projectOptions);
   world.globals.room = link;
   world.registerSystem(HeadSyncSystem);
   world.registerSystem(TestObjectSystem);
   world.registerSystem(StatusPanelSystem);
   const xr = world.renderer.xr;
+  let sessions = 0;
   xr.addEventListener('sessionstart', () => {
-    link.startSession(xr.getReferenceSpace() as SpaceSource | null);
+    const session = xr.getSession();
+    if (session === null) return;
+    const current = ++sessions;
+    link.beginSession();
+    void requestSharedSpace(session as unknown as SharedRequestSession).then(({ space, note }) => {
+      if (current !== sessions) return;
+      console.info(`[moxia] ${note}`);
+      if (space !== null) xr.setReferenceSpace(space as unknown as XRReferenceSpace);
+      link.startSession(space, note);
+    });
   });
-  xr.addEventListener('sessionend', () => link.endSession());
+  xr.addEventListener('sessionend', () => {
+    sessions++;
+    link.endSession();
+  });
 }

@@ -141,3 +141,30 @@ test('a head not updated for 2.5 s is stale (its person left mixed reality)', ()
   connection.head({ type: 'head', connectionId: 'b', ...pose });
   expect(link.freshHeads().get('b')).toEqual(pose);
 });
+
+test('between the session start and the shared space answer it is pending and hidden', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  let changes = 0;
+  link.onChange(() => changes++);
+  link.beginSession();
+  expect(link.alignment).toBe('pending');
+  expect(link.visible).toBe(false);
+  expect(changes).toBe(1);
+  link.startSession(null, 'shared: not granted, NotSupportedError: no');
+  expect(link.alignment).toBe('local');
+  expect(link.visible).toBe(true);
+  expect(link.note).toBe('shared: not granted, NotSupportedError: no');
+});
+
+test('a session that ends before the answer leaves mixed reality and clears the note', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.startSession(shared('U1'), 'shared: granted, space ok');
+  link.endSession();
+  link.beginSession();
+  expect(link.note).toBeNull();
+  link.endSession();
+  expect(link.alignment).toBeNull();
+  expect(link.visible).toBe(false);
+});

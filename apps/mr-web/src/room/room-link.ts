@@ -24,6 +24,10 @@ export class RoomLink {
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
   private space: SharedSpace | null = null;
+  /** A session started and its shared space is still being asked for. */
+  private starting = false;
+  /** How the request for the shared space went, for the hand panel (ADR 0003). */
+  note: string | null = null;
   private stopSpace: (() => void) | null = null;
   private readonly listeners = new Set<() => void>();
 
@@ -37,7 +41,7 @@ export class RoomLink {
   }
 
   get alignment(): Alignment | null {
-    return this.space?.alignment ?? null;
+    return this.space?.alignment ?? (this.starting ? 'pending' : null);
   }
 
   get uuid(): string | null {
@@ -76,9 +80,17 @@ export class RoomLink {
     this.changed();
   }
 
-  /** An XR session started with `source` as its reference space. */
-  startSession(source: SpaceSource | null): void {
+  /** An XR session started; its shared space is asked for on the first frame. Pending until then. */
+  beginSession(): void {
     this.endSession();
+    this.starting = true;
+    this.changed();
+  }
+
+  /** The session's reference space is `source` (null: no shared space); `note` says why. */
+  startSession(source: SpaceSource | null, note: string | null = null): void {
+    this.endSession();
+    this.note = note;
     const space = new SharedSpace(source, (uuid) => this.connection.send({ type: 'space', uuid }));
     this.space = space;
     this.stopSpace = space.onChange(() => this.changed());
@@ -87,7 +99,13 @@ export class RoomLink {
   }
 
   endSession(): void {
-    if (this.space === null) return;
+    const starting = this.starting;
+    this.starting = false;
+    this.note = null;
+    if (this.space === null) {
+      if (starting) this.changed();
+      return;
+    }
     this.stopSpace?.();
     this.space.dispose();
     this.space = null;

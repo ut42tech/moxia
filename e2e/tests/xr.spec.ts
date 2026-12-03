@@ -18,6 +18,11 @@ test('the emulator enters mixed reality in a room and moves the headset', async 
     await page.getByRole('button', { name: '新しいルーム' }).click();
     await welcomedRoom(page);
     await enterXR(page);
+    // The shared space is asked for on the first frame; the emulator has none, so the answer
+    // is a refusal, shown with the space line (ADR 0003).
+    await expect(page.locator('pre', { hasText: 'space:' })).toContainText(
+      'space: 同じ場所にいません (-)\nshared: ',
+    );
     await setHeadPosition(page, { x: 1, y: 1.5, z: -0.5 });
     expect(await headPosition(page)).toEqual({ x: 1, y: 1.5, z: -0.5 });
   } finally {

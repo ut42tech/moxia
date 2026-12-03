@@ -413,5 +413,7 @@ via Vite+, Playwright with IWER for e2e.
      it before `setSession`; the sample asks after the first frame). Plan B: keep
      `local-floor` as IWSDK's reference space, request `shared` on the first XR frame, call
      `renderer.xr.setReferenceSpace(space)`, and start the session's `SharedSpace` with it.
+     Done after the first headset check (both stayed NOT CO-LOCATED): the panel's fourth
+     line now says whether `shared` was granted and how the request went.
      Tick spec 0001's criteria that passed; ADR 0003 → Accepted if 1–7 pass. 3+3S and three or
      more headsets stay open.

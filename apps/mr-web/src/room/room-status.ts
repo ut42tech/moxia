@@ -12,6 +12,8 @@ export type StatusInput = {
   /** null outside mixed reality. */
   alignment: Alignment | null;
   uuid: string | null;
+  /** How the request for the shared space went (ASCII), or null before it answered. */
+  note: string | null;
   heads: { name: string; position: Vec3 }[];
   item: { position: Vec3; holderName: string | null } | null;
 };
@@ -44,6 +46,7 @@ export function statusLines(s: StatusInput): string[] {
     hello,
     `participants: ${s.participants === null ? '…' : s.participants.join(', ')}`,
     space,
+    ...(s.note === null ? [] : [s.note]),
     ...s.heads.map((h) => `head: ${h.name} ${at(h.position)}`),
     ...(s.item === null
       ? []
@@ -57,7 +60,7 @@ export function statusLines(s: StatusInput): string[] {
 export function linkStatus(
   link: Pick<
     RoomLink,
-    'hello' | 'participants' | 'alignment' | 'uuid' | 'heads' | 'item' | 'nameOf'
+    'hello' | 'participants' | 'alignment' | 'uuid' | 'note' | 'heads' | 'item' | 'nameOf'
   >,
   roomLabel: string,
 ): StatusInput {
@@ -67,6 +70,7 @@ export function linkStatus(
     participants: link.participants?.map((p) => p.name) ?? null,
     alignment: link.alignment,
     uuid: link.uuid,
+    note: link.note,
     heads: [...link.heads].map(([id, pose]) => ({
       name: link.nameOf(id),
       position: pose.position,
@@ -91,10 +95,16 @@ const PANEL_STATES: Record<Alignment, string> = {
  * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
  * shows the state, the UUID and a head count; the names are on the page's status view.
  */
-export function panelText(s: StatusInput): { state: string; uuid: string; people: string } {
+export function panelText(s: StatusInput): {
+  state: string;
+  uuid: string;
+  note: string;
+  people: string;
+} {
   return {
     state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
     uuid: `space ${s.uuid ?? '-'}`,
+    note: s.note ?? '',
     people:
       s.hello instanceof Error
         ? 'disconnected'
