@@ -80,3 +80,25 @@ mono linear16, sent in 100 ms chunks at real-time pace):
 - In one physical room every microphone hears every speaker, so streams overlap. How the
   room drops duplicates and assigns speakers is still open (`docs/architecture.md`); the
   per-participant streams, timestamps and Nova-3's diarization are the inputs for it.
+
+## Update 2026-12-04: built in `services/room` (spec 0005)
+
+- The room opens its streams through the Workers AI binding (`env.AI.run(model, params,
+  { websocket: true })`), using `WorkersAINova3STT` from the Agents SDK (`agents/voice`)
+  directly inside the Room Durable Object, without the SDK's `Agent` class. No API token
+  is needed. In development the binding is remote, so `pnpm dev` needs the Cloudflare login
+  and `CLOUDFLARE_ACCOUNT_ID`.
+- Checked with a synthesized Japanese sentence through the binding: interim results about
+  1.5 s after speech started, the final result about 0.4 s after it ended. "moxia" was
+  heard as 「目社」.
+- Keyterms are not passed: with `keyterm` (as an array or a string) Workers AI closed the
+  stream at once. Product terms are therefore not boosted; revisit if Workers AI documents
+  the parameter, or if Deepgram's own API is used through the gateway.
+- AI Gateway is not on this route yet: the SDK's session does not take a gateway option.
+  The gateway's logs and limits do not cover speech until that is added (a hand-written
+  session or a change upstream).
+- The SDK's session has no `Finalize` or `KeepAlive`; the room feeds 500 ms of silence when
+  a client's voiced segment ends (the model's 300 ms endpointing closes the utterance) and
+  100 ms of silence after 5 s without audio.
+- Duplicate speakers are handled for now by each headset sending only its wearer's voice
+  above a loudness threshold (spec 0005).
