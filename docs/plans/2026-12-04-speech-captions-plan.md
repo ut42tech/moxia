@@ -197,6 +197,15 @@ scene systems draw them above heads and on the left-hand panel.
   socket and sends `{"type":"Finalize"}`, `{"type":"KeepAlive"}` and
   `{"type":"CloseStream"}` as text.
 
+- [ ] **Step 0: Library first.** The Agents SDK ships `WorkersAINova3STT` in `agents/voice`.
+  Install `agents` in `services/room` and read the class's types. If it can be used from
+  a plain Durable Object (without `withVoiceInput`/`Agent`), takes `language: 'ja'`
+  (or raw model params) and keyterms, and exposes interim/final results and finalize,
+  wrap it as the `OpenTranscriber` and skip the hand-written socket code and
+  `parseDeepgramResult` below. Otherwise remove the dependency and continue. Record which
+  way in the commit message. Using `withVoiceInput`/`VoiceClient` whole is ruled out:
+  they need the `Agent` class and their own WebSocket (ADR 0014), and stream for the
+  whole call.
 - [ ] **Step 1: Tests** for `parseDeepgramResult`: an interim result, a `speech_final`
   result, a `from_finalize` result, a `Metadata` message (null), and bad JSON (null).
   Use small hand-written JSON objects in Deepgram's documented shape.
