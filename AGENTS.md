@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-See `docs/architecture.md` (ADR 0004–0025; 0003 Proposed until verified). Every
+See `docs/architecture.md` (ADR 0003–0025). Every
 part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client. Static files only (ADR 0022): `src/pages/` are the
