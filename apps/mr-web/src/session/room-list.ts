@@ -36,6 +36,22 @@ export async function fetchRooms(
   return rooms;
 }
 
+/** One room, or null when api has no such room. */
+export async function fetchRoom(
+  api: string,
+  token: string,
+  id: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<RoomSummary | null> {
+  const res = await fetchFn(`${api}/rooms/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`room refused: ${res.status}`);
+  return ((await res.json()) as { room: RoomSummary }).room;
+}
+
 /** A new, untitled room. */
 export async function createRoom(
   api: string,

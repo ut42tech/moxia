@@ -29,9 +29,10 @@ See `docs/architecture.md` (ADR 0004–0025; 0003 Proposed until verified). Ever
 part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client. Static files only (ADR 0022): `src/pages/` are the
-  React pages before mixed reality (sign-in), `src/scene/` is the IWSDK scene, and
-  `src/session/` is the device sign-in flow and the stored token (no DOM). Its own
-  `AGENTS.md` covers IWSDK.
+  React pages before mixed reality (sign-in, room list), `src/scene/` is the IWSDK scene,
+  `src/room/` is the room connection and its state (shared space, heads, the shared item;
+  no DOM, no IWSDK), and `src/session/` is the device sign-in flow and the stored token (no
+  DOM). Its own `AGENTS.md` covers IWSDK.
 - `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey;
   `/device`: approve a headset's code).
 - `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
@@ -103,6 +104,33 @@ names).
   bundles an older Vitest, and the Workers tests fail.
 
 Run `pnpm check && pnpm test` before declaring work done.
+
+## IWSDK tools for agents
+
+mr-web was scaffolded with IWSDK's agent tooling: skills, rules and a code-review agent in
+`apps/mr-web/.claude/`, and `apps/mr-web/AGENTS.md`. Claude Code loads them only when it is
+started in `apps/mr-web`. From anywhere else, read the skill's `SKILL.md` before working in
+its area (for example `iwsdk-grab`, `iwsdk-ui`, `iwsdk-debug`), and use the CLI, which has
+the same tools as the MCP servers: `cd apps/mr-web && pnpm exec iwsdk <domain> <action>`
+(`xr`, `browser`, `ui`, `ecs`, `scene`, `reference`).
+
+- Once per clone, in `apps/mr-web`: `pnpm exec iwsdk adapter sync --tools claude` writes the
+  git-ignored `.mcp.json` (absolute paths, so it is not committed; revert its reordering of
+  `.claude/settings.json`), and `pnpm exec iwsdk reference warmup` builds the API search
+  (`pnpm exec iwsdk reference search --input-json '{"query":"…"}'`).
+- `pnpm dev` runs mr-web under `iwsdk dev`, with a managed browser that the `xr`, `browser`,
+  `ui` and `ecs` commands drive. Sign in there once. The scene starts only in a room, and
+  `?room=<id>` keeps the room across ordinary reloads, so after a code change the commands
+  work again without picking the room (`iwsdk dev status` → `browserCommandReady`). A change
+  to the asset or component manifest makes IWSDK reload to `/?__iwsdk_preview_reload=…`,
+  which drops `?room=`; pick the room again (`browser snapshot`, then `browser interact`).
+- The managed browser is one user. Checks with several users are end-to-end tests: on the
+  local target, `e2e/src/xr.ts` drives each page's emulator through IWER's remote control
+  (`IWER_DEVICE.remote.dispatch`, as the CLI does). Setting `IWER_DEVICE.position` directly
+  does not stick: the emulator's DevUI rewrites it every frame.
+- The emulator renders in software, so two emulated sessions are heavy. Exit XR in the
+  managed browser (`iwsdk xr exit`) before `pnpm e2e`; on a loaded machine the two-user test
+  can still time out.
 
 ## Workflow
 

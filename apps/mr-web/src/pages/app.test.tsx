@@ -40,15 +40,26 @@ const room = { id: 'r1', title: '研究室', createdAt: 1, lastActiveAt: 1 };
 
 const rooms: RoomsApi = {
   list: async () => [room],
+  get: async (id) => (id === room.id ? room : null),
   create: async () => room,
   rename: async () => room,
 };
 
-function renderApp(state: SignInState) {
+function renderApp(state: SignInState, roomId: string | null = null, api: RoomsApi = rooms) {
   const session = fakeSession(state);
   const startScene = vi.fn(async (_container: HTMLDivElement, _room: unknown) => {});
-  render(<App session={session} rooms={rooms} startScene={startScene} onLeave={() => {}} />);
-  return { session, startScene };
+  const onRoomChange = vi.fn((_id: string | null) => {});
+  render(
+    <App
+      session={session}
+      rooms={api}
+      roomId={roomId}
+      onRoomChange={onRoomChange}
+      startScene={startScene}
+      onLeave={() => {}}
+    />,
+  );
+  return { session, startScene, onRoomChange };
 }
 
 describe('App', () => {
@@ -101,6 +112,43 @@ describe('App', () => {
     expect(startScene).toHaveBeenCalledTimes(1);
     expect(startScene.mock.calls[0][1]).toEqual(room);
     expect(screen.queryByRole('button', { name: 'サインアウト' })).toBeNull();
+  });
+
+  test('a picked room is put in the address, so a reload opens it again', async () => {
+    const { onRoomChange } = renderApp({ kind: 'signed-in', user: { id: 'u', name: 'A' } });
+    await userEvent.click(await screen.findByRole('button', { name: '研究室' }));
+    expect(onRoomChange).toHaveBeenCalledWith('r1');
+  });
+
+  test('a room in the address opens once signed in, without the list', async () => {
+    const { session, startScene } = renderApp({ kind: 'checking' }, 'r1');
+    expect(startScene).not.toHaveBeenCalled();
+    session.set({ kind: 'signed-in', user: { id: 'u', name: 'A' } });
+    await vi.waitFor(() => expect(startScene).toHaveBeenCalledTimes(1));
+    expect(startScene.mock.calls[0][1]).toEqual(room);
+  });
+
+  test('a room in the address that does not exist leaves the list and says so', async () => {
+    const { startScene, onRoomChange } = renderApp(
+      { kind: 'signed-in', user: { id: 'u', name: 'A' } },
+      'gone',
+    );
+    expect(await screen.findByText('ルームが見つかりませんでした')).toBeTruthy();
+    expect(onRoomChange).toHaveBeenCalledWith(null);
+    expect(startScene).not.toHaveBeenCalled();
+    // The list loads after the notice; wait for it rather than racing it.
+    expect(await screen.findByRole('button', { name: '研究室' })).toBeTruthy();
+  });
+
+  test('a room in the address that cannot be read leaves the list and says so', async () => {
+    const failing = { ...rooms, get: async () => Promise.reject(new Error('offline')) };
+    const { onRoomChange } = renderApp(
+      { kind: 'signed-in', user: { id: 'u', name: 'A' } },
+      'r1',
+      failing,
+    );
+    expect(await screen.findByText('ルームを開けませんでした')).toBeTruthy();
+    expect(onRoomChange).toHaveBeenCalledWith(null);
   });
 
   test('no scene while signed out', async () => {

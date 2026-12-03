@@ -52,9 +52,9 @@ agents placed in the room) builds on this common coordinate space.
       see it, without a reload.
 - [ ] A user who exits and re-enters mixed reality sees the other user's marker again
       without reloading the page.
-- [ ] Room state sync goes only through moxia services; no third-party signalling or relay
+- [x] Room state sync goes only through moxia services; no third-party signalling or relay
       service is used.
-- [ ] With the shared space unavailable, the app shows that it is not co-located, and two
+- [x] With the shared space unavailable, the app shows that it is not co-located, and two
       desktop emulator tabs in the same moxia room see each other's markers.
 - [ ] Also checked with a Quest 3 and a Quest 3S together, and with three or more headsets.
 
@@ -64,7 +64,7 @@ agents placed in the room) builds on this common coordinate space.
 - Headsets other than Meta Quest; remote users.
 - Keeping content at the same physical place across sessions (persistent anchors).
 - Avatars beyond a head marker, voice, agents, and private content.
-- User accounts. A client identifies itself with an anonymous id kept in the browser, so it
-  stays the same across exiting and re-entering mixed reality.
+- Accounts: users sign in (spec 0003), and a participant is one connection to the room, so
+  it stays the same across exiting and re-entering mixed reality.
 - Access control on the deployed endpoints. It must be decided before any model call is
   wired up: an open endpoint would let anyone spend AI credits.

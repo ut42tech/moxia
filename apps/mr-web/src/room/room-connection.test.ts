@@ -5,6 +5,8 @@ import { RoomConnection } from './room-connection';
 /** A WebSocket stand-in the test drives. */
 class FakeSocket {
   sent: string[] = [];
+  /** WebSocket's readyState: 0 connecting, 1 open, 3 closed. */
+  readyState = 0;
   closed = false;
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
@@ -17,7 +19,12 @@ class FakeSocket {
   close() {
     this.closed = true;
   }
+  open() {
+    this.readyState = 1;
+    this.onopen?.();
+  }
   drop(code = 1006) {
+    this.readyState = 3;
     this.onclose?.({ code } as never);
   }
   receive(msg: object) {
@@ -26,7 +33,7 @@ class FakeSocket {
 }
 
 const ROOM = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
-const welcome = { type: 'welcome', protocol: 1, roomId: ROOM };
+const welcome = { type: 'welcome', protocol: 2, roomId: ROOM, connectionId: 'c1' };
 
 function setup() {
   let socket: FakeSocket | undefined;
@@ -53,8 +60,8 @@ test('joins with a ticket, says hello and resolves on welcome', async () => {
   const joined = connection.connect();
   const ws = await opened();
   expect(ws.url).toBe(`wss://api.test/rooms/${ROOM}/connect?ticket=tk`);
-  ws.onopen?.();
-  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 1 });
+  ws.open();
+  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 2 });
   ws.receive(welcome);
   await expect(joined).resolves.toBeUndefined();
 });
@@ -65,10 +72,10 @@ test('delivers each participants list to its listeners', async () => {
   connection.onParticipants((p) => lists.push(p));
   const joined = connection.connect();
   const ws = await opened();
-  ws.onopen?.();
+  ws.open();
   ws.receive(welcome);
   await joined;
-  const entry = { connectionId: 'c', userId: 'u', name: 'A' };
+  const entry = { connectionId: 'c', userId: 'u', name: 'A', space: null };
   ws.receive({ type: 'participants', participants: [entry] });
   expect(lists).toEqual([[entry]]);
 });
@@ -77,7 +84,7 @@ test('rejects when the first message is not welcome', async () => {
   const { connection, opened } = setup();
   const joined = connection.connect();
   const ws = await opened();
-  ws.onopen?.();
+  ws.open();
   ws.receive({ type: 'participants', participants: [] });
   await expect(joined).rejects.toThrow();
 });
@@ -86,7 +93,7 @@ test('close closes the socket', async () => {
   const { connection, opened } = setup();
   const joined = connection.connect();
   const ws = await opened();
-  ws.onopen?.();
+  ws.open();
   ws.receive(welcome);
   await joined;
   connection.close();
@@ -97,7 +104,7 @@ test('rejects when the socket closes before welcome', async () => {
   const { connection, opened } = setup();
   const joined = connection.connect();
   const ws = await opened();
-  ws.onopen?.();
+  ws.open();
   ws.drop(1008);
   await expect(joined).rejects.toThrow(/1008/);
 });
@@ -116,9 +123,63 @@ test('tells its listeners when the connection drops after welcome', async () => 
   connection.onClosed((code) => codes.push(code));
   const joined = connection.connect();
   const ws = await opened();
-  ws.onopen?.();
+  ws.open();
   ws.receive(welcome);
   await joined;
   ws.drop(1006);
   expect(codes).toEqual([1006]);
+});
+
+async function joined() {
+  const { connection, opened } = setup();
+  const done = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await done;
+  return { connection, ws };
+}
+
+const pose = { position: [1, 1.5, -0.5], quaternion: [0, 0, 0, 1] } as {
+  position: [number, number, number];
+  quaternion: [number, number, number, number];
+};
+
+test('knows its connection id from welcome', async () => {
+  const { connection } = await joined();
+  expect(connection.connectionId).toBe('c1');
+});
+
+test('sends a message once open, and drops it before', async () => {
+  const { connection, opened } = setup();
+  expect(() => connection.send({ type: 'head', ...pose })).not.toThrow();
+  const done = connection.connect();
+  const ws = await opened();
+  connection.send({ type: 'space', uuid: null });
+  expect(ws.sent).toEqual([]);
+  ws.open();
+  ws.receive(welcome);
+  await done;
+  connection.send({ type: 'head', ...pose });
+  expect(JSON.parse(ws.sent.at(-1) ?? '')).toEqual({ type: 'head', ...pose });
+  ws.drop();
+  const count = ws.sent.length;
+  connection.send({ type: 'head', ...pose });
+  expect(ws.sent.length).toBe(count);
+});
+
+test('delivers heads and items to their listeners until unsubscribed', async () => {
+  const { connection, ws } = await joined();
+  const heads: unknown[] = [];
+  const items: unknown[] = [];
+  const stopHeads = connection.onHead((m) => heads.push(m));
+  connection.onItem((m) => items.push(m));
+  const head = { type: 'head', connectionId: 'c2', ...pose };
+  const item = { type: 'item', itemId: 'test-object', ...pose, heldBy: null };
+  ws.receive(head);
+  ws.receive(item);
+  stopHeads();
+  ws.receive(head);
+  expect(heads).toEqual([head]);
+  expect(items).toEqual([item]);
 });

@@ -60,6 +60,10 @@ opened with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
 
 ## Consequences
 
+- Built on 2026-12-03 without a headset (`docs/plans/2026-12-03-shared-space-design.md`).
+  The client reads the UUID from the granted space's `UUId`, as Quest Browser's sample does,
+  else `uuid`, and shows it on the left-hand panel; the headset check confirms the name and
+  how long `reset` takes. The emulator never grants `shared`, so it runs the fallback.
 - Depends on an experimental browser feature that may change with Quest Browser updates,
   which install automatically. Each headset needs the flag enabled.
 - Only works between Quest headsets in one physical room. Whether it needs internet

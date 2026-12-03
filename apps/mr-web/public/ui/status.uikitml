@@ -1,0 +1,53 @@
+<!--
+  The status panel on the left hand (spec 0001): alignment state, shared-space UUID and how
+  many are in the room. ASCII only; src/scene/status-panel.ts sets the three texts.
+-->
+<style>
+  .root {
+    flex-direction: column;
+    width: 400px;
+  }
+
+  .content {
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+  }
+
+  .title {
+    color: #6b5a00;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .title:dark {
+    color: #f5d90a;
+  }
+
+  .state {
+    color: #1c1d20;
+    font-size: 40px;
+    font-weight: 700;
+  }
+
+  .state:dark {
+    color: #fafaf7;
+  }
+
+  .line {
+    color: #3a3b40;
+    font-size: 24px;
+  }
+
+  .line:dark {
+    color: #dddfe3;
+  }
+</style>
+<Panel class="root">
+  <div class="content">
+    <span class="title">MOXIA</span>
+    <span id="state" class="state">NOT IN MR</span>
+    <span id="uuid" class="line">space -</span>
+    <span id="people" class="line">joining...</span>
+  </div>
+</Panel>

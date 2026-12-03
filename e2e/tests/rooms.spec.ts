@@ -114,6 +114,15 @@ test('two users share a room, and only that room', async ({ browser }) => {
       await expect.poll(() => participants(b.page)).toEqual(sameNames);
     });
 
+    await test.step('7. a reload opens the same room again; leaving forgets it', async () => {
+      await a.page.reload();
+      expect(await welcomedRoom(a.page)).toBe(firstId);
+      expect(new URL(a.page.url()).searchParams.get('room')).toBe(firstId);
+      await expect.poll(() => participants(a.page)).toEqual(sameNames);
+      await leaveRoom(a.page);
+      expect(new URL(a.page.url()).searchParams.get('room')).toBeNull();
+    });
+
     await test.step('the run stays well under production’s /device limit (10 a minute)', () => {
       const requests = devices.reduce((sum, read) => sum + read(), 0);
       test.info().annotations.push({ type: 'device requests', description: String(requests) });

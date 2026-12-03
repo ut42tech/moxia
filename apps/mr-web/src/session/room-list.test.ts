@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { createRoom, fetchRooms, renameRoom } from './room-list';
+import { createRoom, fetchRoom, fetchRooms, renameRoom } from './room-list';
 
 type Seen = { url: string; init: RequestInit };
 
@@ -91,4 +91,35 @@ test.each([
   const refused = call();
   await expect(refused).rejects.toThrow(/refused: (503|404)/);
   await expect(refused).rejects.not.toThrow(/secret-token/);
+});
+
+test('fetches one room by id, and null for one that does not exist', async () => {
+  const seen: Seen[] = [];
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const found = await fetchRoom(
+    'https://api.test',
+    'secret-token',
+    id,
+    fakeFetch(() => Response.json({ room }), seen),
+  );
+  expect(found).toEqual(room);
+  expect(seen[0].url).toBe(`https://api.test/rooms/${id}`);
+  expect(new Headers(seen[0].init.headers).get('Authorization')).toBe('Bearer secret-token');
+  const missing = await fetchRoom(
+    'https://api.test',
+    'secret-token',
+    id,
+    fakeFetch(() => new Response('no such room', { status: 404 })),
+  );
+  expect(missing).toBeNull();
+});
+
+test('another refusal of one room throws with the status', async () => {
+  const refused = fetchRoom(
+    'https://api.test',
+    'secret-token',
+    'x',
+    fakeFetch(() => new Response('sign-in required', { status: 401 })),
+  );
+  await expect(refused).rejects.toThrow('room refused: 401');
 });

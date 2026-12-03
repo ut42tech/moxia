@@ -13,6 +13,7 @@ const newer: RoomSummary = { id: 'r-new', title: 'ゼミ', createdAt: 2, lastAct
 function fakeRooms(overrides: Partial<RoomsApi> = {}): RoomsApi {
   return {
     list: vi.fn(async () => [newer, older]),
+    get: vi.fn(async () => null),
     create: vi.fn(async () => ({ id: 'r-made', title: 'x', createdAt: 3, lastActiveAt: 3 })),
     rename: vi.fn(async (id: string, title: string) => ({ ...older, id, title })),
     ...overrides,

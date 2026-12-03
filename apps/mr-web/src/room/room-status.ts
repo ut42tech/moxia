@@ -1,0 +1,105 @@
+import type { Vec3 } from '@moxia/protocol';
+import type { RoomLink } from './room-link';
+import type { Alignment } from './shared-space';
+
+/** What the status view and panel show; built by the scene from the room link. */
+export type StatusInput = {
+  roomLabel: string;
+  /** The welcome line once joined, an error if joining failed, null while waiting. */
+  hello: string | Error | null;
+  /** Names in the room, or null before the first list. */
+  participants: string[] | null;
+  /** null outside mixed reality. */
+  alignment: Alignment | null;
+  uuid: string | null;
+  heads: { name: string; position: Vec3 }[];
+  item: { position: Vec3; holderName: string | null } | null;
+};
+
+const LABELS: Record<Alignment, string> = {
+  local: '同じ場所にいません',
+  pending: '位置合わせ中',
+  aligned: '共有空間で位置合わせ済み',
+};
+
+const at = (v: Vec3) => `(${v.map((n) => n.toFixed(2)).join(', ')})`;
+
+/**
+ * The status as lines of text (spec 0001: each headset shows its UUID and alignment). The
+ * first three lines are the ones `e2e/src/rooms.ts` reads.
+ */
+export function statusLines(s: StatusInput): string[] {
+  const hello =
+    s.hello === null
+      ? '… room hello'
+      : s.hello instanceof Error
+        ? `✗ room hello: ${String(s.hello)}`
+        : `✓ room hello: ${s.hello}`;
+  const space =
+    s.alignment === null
+      ? 'space: not in mixed reality'
+      : `space: ${LABELS[s.alignment]} (${s.uuid ?? '-'})`;
+  return [
+    `room: ${s.roomLabel}`,
+    hello,
+    `participants: ${s.participants === null ? '…' : s.participants.join(', ')}`,
+    space,
+    ...s.heads.map((h) => `head: ${h.name} ${at(h.position)}`),
+    ...(s.item === null
+      ? []
+      : [
+          `object: ${at(s.item.position)} ${s.item.holderName === null ? 'free' : `held by ${s.item.holderName}`}`,
+        ]),
+  ];
+}
+
+/** The status of `link` for display; the room label comes from the room list. */
+export function linkStatus(
+  link: Pick<
+    RoomLink,
+    'hello' | 'participants' | 'alignment' | 'uuid' | 'heads' | 'item' | 'nameOf'
+  >,
+  roomLabel: string,
+): StatusInput {
+  return {
+    roomLabel,
+    hello: link.hello,
+    participants: link.participants?.map((p) => p.name) ?? null,
+    alignment: link.alignment,
+    uuid: link.uuid,
+    heads: [...link.heads].map(([id, pose]) => ({
+      name: link.nameOf(id),
+      position: pose.position,
+    })),
+    item:
+      link.item === null
+        ? null
+        : {
+            position: link.item.position,
+            holderName: link.item.heldBy === null ? null : link.nameOf(link.item.heldBy),
+          },
+  };
+}
+
+const PANEL_STATES: Record<Alignment, string> = {
+  local: 'NOT CO-LOCATED',
+  pending: 'ALIGNING',
+  aligned: 'ALIGNED (shared)',
+};
+
+/**
+ * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
+ * shows the state, the UUID and a head count; the names are on the page's status view.
+ */
+export function panelText(s: StatusInput): { state: string; uuid: string; people: string } {
+  return {
+    state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
+    uuid: `space ${s.uuid ?? '-'}`,
+    people:
+      s.hello instanceof Error
+        ? 'disconnected'
+        : s.participants === null
+          ? 'joining...'
+          : `${s.participants.length} in room`,
+  };
+}
