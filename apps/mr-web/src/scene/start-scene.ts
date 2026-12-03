@@ -8,6 +8,7 @@ import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
 import { MicController } from '../speech/mic-controller';
 import { Microphone } from '../speech/microphone';
+import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
 import { HeadSyncSystem } from './head-sync';
 import { requestSharedFeature } from './shared-feature';
@@ -56,6 +57,8 @@ export async function startScene(
   );
   connection.onClosed((code) => link.setHello(new Error(`disconnected (${code})`)));
 
+  // Before mixed reality: its session cannot show the browser's microphone prompt.
+  void askBeforeMixedReality();
   if (navigator.xr) requestSharedFeature(navigator.xr);
   const world = await World.create(container, sharedSpaceOptions());
   world.globals.room = link;

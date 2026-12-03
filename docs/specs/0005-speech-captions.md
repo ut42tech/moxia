@@ -12,11 +12,13 @@ later read to summarise, answer and draw from the conversation.
 
 ## Behavior
 
-1. When a user enters a room in mixed reality, the headset asks for the microphone and
-   turns it on. If the browser does not allow that without a press, the microphone starts
-   off and one press of the panel's button turns it on. The left-hand panel shows whether the microphone is on, off or unavailable,
-   with a button to turn it on and off, and a level meter that shows the voice level
-   against the threshold below.
+1. When a user opens a room, before mixed reality, the page asks for the microphone if the
+   browser has no answer yet (Quest Browser cannot show its prompt in mixed reality; it
+   leaves the session to show it). Entering mixed reality turns the microphone on when it
+   is allowed; it never asks there. If the browser still needs a press, the microphone
+   starts off and one press of the panel's button turns it on. The left-hand panel shows
+   whether the microphone is on, off or unavailable, with a button to turn it on and off,
+   and a level meter that shows the voice level against the threshold below.
 2. Each headset sends only its wearer's voice: sound below a loudness threshold (other
    people farther away, room noise) is not sent. The threshold is one setting in the
    client, so it can be tuned after trying it in real rooms. The speaker of an utterance is
@@ -44,6 +46,8 @@ later read to summarise, answer and draw from the conversation.
       it on resumes them.
 - [ ] With the microphone refused or missing, the room still works and the panel says the
       microphone is unavailable.
+- [ ] The microphone prompt shows on the room's 2D page; entering mixed reality never
+      leaves the session for a prompt.
 - [ ] The loudness threshold is a single setting in the client.
 - [ ] Two desktop browsers in one room, one fed recorded Japanese speech as its microphone,
       show the caption on the other's page and write the utterance to the log (end-to-end
