@@ -58,8 +58,8 @@ export async function startScene(
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
   const link = new RoomLink(connection);
   const mic = new MicController(new Microphone(), connection);
-  let world: World | undefined;
-  showStatus(link, roomLabel(room), mic, () => sessionDepth(world?.session));
+  let created: World | undefined;
+  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session));
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
     () => {
       link.setHello(`welcome from room ${room.id}`);
@@ -73,7 +73,8 @@ export async function startScene(
   // Before mixed reality: its session cannot show the browser's microphone prompt.
   void askBeforeMixedReality();
   if (navigator.xr) requestSharedFeature(navigator.xr);
-  world = await World.create(container, sharedSpaceOptions());
+  const world = await World.create(container, sharedSpaceOptions());
+  created = world;
   world.globals.room = link;
   world.globals.mic = mic;
   // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
