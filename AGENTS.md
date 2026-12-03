@@ -56,9 +56,8 @@ names).
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
   inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's AI binding
-  (speech to text, spec 0005) is remote even in development, so start it as
-  `CLOUDFLARE_ACCOUNT_ID=<moxia.dev's account> pnpm dev` with the Cloudflare login;
-  speaking in a room then costs a little. Workers tests turn remote bindings off.
+  (speech to text, spec 0005) is remote even in development, so it needs the Cloudflare
+  login; speaking in a room then costs a little. Workers tests turn remote bindings off.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
@@ -98,8 +97,9 @@ names).
   migration. Merging deploys `room` and `api` (Workers Builds), so apply a remote migration
   before merging code that needs it.
 - Deploying by hand: `pnpm --filter <package> run deploy` (`pnpm deploy` is pnpm's own
-  command). The login has several Cloudflare accounts, so set `CLOUDFLARE_ACCOUNT_ID` to the
-  one that owns `moxia.dev` (ADR 0023). On a fresh account: room with
+  command). The login has several Cloudflare accounts; every Worker config sets the one that owns
+  `moxia.dev` (ADR 0023) from `cloudflare-account.ts`, and `CLOUDFLARE_ACCOUNT_ID` overrides
+  it (for example in a fork). On a fresh account: room with
   `cf deploy --mode bootstrap` (room and agent bind each other), agent, room again, then auth
   and api with `cf deploy --secrets-file <file>` (a new Worker's required secrets go in with
   its first deploy), then account-web and mr-web. Change one secret later with

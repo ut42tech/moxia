@@ -86,8 +86,8 @@ mono linear16, sent in 100 ms chunks at real-time pace):
 - The room opens its streams through the Workers AI binding (`env.AI.run(model, params,
   { websocket: true })`), using `WorkersAINova3STT` from the Agents SDK (`agents/voice`)
   directly inside the Room Durable Object, without the SDK's `Agent` class. No API token
-  is needed. In development the binding is remote, so `pnpm dev` needs the Cloudflare login
-  and `CLOUDFLARE_ACCOUNT_ID`.
+  is needed. In development the binding is remote, so `pnpm dev` needs the Cloudflare login (the
+  account comes from `cloudflare-account.ts`).
 - Checked with a synthesized Japanese sentence through the binding: interim results about
   1.5 s after speech started, the final result about 0.4 s after it ended. "moxia" was
   heard as 「目社」.

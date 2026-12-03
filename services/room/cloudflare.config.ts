@@ -1,4 +1,5 @@
 import { bindings, defineConfig, exports } from 'cf/config';
+import { CLOUDFLARE_ACCOUNT } from '../../cloudflare-account.ts';
 import { ROOM_DATABASE } from './database.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
@@ -8,6 +9,7 @@ import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 // script does not exist. On a fresh account: `cf deploy --mode bootstrap` here (no AGENT),
 // then deploy agent, then deploy room again normally.
 export default defineConfig(({ mode }) => ({
+  accountId: CLOUDFLARE_ACCOUNT,
   worker: {
     name: 'moxia-room',
     compatibilityDate: '2026-11-27',
