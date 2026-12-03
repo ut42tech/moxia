@@ -1,5 +1,6 @@
 import workletUrl from './pcm-worklet?worker&url';
 import type { MicSource, MicState } from './mic-controller';
+import { mayStartInMixedReality, queryMicPermission } from './mic-permission';
 
 /** How long a resume may take before the context is taken as needing a user gesture. */
 const RESUME_WAIT_MS = 500;
@@ -17,6 +18,11 @@ export class Microphone implements MicSource {
   private readonly listeners = new Set<(frame: Int16Array, levelDbfs: number) => void>();
 
   async start(): Promise<MicState> {
+    // Never prompt here: in an immersive session Quest Browser leaves the session to show
+    // its prompt. The room's 2D page asked already (spec 0005).
+    if (this.stream === null && !mayStartInMixedReality(await queryMicPermission())) {
+      return 'unavailable';
+    }
     try {
       this.stream ??= await navigator.mediaDevices.getUserMedia({
         audio: {

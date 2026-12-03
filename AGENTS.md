@@ -58,6 +58,8 @@ names).
   inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's AI binding
   (speech to text, spec 0005) is remote even in development, so it needs the Cloudflare
   login; speaking in a room then costs a little. Workers tests turn remote bindings off.
+  The remote connection can go stale after a while (room logs `speech stream failed
+  Error: Network connection lost.`); restart `pnpm dev`.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
