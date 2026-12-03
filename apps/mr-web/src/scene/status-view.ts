@@ -7,13 +7,18 @@ import type { MicController } from '../speech/mic-controller';
  * the page stays visible, and for the end-to-end tests that read it. The headset shows the
  * same lines on the left-hand panel.
  */
-export function showStatus(link: RoomLink, roomLabel: string, mic: MicController): void {
+export function showStatus(
+  link: RoomLink,
+  roomLabel: string,
+  mic: MicController,
+  depth: () => boolean | null,
+): void {
   const box = document.createElement('pre');
   box.style.cssText =
     'position:fixed;top:8px;left:8px;z-index:10;margin:0;padding:8px;font:12px monospace;background:#000c;color:#fff;max-width:90vw;white-space:pre-wrap;pointer-events:none';
   document.body.append(box);
   const render = () => {
-    box.textContent = statusLines(linkStatus(link, roomLabel, mic.state)).join('\n');
+    box.textContent = statusLines(linkStatus(link, roomLabel, mic.state, depth())).join('\n');
   };
   link.onChange(render);
   mic.onChange(render);

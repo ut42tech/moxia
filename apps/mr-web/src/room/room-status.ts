@@ -17,6 +17,8 @@ export type StatusInput = {
   item: { position: Vec3; holderName: string | null } | null;
   /** null when there is no microphone controller (outside mixed reality it is off). */
   mic: MicState | null;
+  /** Whether the headset gives real-world depth (spec 0007); null outside mixed reality. */
+  depth: boolean | null;
   /** Captions shown now, the user's own included (spec 0005). */
   captions: { name: string; text: string }[];
 };
@@ -49,6 +51,7 @@ export function statusLines(s: StatusInput): string[] {
     hello,
     `participants: ${s.participants === null ? '…' : s.participants.join(', ')}`,
     space,
+    ...(s.depth === null ? [] : [`depth: ${s.depth ? 'on' : 'off'}`]),
     ...s.heads.map((h) => `head: ${h.name} ${at(h.position)}`),
     ...(s.item === null
       ? []
@@ -68,6 +71,7 @@ export function linkStatus(
   >,
   roomLabel: string,
   mic: MicState | null = null,
+  depth: boolean | null = null,
 ): StatusInput {
   return {
     roomLabel,
@@ -87,6 +91,7 @@ export function linkStatus(
             holderName: link.item.heldBy === null ? null : link.nameOf(link.item.heldBy),
           },
     mic,
+    depth,
     captions: link.captions
       .all()
       .map(({ connectionId, text }) => ({ name: link.nameOf(connectionId), text })),
@@ -114,9 +119,11 @@ export function panelText(s: StatusInput): {
   uuid: string;
   people: string;
   mic: string;
+  depth: string;
 } {
   return {
     mic: s.mic === null ? 'MIC -' : PANEL_MIC[s.mic],
+    depth: s.depth === null ? 'DEPTH -' : s.depth ? 'DEPTH ON' : 'DEPTH OFF',
     state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
     uuid: `space ${s.uuid ?? '-'}`,
     people:

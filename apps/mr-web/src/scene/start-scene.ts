@@ -1,5 +1,5 @@
 import type { RoomSummary } from '@moxia/protocol';
-import { World, type WorldOptions } from '@iwsdk/core';
+import { DepthSensingSystem, World, type WorldOptions } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
 import { RoomConnection } from '../room/room-connection';
 import { roomLabel } from '../room/room-label';
@@ -10,6 +10,7 @@ import { MicController } from '../speech/mic-controller';
 import { Microphone } from '../speech/microphone';
 import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
+import { sessionDepth } from './depth';
 import { HeadSyncSystem } from './head-sync';
 import { MixedRealityEntry } from './mixed-reality-entry';
 import { requestSharedFeature } from './shared-feature';
@@ -57,7 +58,8 @@ export async function startScene(
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
   const link = new RoomLink(connection);
   const mic = new MicController(new Microphone(), connection);
-  showStatus(link, roomLabel(room), mic);
+  let created: World | undefined;
+  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session));
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
     () => {
       link.setHello(`welcome from room ${room.id}`);
@@ -72,8 +74,13 @@ export async function startScene(
   void askBeforeMixedReality();
   if (navigator.xr) requestSharedFeature(navigator.xr);
   const world = await World.create(container, sharedSpaceOptions());
+  created = world;
   world.globals.room = link;
   world.globals.mic = mic;
+  // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
+  world.registerSystem(DepthSensingSystem, {
+    configData: { enableDepthTexture: true, enableOcclusion: true, useFloat32: true },
+  });
   world.registerSystem(HeadSyncSystem);
   world.registerSystem(CaptionViewSystem);
   world.registerSystem(TestObjectSystem);
