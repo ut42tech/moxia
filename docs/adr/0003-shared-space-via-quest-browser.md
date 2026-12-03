@@ -1,6 +1,7 @@
 # 0003: Co-locate headsets with Quest Browser's shared reference space
 
-- Status: Proposed (verify in the client, then accept)
+- Status: Accepted (2026-12-03: two headsets in one room aligned in production, see
+  Consequences)
 - Date: 2026-11-27
 
 ## Context
@@ -64,6 +65,16 @@ opened with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
   The client reads the UUID from the granted space's `UUId`, as Quest Browser's sample does,
   else `uuid`, and shows it on the left-hand panel; the headset check confirms the name and
   how long `reset` takes. The emulator never grants `shared`, so it runs the fallback.
+- Checked on 2026-12-03 with two Quest headsets in one room, in production: both aligned
+  with the same UUID, each saw the other's head marker at the other's real head, the test
+  object was at the same physical spot and moved on both while held, and re-entering mixed
+  reality rejoined without a reload. The later headset's `reset` came in about half a
+  second. Lag, scale and movement matched. Requesting `shared` through IWSDK's reference
+  space probe, before the first frame, works; the sample's first-frame request is not
+  needed.
+- With the "WebXR experiments" flag off, the headsets enter mixed reality without error
+  and only show "not co-located", with each headset's own coordinates. Check the flag
+  first when that happens.
 - Depends on an experimental browser feature that may change with Quest Browser updates,
   which install automatically. Each headset needs the flag enabled.
 - Only works between Quest headsets in one physical room. Whether it needs internet

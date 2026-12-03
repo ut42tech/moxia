@@ -1,8 +1,8 @@
 # Architecture
 
 - Status: Accepted. The layout below exists, and every part runs and is wired. Sign-in
-  (spec 0003) and the room list (spec 0002) work; other features are being added. ADR 0003
-  is Proposed until verified on headsets.
+  (spec 0003) and the room list (spec 0002) work, and co-located headsets share one space
+  (spec 0001); other features are being added.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),

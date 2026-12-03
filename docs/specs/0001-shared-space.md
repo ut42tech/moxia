@@ -40,17 +40,17 @@ agents placed in the room) builds on this common coordinate space.
 
 ## Acceptance criteria
 
-- [ ] With two Quest 3S headsets in one physical room and the same moxia room, each user
+- [x] With two Quest headsets in one physical room and the same moxia room, each user
       sees the other user's head marker at the other user's real head.
-- [ ] The shared test object appears at the same physical spot on both headsets, checked by
+- [x] The shared test object appears at the same physical spot on both headsets, checked by
       both users pointing at it with a controller.
-- [ ] Each headset can show its shared-space UUID and alignment state, and both headsets
+- [x] Each headset can show its shared-space UUID and alignment state, and both headsets
       report the same UUID once aligned.
-- [ ] Moving the test object on one headset moves it on the other while it is being moved,
+- [x] Moving the test object on one headset moves it on the other while it is being moved,
       not only after release.
-- [ ] A headset that enters mixed reality after the others sees the test object where they
+- [x] A headset that enters mixed reality after the others sees the test object where they
       see it, without a reload.
-- [ ] A user who exits and re-enters mixed reality sees the other user's marker again
+- [x] A user who exits and re-enters mixed reality sees the other user's marker again
       without reloading the page.
 - [x] Room state sync goes only through moxia services; no third-party signalling or relay
       service is used.
