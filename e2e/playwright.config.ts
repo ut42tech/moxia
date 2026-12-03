@@ -33,6 +33,9 @@ export default defineConfig({
     launchOptions:
       target === 'local'
         ? {
+            // Full Chromium in new headless mode: the default headless shell has no
+            // microphone (getUserMedia is NotSupportedError).
+            channel: 'chromium',
             args: [
               '--use-fake-device-for-media-stream',
               `--use-file-for-fake-audio-capture=${join(import.meta.dirname, 'fixtures/speech-ja.wav')}`,

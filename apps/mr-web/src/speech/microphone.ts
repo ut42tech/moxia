@@ -34,7 +34,11 @@ export class Microphone implements MicSource {
     if (context.state !== 'running') {
       await Promise.race([context.resume(), new Promise((r) => setTimeout(r, RESUME_WAIT_MS))]);
     }
-    if (context.state !== 'running') return 'off';
+    if (context.state !== 'running') {
+      // Release the device: the panel says off, so the headset's microphone must be off too.
+      this.stop();
+      return 'off';
+    }
     if (this.node === null) {
       await context.audioWorklet.addModule(workletUrl);
       const node = new AudioWorkletNode(context, 'moxia-pcm');

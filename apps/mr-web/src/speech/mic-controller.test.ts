@@ -95,3 +95,72 @@ test('tells its listeners when the state changes', async () => {
   controller.stop();
   expect(changes).toBe(2);
 });
+
+/** A microphone whose start the test finishes by hand. */
+class SlowMic extends FakeMic {
+  starts = 0;
+  private finish: ((state: 'on' | 'off' | 'unavailable') => void) | null = null;
+  override start() {
+    this.starts++;
+    return new Promise<'on' | 'off' | 'unavailable'>((resolve) => (this.finish = resolve));
+  }
+  done(state: 'on' | 'off' | 'unavailable' = 'on') {
+    this.finish?.(state);
+  }
+}
+
+function slowSetup() {
+  const mic = new SlowMic();
+  const sent: unknown[] = [];
+  const controller = new MicController(mic, {
+    send: (m) => sent.push(m),
+    sendAudio: (pcm) => sent.push(pcm),
+  });
+  return { mic, sent, controller };
+}
+
+test('a second start while one is pending waits for it instead of starting again', async () => {
+  const { mic, controller, sent } = slowSetup();
+  const first = controller.start();
+  const second = controller.toggle();
+  mic.done('on');
+  await Promise.all([first, second]);
+  expect(mic.starts).toBe(1);
+  expect(controller.state).toBe('on');
+  expect(sent).toEqual([{ type: 'mic', on: true }]);
+});
+
+test('stop while a start is pending releases the microphone once it arrives', async () => {
+  const { mic, controller, sent } = slowSetup();
+  const starting = controller.start();
+  controller.stop();
+  mic.done('on');
+  await starting;
+  expect(controller.state).toBe('off');
+  expect(mic.stopped).toBe(1);
+  expect(sent).toEqual([]);
+});
+
+test('frames after stop and start again start without old pre-roll', async () => {
+  const { controller, mic, sent } = setup();
+  await controller.start();
+  mic.emit(-60, 15);
+  controller.stop();
+  sent.length = 0;
+  await controller.start();
+  mic.emit(-20, 1);
+  const audio = sent.filter((m) => m instanceof ArrayBuffer) as ArrayBuffer[];
+  expect(audio.reduce((n, a) => n + a.byteLength, 0)).toBe(0);
+});
+
+test('announce re-sends an on microphone, for a room joined after it started', async () => {
+  const { controller, sent } = setup();
+  controller.announce();
+  expect(sent).toEqual([]);
+  await controller.start();
+  controller.announce();
+  expect(sent).toEqual([
+    { type: 'mic', on: true },
+    { type: 'mic', on: true },
+  ]);
+});

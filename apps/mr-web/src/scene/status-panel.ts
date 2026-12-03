@@ -88,9 +88,9 @@ export class StatusPanelSystem extends createSystem({
     const toggle = () => void micOf(this.world).toggle();
     button.addEventListener('click', toggle);
     this.cleanupFuncs.push(() => button.removeEventListener('click', toggle));
-    document
-      .getElementById('threshold')
-      ?.setProperties({ marginLeft: Math.round(levelFraction(GATE.thresholdDbfs) * METER_WIDTH) });
+    document.getElementById('threshold')?.setProperties({
+      positionLeft: Math.round(levelFraction(GATE.thresholdDbfs) * METER_WIDTH),
+    });
   }
 
   private meter(document: Document, fraction: number): void {

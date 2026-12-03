@@ -65,7 +65,7 @@
   }
 
   .threshold {
-    position: absolute;
+    position-type: absolute;
     width: 3px;
     height: 22px;
     margin-top: -4px;

@@ -57,6 +57,15 @@ export class VoiceGate {
     return [...out, { type: 'end' }];
   }
 
+  /** Forgets everything, for a microphone that starts again. */
+  reset(): void {
+    this.preRoll.length = 0;
+    this.pending = [];
+    this.pendingBytes = 0;
+    this.quietMs = 0;
+    this.isOpen = false;
+  }
+
   private keepPreRoll(frame: Int16Array): void {
     this.preRoll.push(frame);
     const keep = Math.floor(this.settings.preRollMs / this.frameMs);

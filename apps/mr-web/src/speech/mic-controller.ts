@@ -26,6 +26,10 @@ export class MicController {
   /** The latest frame's level in dBFS, for the panel's meter. */
   level = -Infinity;
   private stopFrames: (() => void) | null = null;
+  /** The start in progress; repeat callers wait for it. */
+  private starting: Promise<void> | null = null;
+  /** Bumped by `stop`, so a start that finishes after it releases the microphone. */
+  private generation = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -35,9 +39,25 @@ export class MicController {
   ) {}
 
   /** Tries to turn the microphone on; the state says how it went. */
-  async start(): Promise<void> {
-    if (this.state === 'on') return;
+  start(): Promise<void> {
+    if (this.state === 'on') return Promise.resolve();
+    this.starting ??= this.begin().finally(() => (this.starting = null));
+    return this.starting;
+  }
+
+  /** Re-sends an on microphone: a `mic` message sent before the room's socket opened is lost. */
+  announce(): void {
+    if (this.state === 'on') this.room.send({ type: 'mic', on: true });
+  }
+
+  private async begin(): Promise<void> {
+    const generation = this.generation;
     const state = await this.mic.start();
+    if (generation !== this.generation) {
+      // Stopped while starting (left mixed reality during the prompt).
+      if (state === 'on') this.mic.stop();
+      return;
+    }
     if (state === 'on') {
       this.room.send({ type: 'mic', on: true });
       this.stopFrames = this.mic.onFrame((frame, level) => {
@@ -50,17 +70,19 @@ export class MicController {
 
   /** Ends a segment in progress, tells the room, and releases the microphone. */
   stop(): void {
+    this.generation++;
     if (this.state !== 'on') return;
     this.stopFrames?.();
     this.stopFrames = null;
     this.forward(this.gate.flush());
+    this.gate.reset();
     this.room.send({ type: 'mic', on: false });
     this.mic.stop();
     this.level = -Infinity;
     this.setState('off');
   }
 
-  /** The panel's button: off when on, otherwise try to turn it on. */
+  /** The panel's button: off when on, otherwise try to turn it on (or wait for a start). */
   async toggle(): Promise<void> {
     if (this.state === 'on') this.stop();
     else await this.start();

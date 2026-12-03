@@ -2,12 +2,15 @@ import type { CaptionMessage } from '@moxia/protocol';
 
 /** How long a final caption stays (spec 0005). */
 export const FINAL_CAPTION_MS = 5000;
+/** An interim caption with no update for this long is dropped (its final was lost). */
+const STALE_INTERIM_MS = 10_000;
 
 type Entry = { text: string; final: boolean; utteranceId: string; at: number };
 
 /**
  * The latest caption of each connection (spec 0005), without rendering. A final caption
- * shows for five seconds or until that connection's next utterance; an empty one clears it.
+ * shows for five seconds or until that connection's next utterance; an empty final clears
+ * its own utterance. An interim caption left without updates for 10 s is dropped.
  */
 export class Captions {
   private readonly entries = new Map<string, Entry>();
@@ -16,7 +19,10 @@ export class Captions {
 
   apply({ connectionId, utteranceId, text, final }: CaptionMessage): void {
     if (final && text === '') {
-      this.entries.delete(connectionId);
+      // Clears only its own utterance, never a newer one that is still showing.
+      if (this.entries.get(connectionId)?.utteranceId === utteranceId) {
+        this.entries.delete(connectionId);
+      }
       return;
     }
     this.entries.set(connectionId, { text, final, utteranceId, at: this.now() });
@@ -26,7 +32,8 @@ export class Captions {
   current(connectionId: string): { text: string; final: boolean } | null {
     const entry = this.entries.get(connectionId);
     if (entry === undefined) return null;
-    if (entry.final && this.now() - entry.at >= FINAL_CAPTION_MS) {
+    const age = this.now() - entry.at;
+    if (age >= (entry.final ? FINAL_CAPTION_MS : STALE_INTERIM_MS)) {
       this.entries.delete(connectionId);
       return null;
     }

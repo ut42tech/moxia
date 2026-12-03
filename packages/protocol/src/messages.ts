@@ -13,6 +13,9 @@ export const AUDIO_SAMPLE_RATE = 16000;
 /** 200 ms of audio; a larger binary frame closes the socket. */
 export const MAX_AUDIO_FRAME_BYTES = (AUDIO_SAMPLE_RATE / 5) * 2;
 
+/** The longest caption text; the room sends the end of a longer utterance (spec 0005). */
+export const MAX_CAPTION_LENGTH = 2000;
+
 /** The one shared item for now: a cube anyone in the room can grab (spec 0001). */
 export const TEST_OBJECT_ID = 'test-object';
 
@@ -75,7 +78,7 @@ export const serverMessage = z.discriminatedUnion('type', [
     type: z.literal('caption'),
     connectionId: z.string(),
     utteranceId: z.string(),
-    text: z.string().max(2000),
+    text: z.string().max(MAX_CAPTION_LENGTH),
     final: z.boolean(),
   }),
 ]);

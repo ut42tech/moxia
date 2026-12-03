@@ -47,7 +47,11 @@ export async function startScene(
   const mic = new MicController(new Microphone(), connection);
   showStatus(link, roomLabel(room), mic);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
-    () => link.setHello(`welcome from room ${room.id}`),
+    () => {
+      link.setHello(`welcome from room ${room.id}`);
+      // A microphone turned on before the socket opened told nobody.
+      mic.announce();
+    },
     (error: unknown) => link.setHello(error instanceof Error ? error : new Error(String(error))),
   );
   connection.onClosed((code) => link.setHello(new Error(`disconnected (${code})`)));

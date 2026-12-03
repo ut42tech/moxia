@@ -1,5 +1,5 @@
 import type { Transcriber, TranscriberSession } from 'agents/voice/types';
-import { AUDIO_SAMPLE_RATE } from '@moxia/protocol';
+import { AUDIO_SAMPLE_RATE, MAX_CAPTION_LENGTH } from '@moxia/protocol';
 
 /** What a speech stream reports: captions for everyone, and utterances for the log. */
 export type SpeechEvents = {
@@ -32,7 +32,8 @@ const END_TIMEOUT_MS = 3000;
 /** After a failed session, frames are dropped this long before a new session is tried. */
 const RETRY_AFTER_MS = 3000;
 
-type Current = { id: string; startedAt: number; interim: string; endTimer: unknown };
+/** An utterance the model has reported something for. */
+type Current = { id: string; startedAt: number; interim: string };
 
 /**
  * One participant's speech stream (architecture: Participant). It holds one transcription
@@ -40,10 +41,18 @@ type Current = { id: string; startedAt: number; interim: string; endTimer: unkno
  * the model's results into captions and utterances. The model's sessions come from
  * `agents/voice` (Workers AI Nova-3); a session has no finalize or keep-alive message, so
  * the stream feeds silence for both.
+ *
+ * An utterance exists only once the model has reported text for it: the client's segments
+ * and the model's utterances do not line up (the client keeps sending for 600 ms after the
+ * voice falls, and the model often ends the utterance before that), so audio alone never
+ * makes a caption or a log entry.
  */
 export class SpeechStream {
   private session: TranscriberSession | null = null;
   private current: Current | null = null;
+  /** When the audio not yet part of an utterance started. */
+  private segmentStartedAt: number | null = null;
+  private endTimer: unknown = null;
   private keepAlive: unknown = null;
   private failedAt: number | null = null;
   private closed = false;
@@ -55,28 +64,28 @@ export class SpeechStream {
     private readonly timers: Timers = realTimers,
   ) {}
 
-  /** A frame of the voiced segment; the first one after an utterance starts the next. */
+  /** A frame of the voiced segment. */
   audio(pcm: ArrayBuffer): void {
     if (this.closed) return;
     const session = this.ensureSession();
     if (session === null) return;
-    if (this.current === null) {
-      this.current = {
-        id: crypto.randomUUID(),
-        startedAt: this.timers.now(),
-        interim: '',
-        endTimer: null,
-      };
-    }
+    this.segmentStartedAt ??= this.timers.now();
+    // Speaking again after speech end: let the model end the utterance, not the fallback.
+    this.clearEndTimer();
     this.feed(session, pcm);
   }
 
   /** The client's voiced segment ended. */
   speechEnd(): void {
-    const current = this.current;
-    if (current === null || this.session === null || current.endTimer !== null) return;
+    if (this.session === null) return;
     this.feed(this.session, silence(END_SILENCE_MS));
-    current.endTimer = this.timers.setTimeout(() => this.end(current.interim), END_TIMEOUT_MS);
+    if (this.current === null) {
+      this.segmentStartedAt = null;
+      return;
+    }
+    if (this.endTimer === null) {
+      this.endTimer = this.timers.setTimeout(() => this.fallback(), END_TIMEOUT_MS);
+    }
   }
 
   /** Ends what is in progress (waiting for the model's last result), then closes the session. */
@@ -85,13 +94,11 @@ export class SpeechStream {
     this.closed = true;
     if (this.current !== null) {
       const done = new Promise<void>((resolve) => this.ended.add(resolve));
-      this.speechEnd();
-      if (this.current !== null && this.session === null) this.end(this.current.interim);
+      if (this.session === null) this.end(this.current.interim);
+      else this.speechEnd();
       await done;
     }
-    this.timers.clearTimeout(this.keepAlive);
-    this.session?.close();
-    this.session = null;
+    this.dropSession();
   }
 
   private ensureSession(): TranscriberSession | null {
@@ -99,9 +106,14 @@ export class SpeechStream {
     if (this.failedAt !== null && this.timers.now() - this.failedAt < RETRY_AFTER_MS) return null;
     this.failedAt = null;
     const session = this.transcriber.createSession({
-      onInterim: (text) => this.interim(session, text),
+      onInterim: (text) => {
+        if (this.session === session) this.interim(text);
+      },
       onUtterance: (text) => {
-        if (this.session === session) this.end(text);
+        if (this.session === session) {
+          this.begin();
+          this.end(text);
+        }
       },
       onFatalError: (error) => this.failed(session, error),
     });
@@ -117,11 +129,23 @@ export class SpeechStream {
     }, KEEP_ALIVE_AFTER_MS);
   }
 
-  private interim(session: TranscriberSession, text: string): void {
-    const current = this.current;
-    if (this.session !== session || current === null) return;
+  /** The utterance the model is reporting on, started when its audio started. */
+  private begin(): Current {
+    if (this.current === null) {
+      this.current = {
+        id: crypto.randomUUID(),
+        startedAt: this.segmentStartedAt ?? this.timers.now(),
+        interim: '',
+      };
+      this.segmentStartedAt = null;
+    }
+    return this.current;
+  }
+
+  private interim(text: string): void {
+    const current = this.begin();
     current.interim = text;
-    this.events.caption({ utteranceId: current.id, text, final: false });
+    this.events.caption({ utteranceId: current.id, text: captionText(text), final: false });
   }
 
   /** Ends the current utterance with `text`; empty text clears the caption and logs nothing. */
@@ -129,8 +153,8 @@ export class SpeechStream {
     const current = this.current;
     if (current === null) return;
     this.current = null;
-    this.timers.clearTimeout(current.endTimer);
-    this.events.caption({ utteranceId: current.id, text, final: true });
+    this.clearEndTimer();
+    this.events.caption({ utteranceId: current.id, text: captionText(text), final: true });
     if (text !== '') {
       this.events.utterance({
         id: current.id,
@@ -143,13 +167,39 @@ export class SpeechStream {
     this.ended.clear();
   }
 
+  /**
+   * The model gave no utterance after speech end: the last interim text is final. The
+   * session still holds its final pieces of that utterance and would repeat them in the
+   * next one, so it is replaced.
+   */
+  private fallback(): void {
+    this.endTimer = null;
+    if (this.current === null) return;
+    this.end(this.current.interim);
+    this.dropSession();
+  }
+
   private failed(session: TranscriberSession, error: Error): void {
     if (this.session !== session) return;
     console.error('speech stream failed', error);
-    this.session = null;
+    this.dropSession();
     this.failedAt = this.timers.now();
-    this.timers.clearTimeout(this.keepAlive);
-    session.close();
     if (this.current !== null) this.end(this.current.interim);
   }
+
+  private dropSession(): void {
+    this.timers.clearTimeout(this.keepAlive);
+    this.session?.close();
+    this.session = null;
+  }
+
+  private clearEndTimer(): void {
+    this.timers.clearTimeout(this.endTimer);
+    this.endTimer = null;
+  }
+}
+
+/** The end of a text too long for one caption: the newest words matter most. */
+function captionText(text: string): string {
+  return text.length > MAX_CAPTION_LENGTH ? text.slice(-MAX_CAPTION_LENGTH) : text;
 }

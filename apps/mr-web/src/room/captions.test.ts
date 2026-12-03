@@ -57,3 +57,20 @@ test('two connections of one user keep separate captions', () => {
   expect(captions.current('c2')?.text).toBe('二');
   expect(captions.all().map((c) => c.connectionId)).toEqual(['c1', 'c2']);
 });
+
+test('an empty final for another utterance does not clear the shown one', () => {
+  const { captions } = setup();
+  captions.apply(caption({ utteranceId: 'u1', text: '本物', final: true }));
+  captions.apply(caption({ utteranceId: 'u2', text: '', final: true }));
+  expect(captions.current('c1')).toEqual({ text: '本物', final: true });
+});
+
+test('an interim caption with no update for 10 s is dropped', () => {
+  const { captions, at } = setup();
+  at(1000);
+  captions.apply(caption());
+  at(10_999);
+  expect(captions.current('c1')).not.toBeNull();
+  at(11_000);
+  expect(captions.current('c1')).toBeNull();
+});

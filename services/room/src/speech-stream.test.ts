@@ -108,13 +108,63 @@ describe('SpeechStream', () => {
     expect(utterances.map((u) => u.text)).toEqual(['途中まで']);
   });
 
-  test('nothing recognised: the caption is cleared and nothing is logged', () => {
+  test('nothing recognised: no caption at all and nothing logged', () => {
     const { timers, stream, captions, utterances } = setup();
     stream.audio(frame());
     stream.speechEnd();
     timers.advance(3000);
-    expect(captions).toEqual([{ utteranceId: expect.any(String), text: '', final: true }]);
+    expect(captions).toEqual([]);
     expect(utterances).toEqual([]);
+  });
+
+  test('trailing audio after the model ended the utterance makes no phantom utterance', () => {
+    const { transcriber, timers, stream, captions, utterances } = setup();
+    stream.audio(frame());
+    transcriber.last.onInterim?.('こんにちは');
+    transcriber.last.onUtterance?.('こんにちは');
+    stream.audio(frame()); // the client's hang-over, after the model's final
+    stream.speechEnd();
+    timers.advance(10_000);
+    expect(captions.filter((c) => c.final)).toEqual([
+      { utteranceId: captions[0]?.utteranceId, text: 'こんにちは', final: true },
+    ]);
+    expect(utterances.map((u) => u.text)).toEqual(['こんにちは']);
+  });
+
+  test('speaking again soon after an utterance is one new utterance, not cut short', () => {
+    const { transcriber, timers, stream, utterances } = setup();
+    stream.audio(frame());
+    transcriber.last.onUtterance?.('一つ目');
+    stream.audio(frame());
+    stream.speechEnd();
+    timers.advance(1000);
+    stream.audio(frame()); // speaks again within 3 s
+    transcriber.last.onInterim?.('二つ');
+    timers.advance(2500);
+    transcriber.last.onUtterance?.('二つ目');
+    expect(utterances.map((u) => u.text)).toEqual(['一つ目', '二つ目']);
+  });
+
+  test('after a fallback final the session is replaced, so old pieces are not repeated', () => {
+    const { transcriber, timers, stream } = setup();
+    stream.audio(frame());
+    transcriber.last.onInterim?.('途中');
+    stream.speechEnd();
+    timers.advance(3000);
+    expect(transcriber.last.closed).toBe(true);
+    stream.audio(frame());
+    expect(transcriber.sessions).toHaveLength(2);
+  });
+
+  test('a caption longer than 2000 characters keeps its end; the log keeps all of it', () => {
+    const { transcriber, stream, captions, utterances } = setup();
+    const long = 'あ'.repeat(2500) + 'おわり';
+    stream.audio(frame());
+    transcriber.last.onUtterance?.(long);
+    const text = captions.at(-1)?.text ?? '';
+    expect(text.length).toBe(2000);
+    expect(text.endsWith('おわり')).toBe(true);
+    expect(utterances[0]?.text).toBe(long);
   });
 
   test('keeps the session alive with 100 ms of silence after 5 s without audio', () => {
