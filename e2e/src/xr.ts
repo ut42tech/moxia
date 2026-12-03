@@ -8,38 +8,50 @@ import { expect, type Page } from '@playwright/test';
 
 type Vec3 = { x: number; y: number; z: number };
 
-/** The emulated device on the page, as IWER exposes it. */
-type EmulatedDevice = {
-  activeSession: unknown;
-  position: { set(x: number, y: number, z: number): void; x: number; y: number; z: number };
-};
+/*
+ * Driven through IWER's remote control (`IWER_DEVICE.remote.dispatch`), the API the IWSDK
+ * CLI uses. It applies changes in step with frames and takes the device out of the DevUI's
+ * manual mode; a plain `IWER_DEVICE.position.set` is overwritten by the DevUI on its next
+ * frame. Positions are in the XR origin's space.
+ */
+async function dispatch(page: Page, method: string, params: object = {}): Promise<unknown> {
+  return page.evaluate(
+    async ({ method, params }) => {
+      const device = (
+        window as unknown as {
+          IWER_DEVICE?: { remote: { dispatch(m: string, p: object): Promise<unknown> } };
+        }
+      ).IWER_DEVICE;
+      if (device === undefined) throw new Error('no XR emulator on this page');
+      return device.remote.dispatch(method, params);
+    },
+    { method, params },
+  );
+}
 
-/** Enters the immersive session the scene offers, through the emulator's 「Enter XR」. */
+const statusBox = (page: Page) => page.locator('pre', { hasText: 'space:' });
+
+/** Enters the immersive session the scene offers, and waits until the scene has adopted it. */
 export async function enterXR(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Enter XR' }).click();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as unknown as { IWER_DEVICE?: EmulatedDevice }).IWER_DEVICE?.activeSession,
-      ),
-    )
-    .toBeTruthy();
+  await dispatch(page, 'accept_session');
+  await expect(statusBox(page)).not.toContainText('space: not in mixed reality');
+}
+
+/** Ends the immersive session; the page stays in the room. */
+export async function exitXR(page: Page): Promise<void> {
+  await dispatch(page, 'end_session');
+  await expect(statusBox(page)).toContainText('space: not in mixed reality');
 }
 
 /** Puts the emulated headset at `at`. */
 export async function setHeadPosition(page: Page, at: Vec3): Promise<void> {
-  await page.evaluate(({ x, y, z }) => {
-    const device = (window as unknown as { IWER_DEVICE?: EmulatedDevice }).IWER_DEVICE;
-    if (device === undefined) throw new Error('no XR emulator on this page');
-    device.position.set(x, y, z);
-  }, at);
+  await dispatch(page, 'set_transform', { device: 'headset', position: at });
 }
 
 /** Where the emulated headset is. */
 export async function headPosition(page: Page): Promise<Vec3> {
-  return page.evaluate(() => {
-    const device = (window as unknown as { IWER_DEVICE?: EmulatedDevice }).IWER_DEVICE;
-    if (device === undefined) throw new Error('no XR emulator on this page');
-    return { x: device.position.x, y: device.position.y, z: device.position.z };
-  });
+  const { position } = (await dispatch(page, 'get_transform', { device: 'headset' })) as {
+    position: Vec3;
+  };
+  return position;
 }
