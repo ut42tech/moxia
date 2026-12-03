@@ -1,4 +1,5 @@
 import { TEST_OBJECT_ID, type ClientMessage, type ItemState, type Pose } from '@moxia/protocol';
+import { isFinitePose } from './pose';
 
 const MIN_INTERVAL_MS = 50;
 
@@ -8,12 +9,16 @@ const MIN_INTERVAL_MS = 50;
  * grab events and the room's `item` states.
  * - `mine`: the room names this client the holder; its moves are sent.
  * - `refused`: this client grabbed it, but the room gave it to someone else; let go.
+ * - `ignore`: an echo of this client's own moves after it let go; keep the local pose.
  * - `follow`: show the room's pose.
  */
 export class ItemMover {
-  private asked = false;
+  /** A grab was sent and the room has not named a holder since. */
+  private grabUnanswered = false;
+  /** Holding it locally, as far as this client knows. */
   private holding = false;
   private lastMoveAt = -Infinity;
+  private lastGood: Pose | null = null;
 
   constructor(
     private readonly send: (msg: Exclude<ClientMessage, { type: 'hello' }>) => void,
@@ -21,43 +26,49 @@ export class ItemMover {
   ) {}
 
   grabbed(): void {
-    this.asked = true;
+    this.grabUnanswered = true;
+    this.holding = true;
     this.send({ type: 'grab', itemId: TEST_OBJECT_ID });
   }
 
   moved(pose: Pose, nowMs: number): void {
-    if (!this.holding || nowMs - this.lastMoveAt < MIN_INTERVAL_MS) return;
+    if (!this.holding || this.grabUnanswered || !isFinitePose(pose)) return;
+    if (nowMs - this.lastMoveAt < MIN_INTERVAL_MS) return;
     this.lastMoveAt = nowMs;
+    this.lastGood = pose;
     this.send({ type: 'move', itemId: TEST_OBJECT_ID, ...pose });
   }
 
   released(pose: Pose): void {
-    this.asked = false;
-    if (!this.holding) return;
+    const wasHolding = this.holding && !this.grabUnanswered;
     this.holding = false;
-    this.send({ type: 'release', itemId: TEST_OBJECT_ID, ...pose });
+    if (!wasHolding) return;
+    const at = isFinitePose(pose) ? pose : this.lastGood;
+    if (at === null) return;
+    this.send({ type: 'release', itemId: TEST_OBJECT_ID, ...at });
   }
 
-  itemChanged(state: ItemState): 'mine' | 'refused' | 'follow' {
+  itemChanged(state: ItemState): 'mine' | 'refused' | 'ignore' | 'follow' {
     const self = this.selfId();
+    const answered = this.grabUnanswered && state.heldBy !== null;
+    if (answered) this.grabUnanswered = false;
     if (self !== null && state.heldBy === self) {
-      if (!this.asked) {
-        // Let go before the room answered: hand it back where the room has it.
-        this.holding = false;
-        this.send({
-          type: 'release',
-          itemId: TEST_OBJECT_ID,
-          position: state.position,
-          quaternion: state.quaternion,
-        });
-        return 'follow';
+      if (this.holding) {
+        if (answered) this.lastGood = { position: state.position, quaternion: state.quaternion };
+        return 'mine';
       }
-      this.holding = true;
-      return 'mine';
+      if (!answered) return 'ignore';
+      // Let go before the room answered: hand it back where the room has it.
+      this.send({
+        type: 'release',
+        itemId: TEST_OBJECT_ID,
+        position: state.position,
+        quaternion: state.quaternion,
+      });
+      return 'follow';
     }
-    this.holding = false;
-    if (this.asked && state.heldBy !== null) {
-      this.asked = false;
+    if (answered && this.holding) {
+      this.holding = false;
       return 'refused';
     }
     return 'follow';

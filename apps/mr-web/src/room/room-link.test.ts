@@ -112,3 +112,32 @@ test('ending the session reports no space and hides everything', () => {
   expect(link.alignment).toBeNull();
   expect(link.visible).toBe(false);
 });
+
+test('the space is reported again once joined, in case the session started first', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.startSession(shared('U1'));
+  connection.sent.length = 0;
+  link.setHello('welcome from room r1');
+  expect(connection.sent).toEqual([{ type: 'space', uuid: 'U1' }]);
+});
+
+test('joining outside a session reports nothing', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.setHello('welcome from room r1');
+  expect(connection.sent).toEqual([]);
+});
+
+test('a head not updated for 2.5 s is stale (its person left mixed reality)', () => {
+  const connection = fakeConnection();
+  let now = 0;
+  const link = new RoomLink(connection, () => now);
+  connection.head({ type: 'head', connectionId: 'b', ...pose });
+  now = 2499;
+  expect(link.freshHeads().has('b')).toBe(true);
+  now = 2501;
+  expect(link.freshHeads().has('b')).toBe(false);
+  connection.head({ type: 'head', connectionId: 'b', ...pose });
+  expect(link.freshHeads().get('b')).toEqual(pose);
+});

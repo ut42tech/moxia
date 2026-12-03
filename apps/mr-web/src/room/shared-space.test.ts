@@ -23,7 +23,11 @@ const person = (connectionId: string, space: string | null): Participant => ({
 
 function setup(space: SpaceSource | null) {
   const reported: (string | null)[] = [];
-  const shared = new SharedSpace(space, (uuid) => reported.push(uuid));
+  const shared = new SharedSpace(
+    space,
+    (uuid) => reported.push(uuid),
+    () => () => {},
+  );
   return { shared, reported };
 }
 
@@ -104,4 +108,60 @@ test('listeners hear every change of alignment or uuid', () => {
   expect(changes).toBe(1);
   space.reset('U3');
   expect(changes).toBe(2);
+});
+
+test('a shared space whose UUId is still empty is pending, not local, and waits for one', () => {
+  const space = fakeSpace('');
+  const { shared, reported } = setup(space);
+  expect(shared.alignment).toBe('pending');
+  expect(shared.uuid).toBeNull();
+  expect(reported).toEqual([null]);
+  // With no UUID yet, being the only one with a space does not align it.
+  shared.participantsChanged([person(SELF, null), person('b', null)], SELF);
+  expect(shared.alignment).toBe('pending');
+  space.UUId = 'U1';
+  shared.refresh();
+  expect(reported).toEqual([null, 'U1']);
+  shared.participantsChanged([person(SELF, 'U1'), person('b', null)], SELF);
+  expect(shared.alignment).toBe('aligned');
+});
+
+test('a UUID that changes without a reset event is seen by refresh and counts as a reset', () => {
+  const space = fakeSpace('T');
+  const { shared, reported } = setup(space);
+  shared.participantsChanged([person(SELF, 'T'), person('b', 'U1')], SELF);
+  space.UUId = 'U1';
+  shared.refresh();
+  expect(shared.alignment).toBe('aligned');
+  expect(reported).toEqual(['T', 'U1']);
+});
+
+test('a UUID that first appears is matched against the participants already known', () => {
+  const space = fakeSpace('');
+  const { shared } = setup(space);
+  shared.participantsChanged([person(SELF, null), person('b', 'U1')], SELF);
+  space.UUId = 'U1';
+  shared.refresh();
+  expect(shared.alignment).toBe('aligned');
+});
+
+test('it polls the UUID once a second until disposed', () => {
+  const space = fakeSpace('');
+  const ticks: (() => void)[] = [];
+  let cancelled = false;
+  const reported: (string | null)[] = [];
+  const shared = new SharedSpace(
+    space,
+    (uuid) => reported.push(uuid),
+    (ms, tick) => {
+      expect(ms).toBe(1000);
+      ticks.push(tick);
+      return () => (cancelled = true);
+    },
+  );
+  space.UUId = 'U1';
+  ticks[0]();
+  expect(shared.uuid).toBe('U1');
+  shared.dispose();
+  expect(cancelled).toBe(true);
 });

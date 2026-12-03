@@ -1,4 +1,5 @@
 import type { Pose } from '@moxia/protocol';
+import { isFinitePose } from './pose';
 
 const MIN_INTERVAL_MS = 50;
 const HEARTBEAT_MS = 1000;
@@ -17,6 +18,7 @@ export class HeadSender {
   constructor(private readonly send: (pose: Pose) => void) {}
 
   update(pose: Pose, nowMs: number): void {
+    if (!isFinitePose(pose)) return;
     const since = nowMs - this.lastAt;
     const due =
       this.last === null ||

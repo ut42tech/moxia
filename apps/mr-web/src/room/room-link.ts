@@ -2,6 +2,8 @@ import type { HeadMessage, ItemMessage, ItemState, Participant, Pose } from '@mo
 import type { RoomConnection } from './room-connection';
 import { SharedSpace, type Alignment, type SpaceSource } from './shared-space';
 
+const STALE_MS = 2500;
+
 /** The parts of `RoomConnection` the link uses; tests pass a stand-in. */
 export type LinkConnection = Pick<
   RoomConnection,
@@ -17,6 +19,7 @@ export type LinkConnection = Pick<
 export class RoomLink {
   participants: Participant[] | null = null;
   readonly heads = new Map<string, Pose>();
+  private readonly headSeenAt = new Map<string, number>();
   item: ItemState | null = null;
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
@@ -24,7 +27,10 @@ export class RoomLink {
   private stopSpace: (() => void) | null = null;
   private readonly listeners = new Set<() => void>();
 
-  constructor(readonly connection: LinkConnection) {
+  constructor(
+    readonly connection: LinkConnection,
+    private readonly now: () => number = () => performance.now(),
+  ) {
     connection.onParticipants((list) => this.participantsChanged(list));
     connection.onHead((msg) => this.headChanged(msg));
     connection.onItem((msg) => this.itemChanged(msg));
@@ -42,13 +48,31 @@ export class RoomLink {
     return this.space !== null && this.space.alignment !== 'pending';
   }
 
+  /**
+   * Heads heard from in the last 2.5 s. Everyone in mixed reality sends at least once a
+   * second, so an older one belongs to someone who left it (their marker is hidden).
+   */
+  freshHeads(): Map<string, Pose> {
+    const now = this.now();
+    return new Map(
+      [...this.heads].filter(([id]) => now - (this.headSeenAt.get(id) ?? -Infinity) <= STALE_MS),
+    );
+  }
+
   /** A participant's name, or the connection id for one not listed. */
   nameOf(connectionId: string): string {
     return this.participants?.find((p) => p.connectionId === connectionId)?.name ?? connectionId;
   }
 
+  /**
+   * Joined (a welcome line) or failed. On joining, the current session's space is reported
+   * again: a session that started before the socket opened had its report dropped.
+   */
   setHello(hello: string | Error): void {
     this.hello = hello;
+    if (typeof hello === 'string' && this.space !== null) {
+      this.connection.send({ type: 'space', uuid: this.space.uuid });
+    }
     this.changed();
   }
 
@@ -79,13 +103,19 @@ export class RoomLink {
   private participantsChanged(list: Participant[]): void {
     this.participants = list;
     const present = new Set(list.map((p) => p.connectionId));
-    for (const id of this.heads.keys()) if (!present.has(id)) this.heads.delete(id);
+    for (const id of this.heads.keys()) {
+      if (!present.has(id)) {
+        this.heads.delete(id);
+        this.headSeenAt.delete(id);
+      }
+    }
     this.evaluate();
     this.changed();
   }
 
   private headChanged({ connectionId, position, quaternion }: HeadMessage): void {
     this.heads.set(connectionId, { position, quaternion });
+    this.headSeenAt.set(connectionId, this.now());
     this.changed();
   }
 

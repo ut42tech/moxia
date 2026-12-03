@@ -88,6 +88,7 @@ export class HeadSyncSystem extends createSystem({}) {
         this.markers.delete(id);
       }
     }
+    const fresh = link.freshHeads();
     for (const [id, pose] of link.heads) {
       let marker = this.markers.get(id);
       if (marker === undefined) {
@@ -98,7 +99,7 @@ export class HeadSyncSystem extends createSystem({}) {
       }
       const object = marker.entity.object3D;
       if (object === undefined) continue;
-      object.visible = visible;
+      object.visible = visible && fresh.has(id);
       object.position.fromArray(pose.position);
       object.quaternion.fromArray(pose.quaternion);
     }

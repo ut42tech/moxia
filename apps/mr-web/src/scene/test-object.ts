@@ -27,6 +27,8 @@ export class TestObjectSystem extends createSystem({
   private cube!: Entity;
   private mover!: ItemMover;
   private mine = false;
+  /** Show the room's pose; false from a local release until the room confirms it. */
+  private followRoom = true;
 
   init(): void {
     const link = roomLinkOf(this.world);
@@ -46,13 +48,16 @@ export class TestObjectSystem extends createSystem({
     );
     this.queries.held.subscribe('qualify', () => this.mover.grabbed());
     this.queries.held.subscribe('disqualify', () => {
+      if (this.mine) this.followRoom = false;
       this.mine = false;
       this.mover.released(this.pose());
     });
     this.cleanupFuncs.push(
       link.connection.onItem(({ type: _type, ...state }) => {
         const answer = this.mover.itemChanged(state);
+        if (answer === 'ignore') return;
         this.mine = answer === 'mine';
+        this.followRoom = answer !== 'mine';
         if (answer === 'refused') this.world.getSystem(GrabSystem)?.forceRelease(this.cube);
       }),
     );
@@ -73,7 +78,7 @@ export class TestObjectSystem extends createSystem({
       if (this.mine) this.mover.moved(this.pose(), time * 1000);
       return;
     }
-    if (link.item !== null) {
+    if (this.followRoom && link.item !== null) {
       object.position.fromArray(link.item.position);
       object.quaternion.fromArray(link.item.quaternion);
     }

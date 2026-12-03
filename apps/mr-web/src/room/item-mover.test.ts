@@ -75,3 +75,26 @@ test('let go before the room answered: the late grant is released at once', () =
   expect(mover.itemChanged(state('me', 0.1))).toBe('follow');
   expect(sent.at(-1)).toEqual({ type: 'release', itemId: 'test-object', ...at(0.1) });
 });
+
+test('non-finite poses are not sent; a release falls back to the last good pose', () => {
+  const { sent, mover } = setup();
+  mover.grabbed();
+  mover.itemChanged(state('me'));
+  mover.moved(at(0.2), 100);
+  mover.moved({ position: [Number.NaN, 1, -1], quaternion: [0, 0, 0, 1] }, 200);
+  expect(sent.filter((m) => m.type === 'move')).toHaveLength(1);
+  mover.released({ position: [0, Infinity, -1], quaternion: [0, 0, 0, 1] });
+  expect(sent.at(-1)).toEqual({ type: 'release', itemId: 'test-object', ...at(0.2) });
+});
+
+test('move echoes that arrive after a release are ignored, not taken as a late grant', () => {
+  const { sent, mover } = setup();
+  mover.grabbed();
+  mover.itemChanged(state('me'));
+  mover.moved(at(0.2), 100);
+  mover.released(at(0.3));
+  const count = sent.length;
+  expect(mover.itemChanged(state('me', 0.2))).toBe('ignore');
+  expect(sent.length).toBe(count);
+  expect(mover.itemChanged(state(null, 0.3))).toBe('follow');
+});

@@ -52,3 +52,10 @@ test('an unchanged pose is sent again after a second', () => {
   sender.update(at(0), 1000);
   expect(sent).toHaveLength(2);
 });
+
+test('a pose with a non-finite number is never sent (the room would drop the connection)', () => {
+  const { sent, sender } = setup();
+  sender.update({ position: [Number.NaN, 1.6, 0], quaternion: [0, 0, 0, 1] }, 0);
+  sender.update({ position: [0, 1.6, 0], quaternion: [0, Infinity, 0, 1] }, 2000);
+  expect(sent).toEqual([]);
+});

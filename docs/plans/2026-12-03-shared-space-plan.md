@@ -405,6 +405,13 @@ via Vite+, Playwright with IWER for e2e.
   5. Moving the cube on one moves it on the other while held.
   6. A headset that enters after the others sees the cube where they do, without a reload.
   7. Exit and re-enter XR: the other's marker is back without a reload.
-  8. Record what was read for the UUID (`UUId` or another name) and how long `reset` took.
+  8. Record what was read for the UUID (`UUId` or another name) and how long `reset` took. 9. Enter mixed reality on the two headsets a few seconds apart, not at the same moment:
+     two headsets entering within one round trip can both align alone with different
+     UUIDs until the later one's reset (ADR 0003's rules); the panels show it.
+  9. If both stay 「同じ場所にいません」 (NOT CO-LOCATED), IWSDK fell back to `local-floor`:
+     Quest may refuse `shared` when it is requested before the first frame (IWSDK probes
+     it before `setSession`; the sample asks after the first frame). Plan B: keep
+     `local-floor` as IWSDK's reference space, request `shared` on the first XR frame, call
+     `renderer.xr.setReferenceSpace(space)`, and start the session's `SharedSpace` with it.
      Tick spec 0001's criteria that passed; ADR 0003 → Accepted if 1–7 pass. 3+3S and three or
      more headsets stay open.
