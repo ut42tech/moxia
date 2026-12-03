@@ -55,11 +55,15 @@ names).
 
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
-  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth).
+  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's AI binding
+  (speech to text, spec 0005) is remote even in development, so start it as
+  `CLOUDFLARE_ACCOUNT_ID=<moxia.dev's account> pnpm dev` with the Cloudflare login;
+  speaking in a room then costs a little. Workers tests turn remote bindings off.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
-  with virtual passkeys sign in and use rooms. `pnpm e2e:prod` runs them against production
+  with virtual passkeys sign in and use rooms. Locally, Chromium's fake microphone plays
+  `e2e/fixtures/speech-ja.wav` (synthesized) for the speech test. `pnpm e2e:prod` runs them against production
   with the test accounts in `e2e/.state/production.json` (git-ignored; the only copy of their
   passkeys, so keep a copy in the password manager). Create those once by copying
   production's token and running `OPERATOR_TOKEN="$(pbpaste)" pnpm e2e:prod:setup; pbcopy <

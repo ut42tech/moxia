@@ -1,8 +1,9 @@
 # Architecture
 
 - Status: Accepted. The layout below exists, and every part runs and is wired. Sign-in
-  (spec 0003) and the room list (spec 0002) work, and co-located headsets share one space
-  (spec 0001); other features are being added.
+  (spec 0003) and the room list (spec 0002) work, co-located headsets share one space
+  (spec 0001), and speech becomes captions and the room log (spec 0005); other features
+  are being added.
 - Date: 2026-11-27
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
@@ -11,7 +12,8 @@
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
   0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
   0024 (one D1 per writing service), 0025 (end-to-end tests)
-- Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory)
+- Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory),
+  0005 (speech captions and the room log)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
@@ -182,8 +184,8 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
 
 ## Open questions
 
-- Speaker attribution: in one room every headset microphone hears every speaker. How the
-  room avoids duplicate utterances and assigns speakers (loudness comparison, diarization,
-  cross-checking streams) is undecided and needs a recording test on real headsets.
+- Speaker attribution: in one room every headset microphone hears every speaker. For now
+  each headset sends only its wearer's voice above a loudness threshold (spec 0005); whether
+  that is enough, or the room must also drop duplicates, is decided from use on headsets.
 - Whether the Shared Spaces feature needs internet access (the cloud backend assumes the
   lab is online anyway).

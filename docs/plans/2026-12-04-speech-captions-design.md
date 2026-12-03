@@ -239,3 +239,18 @@ Captions name the connection, like `head`, so clients find the speaker's head an
 - How `getUserMedia`'s constraints behave in Quest Browser (check on the headset).
 - Steps of the implementation plan; suggested: 1) protocol, room and D1 with a fake
   transcriber, 2) the real transcriber and AI binding, 3) microphone and gate in mr-web, 4) captions and panel, 5) e2e, deploy and headset check.
+
+## Changes during implementation (2026-12-04)
+
+- The transcriber is `WorkersAINova3STT` from the Agents SDK (`agents/voice`), used directly
+  in the Room DO; it assembles final pieces into utterances, so there is no hand-written
+  Deepgram client or utterance assembler. Its session has no `Finalize`/`KeepAlive`, so the
+  room feeds 500 ms of silence on `speech-end` and 100 ms after 5 s without audio; if no
+  utterance arrives 3 s after `speech-end`, the last interim text becomes final.
+- Keyterms are not passed (Workers AI closes the stream with them) and the gateway is not on
+  the route (the SDK session takes no gateway option); both recorded in ADR 0009.
+- The AI binding is remote in development (`pnpm dev` needs `CLOUDFLARE_ACCOUNT_ID`); room's
+  Workers tests set `remoteBindings: false`.
+- The e2e test reads the local D1 file with `node:sqlite` (`cf` has no local query) and
+  launches Chromium with `--autoplay-policy=no-user-gesture-required`, because the emulator
+  enters mixed reality without a click.
