@@ -322,8 +322,13 @@ describe('GET /rooms/:roomId/connect', () => {
     const reply = new Promise<string>((done) =>
       ws.addEventListener('message', (e) => done(String(e.data)), { once: true }),
     );
-    ws.send('{"type":"hello","protocol":1}');
-    expect(JSON.parse(await reply)).toEqual({ type: 'welcome', protocol: 1, roomId: id });
+    ws.send('{"type":"hello","protocol":2}');
+    expect(JSON.parse(await reply)).toEqual({
+      type: 'welcome',
+      protocol: 2,
+      roomId: id,
+      connectionId: expect.any(String),
+    });
   });
 });
 
