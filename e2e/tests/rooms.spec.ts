@@ -21,6 +21,8 @@ test.afterEach(async ({}, testInfo) => {
 
 /** The rooms checks once done by hand (spec 0002, the rooms design's Goals), for two users. */
 test('two users share a room, and only that room', async ({ browser }) => {
+  // Two sign-ins and seven steps: against production it takes about 90 s, the default.
+  test.setTimeout(180_000);
   const run = Date.now().toString(36);
   const pair: Fixture = await signedInPair(browser, origins, target, run);
   const { a, b } = pair;
