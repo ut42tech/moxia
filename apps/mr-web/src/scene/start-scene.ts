@@ -1,28 +1,62 @@
-/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- */
-
 import type { RoomSummary } from '@moxia/protocol';
-import { World } from '@iwsdk/core';
+import { World, type WorldOptions } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
-import { PanelSystem } from './panel.js';
-import { RobotSystem } from './robot.js';
-import { showWiring } from './wiring-view.js';
+import { RoomConnection } from '../room/room-connection';
+import { roomLabel } from '../room/room-label';
+import { RoomLink } from '../room/room-link';
+import type { SpaceSource } from '../room/shared-space';
+import { serviceUrls } from '../service-urls';
+import { HeadSyncSystem } from './head-sync';
+import { requestSharedFeature } from './shared-feature';
+import { StatusPanelSystem } from './status-panel';
+import { TestObjectSystem } from './test-object';
+import { showStatus } from './status-view';
 
 /**
- * Creates the IWSDK World in the container and registers the systems. Call once.
- * `token` returns the session's bearer token, for joining `room`.
+ * IWSDK's options with Quest Browser's shared space as the reference space (ADR 0003). The
+ * config file's schema has no `shared`, so it is set here; IWSDK falls back to
+ * `local-floor` where the browser does not grant it (the emulator, the flag off).
+ */
+function sharedSpaceOptions(): WorldOptions {
+  const xr = projectOptions.xr ?? {};
+  return {
+    ...projectOptions,
+    xr: {
+      ...xr,
+      referenceSpace: { type: 'shared', fallbackOrder: ['local-floor'] },
+    },
+  } as unknown as WorldOptions;
+}
+
+/**
+ * Joins `room`, creates the IWSDK World in the container and registers the systems. Call
+ * once. `token` returns the session's bearer token.
  */
 export async function startScene(
   container: HTMLDivElement,
   token: () => string | null,
   room: RoomSummary,
 ): Promise<void> {
-  showWiring(token(), room);
-  const world = await World.create(container, projectOptions);
-  world.registerSystem(RobotSystem);
-  world.registerSystem(PanelSystem);
+  const urls = serviceUrls(location, import.meta.env);
+  const value = token();
+  const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
+  const link = new RoomLink(connection);
+  showStatus(link, roomLabel(room));
+  (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
+    () => link.setHello(`welcome from room ${room.id}`),
+    (error: unknown) => link.setHello(error instanceof Error ? error : new Error(String(error))),
+  );
+  connection.onClosed((code) => link.setHello(new Error(`disconnected (${code})`)));
+
+  if (navigator.xr) requestSharedFeature(navigator.xr);
+  const world = await World.create(container, sharedSpaceOptions());
+  world.globals.room = link;
+  world.registerSystem(HeadSyncSystem);
+  world.registerSystem(TestObjectSystem);
+  world.registerSystem(StatusPanelSystem);
+  const xr = world.renderer.xr;
+  xr.addEventListener('sessionstart', () => {
+    link.startSession(xr.getReferenceSpace() as SpaceSource | null);
+  });
+  xr.addEventListener('sessionend', () => link.endSession());
 }

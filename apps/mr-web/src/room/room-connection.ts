@@ -1,4 +1,12 @@
-import { parseServerMessage, PROTOCOL_VERSION, type Participant } from '@moxia/protocol';
+import {
+  encodeClientMessage,
+  parseServerMessage,
+  PROTOCOL_VERSION,
+  type ClientMessage,
+  type HeadMessage,
+  type ItemMessage,
+  type Participant,
+} from '@moxia/protocol';
 import { fetchRoomTicket } from '../session/room-ticket';
 
 type Options = {
@@ -17,6 +25,10 @@ type Options = {
  */
 export class RoomConnection {
   private ws: WebSocket | null = null;
+  /** This connection's entry in the participants list, from `welcome`. */
+  connectionId: string | null = null;
+  private readonly headListeners = new Set<(msg: HeadMessage) => void>();
+  private readonly itemListeners = new Set<(msg: ItemMessage) => void>();
   private readonly participantListeners = new Set<(participants: Participant[]) => void>();
   private readonly closedListeners = new Set<(code: number) => void>();
 
@@ -36,7 +48,7 @@ export class RoomConnection {
     this.ws = ws;
     await new Promise<void>((resolve, reject) => {
       let welcomed = false;
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION }));
+      ws.onopen = () => ws.send(encodeClientMessage({ type: 'hello', protocol: PROTOCOL_VERSION }));
       ws.onerror = () => {
         if (!welcomed) reject(new Error('WebSocket error'));
       };
@@ -58,17 +70,43 @@ export class RoomConnection {
             return;
           }
           welcomed = true;
+          this.connectionId = msg.connectionId;
           resolve();
           return;
         }
         if (msg?.type === 'participants') {
           for (const listener of this.participantListeners) listener(msg.participants);
+        } else if (msg?.type === 'head') {
+          for (const listener of this.headListeners) listener(msg);
+        } else if (msg?.type === 'item') {
+          for (const listener of this.itemListeners) listener(msg);
         }
       };
     });
   }
 
-  /** Called with everyone in the room on each join and leave. Returns an unsubscribe. */
+  /**
+   * Sends a message to the room. Dropped while the socket is not open: poses are sent again
+   * soon, and there is no reconnect yet.
+   */
+  send(msg: Exclude<ClientMessage, { type: 'hello' }>): void {
+    if (this.ws?.readyState !== 1 /* OPEN */) return;
+    this.ws.send(encodeClientMessage(msg));
+  }
+
+  /** Called with another participant's head pose. Returns an unsubscribe. */
+  onHead(listener: (msg: HeadMessage) => void): () => void {
+    this.headListeners.add(listener);
+    return () => this.headListeners.delete(listener);
+  }
+
+  /** Called with the shared item's state. Returns an unsubscribe. */
+  onItem(listener: (msg: ItemMessage) => void): () => void {
+    this.itemListeners.add(listener);
+    return () => this.itemListeners.delete(listener);
+  }
+
+  /** Called with everyone in the room on each join, leave and space change. Returns an unsubscribe. */
   onParticipants(listener: (participants: Participant[]) => void): () => void {
     this.participantListeners.add(listener);
     return () => this.participantListeners.delete(listener);

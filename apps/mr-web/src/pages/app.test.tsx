@@ -136,7 +136,8 @@ describe('App', () => {
     expect(await screen.findByText('ルームが見つかりませんでした')).toBeTruthy();
     expect(onRoomChange).toHaveBeenCalledWith(null);
     expect(startScene).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: '研究室' })).toBeTruthy();
+    // The list loads after the notice; wait for it rather than racing it.
+    expect(await screen.findByRole('button', { name: '研究室' })).toBeTruthy();
   });
 
   test('a room in the address that cannot be read leaves the list and says so', async () => {
