@@ -37,6 +37,12 @@ export async function enterXR(page: Page): Promise<void> {
   await expect(statusBox(page)).not.toContainText('space: not in mixed reality');
 }
 
+/** Enters mixed reality with the room page's own button (spec 0006), not the browser's offer. */
+export async function enterXRWithButton(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'MRに入る' }).click();
+  await expect(statusBox(page)).not.toContainText('space: not in mixed reality');
+}
+
 /** Ends the immersive session; the page stays in the room. */
 export async function exitXR(page: Page): Promise<void> {
   await dispatch(page, 'end_session');

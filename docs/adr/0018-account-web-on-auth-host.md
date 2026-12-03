@@ -16,7 +16,7 @@ the code of those pages lives or how they are served.
 
 ADR 0016 says every app is static files on its own host, and every service is on its own
 host. The sign-in pages cannot follow that rule: on their own host they could not use
-moxia's passkeys.
+Moxia's passkeys.
 
 More pages will need passkeys later: managing an account's passkeys, and signing in to web
 apps on other hosts. The operator console (`apps/console`, on its own host) is the first
@@ -69,7 +69,7 @@ of those. It cannot run a passkey ceremony on its own host either.
   plugin (with its `jwt` plugin). A web app on another host is a public client and uses the
   authorization code flow with PKCE. Its `loginPage` is `account-web`'s `/sign-in`, which
   signs in with a passkey and returns to the app.
-- moxia's own apps are first-party clients and should not show a consent screen.
+- Moxia's own apps are first-party clients and should not show a consent screen.
 - `api` accepts these access tokens alongside device-flow session tokens. It checks them
   with `auth`'s keys or `auth` itself over the service binding. Which of the two is decided
   when the console is built.

@@ -112,7 +112,7 @@ Captions name the connection, like `head`, so clients find the speaker's head an
   interface (open, send audio, finalize, keep alive, close; events for interim and final
   results). The real one calls `env.AI.run('@cf/deepgram/nova-3', params, { websocket:
   true })` and uses the returned socket. Tests inject a fake. Model id and parameters
-  (`language=ja`, `interim_results`, `endpointing`, `keyterm` for "moxia" and "AI") live
+  (`language=ja`, `interim_results`, `endpointing`, `keyterm` for "Moxia" and "AI") live
   in one config object in `room`.
 - Utterance rules (pure, unit tested):
   - an utterance starts at the first audio frame after the previous one ended, and gets a

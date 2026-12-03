@@ -62,7 +62,7 @@ mono linear16, sent in 100 ms chunks at real-time pace):
 
 - Deepgram Flux (`flux-general-multi`): turn detection could tell agents when someone has
   finished speaking, but Workers AI does not document a language option for it, so Japanese
-  may need Deepgram's own API through the gateway with a separate key. moxia transcribes a
+  may need Deepgram's own API through the gateway with a separate key. Moxia transcribes a
   conversation between people rather than taking turns with a bot, so turn events are a
   bonus, not the core need. Compare it on recorded room audio.
 - Whisper on Workers AI: cheaper, but no streaming, so no live captions and higher latency.
@@ -74,7 +74,7 @@ mono linear16, sent in 100 ms chunks at real-time pace):
 - Check the gateway route when `services/room` is built. If it does not work, connect to
   Workers AI's own WebSocket endpoint instead; transcription works the same, but the
   gateway's logs and limits do not cover it.
-- Pass product terms (for example "AI", "moxia") as keyterms.
+- Pass product terms (for example "AI", "Moxia") as keyterms.
 - One stream per participant costs about $0.0092 per participant-minute while microphones
   are on.
 - In one physical room every microphone hears every speaker, so streams overlap. How the
@@ -89,7 +89,7 @@ mono linear16, sent in 100 ms chunks at real-time pace):
   is needed. In development the binding is remote, so `pnpm dev` needs the Cloudflare login (the
   account comes from `cloudflare-account.ts`).
 - Checked with a synthesized Japanese sentence through the binding: interim results about
-  1.5 s after speech started, the final result about 0.4 s after it ended. "moxia" was
+  1.5 s after speech started, the final result about 0.4 s after it ended. "Moxia" was
   heard as 「目社」.
 - Keyterms are not passed: with `keyterm` (as an array or a string) Workers AI closed the
   stream at once. Product terms are therefore not boosted; revisit if Workers AI documents

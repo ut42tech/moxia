@@ -37,7 +37,7 @@ export function authOptions(
     throw new Error('BETTER_AUTH_SECRET is missing or shorter than 32 characters');
   }
   return {
-    appName: 'moxia',
+    appName: 'Moxia',
     baseURL,
     basePath: '/api/auth',
     secret,
@@ -58,7 +58,7 @@ export function authOptions(
     plugins: [
       passkey({
         rpID,
-        rpName: 'moxia',
+        rpName: 'Moxia',
         origin: new URL(baseURL).origin,
         registration,
         // Sign-in never asks for the address, so the passkey must be discoverable.

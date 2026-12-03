@@ -1,5 +1,6 @@
 <!--
-  The status panel on the left hand (spec 0001, 0005): alignment state, shared-space UUID,
+  The status panel on the left hand (spec 0001, 0005, 0007): alignment state, shared-space UUID,
+  whether the headset gives depth,
   how many are in the room, and the microphone with its level against the gate's threshold.
   ASCII only; src/scene/status-panel.ts sets the texts, the level width, the threshold mark
   and handles the button. The user's own caption is a sprite under the panel.
@@ -84,6 +85,7 @@
     <span class="title">MOXIA</span>
     <span id="state" class="state">NOT IN MR</span>
     <span id="uuid" class="line">space -</span>
+    <span id="depth" class="line">DEPTH -</span>
     <span id="people" class="line">joining...</span>
     <span id="mic" class="line">MIC -</span>
     <div class="meter">

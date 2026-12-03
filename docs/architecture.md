@@ -17,14 +17,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
-  <img alt="moxia architecture diagram" src="images/architecture.png">
+  <img alt="Moxia architecture diagram" src="images/architecture.png">
 </picture>
 
 The diagram's source is [`diagrams/architecture.src.html`](diagrams/architecture.src.html).
 
-## What moxia is made of
+## What Moxia is made of
 
-moxia has four kinds of things, and the code is split the same way (ADR 0010).
+Moxia has four kinds of things, and the code is split the same way (ADR 0010).
 
 | Concept         | Owns                                                                        | Does                                                                                                               | Lives in                                                    |
 | --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
@@ -44,7 +44,7 @@ moxia has four kinds of things, and the code is split the same way (ADR 0010).
   (spec 0004).
 - A User has one **Agent** (possibly more later). The agent belongs to the user, not to
   the room: it outlives the room and can be reached from any client.
-- "Space" in code always means a coordinate space (e.g. the WebXR shared space). The moxia
+- "Space" in code always means a coordinate space (e.g. the WebXR shared space). The Moxia
   concept is called **Room**: one ongoing discussion, like a chat thread (spec 0002). A
   room has its own id, is listed in D1, and is picked by users before they join. It
   outlives sessions; the shared space does not. In each session, the room's public content
@@ -178,7 +178,7 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
   is a command.
 - Separate `speech` and `media` services. Transcription and image generation start inside
   `room` and `agent` (images as Workflows); they move out when they get heavy.
-- Exposing agents or their memory outside moxia (e.g. over MCP).
+- Exposing agents or their memory outside Moxia (e.g. over MCP).
 - Voice and video for remote clients (Cloudflare Realtime, ADR 0014).
 - Non-TypeScript clients. The protocol already exports JSON Schema for them (ADR 0008).
 

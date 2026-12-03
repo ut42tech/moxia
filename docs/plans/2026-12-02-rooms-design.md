@@ -80,7 +80,7 @@ unlike `auth`'s) _(my call)_:
 | Column           | Type             | Meaning                                                               |
 | ---------------- | ---------------- | --------------------------------------------------------------------- |
 | `id`             | TEXT primary key | a UUID chosen by `api` when the room is created                       |
-| `title`          | TEXT, nullable   | null until someone (later: moxia) names the room                      |
+| `title`          | TEXT, nullable   | null until someone (later: Moxia) names the room                      |
 | `created_by`     | TEXT             | the creating user's id (from `auth`; no foreign key across databases) |
 | `created_at`     | INTEGER          | Unix milliseconds                                                     |
 | `last_active_at` | INTEGER          | Unix milliseconds; the list is ordered by it, newest first            |
@@ -89,8 +89,8 @@ unlike `auth`'s) _(my call)_:
   clients show the creation date and time in the viewer's time zone (for example
   「12月2日 14:30」). This is spec 0002's "default title (date and time)" as people see it,
   and it makes the later rule "an automatic title only replaces the default" a single
-  check: moxia titles a room only while `title` is null. A user can rename at any time,
-  including after moxia has titled it.
+  check: Moxia titles a room only while `title` is null. A user can rename at any time,
+  including after Moxia has titled it.
 - A title is trimmed, 1–80 characters, one line _(my call)_. The Zod schema is in
   `@moxia/protocol`, so `api` and mr-web check the same rule.
 - `last_active_at` is set when the room is created and each time a participant joins

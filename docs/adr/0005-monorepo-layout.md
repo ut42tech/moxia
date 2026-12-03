@@ -5,7 +5,7 @@
 
 ## Context
 
-moxia will have several clients over time: co-located MR now, and possibly remote VR, a
+Moxia will have several clients over time: co-located MR now, and possibly remote VR, a
 mix of both, a desktop web client, Unity and SwiftUI versions, and an operator console.
 The backend has distinct domain objects (room, agent) that may later be used from outside
 the MR app. See `docs/architecture.md`.

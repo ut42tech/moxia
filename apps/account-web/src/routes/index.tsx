@@ -10,7 +10,7 @@ function Home() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1>moxia アカウント</h1>
+          <h1>Moxia アカウント</h1>
         </CardTitle>
         <CardDescription>招待リンクやヘッドセットの承認はここで行います。</CardDescription>
       </CardHeader>

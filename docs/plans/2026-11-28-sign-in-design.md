@@ -6,7 +6,7 @@
 
 ## Intent
 
-Every part of moxia exists and is wired, but nothing has features. Features are built in
+Every part of Moxia exists and is wired, but nothing has features. Features are built in
 dependency order: sign-in (spec 0003), then rooms (spec 0002), then the shared space
 (spec 0001), because a room needs a signed-in user and the shared space needs a room.
 
@@ -124,7 +124,7 @@ review.
   | `rpID`          | `moxia-auth.ut42tech.com`                   | `localhost`                                                                      |
   | trusted origins | the auth host, `https://moxia.ut42tech.com` | account-web's and mr-web's dev origins, including the LAN addresses headsets use |
 
-- `rpName` is `moxia`.
+- `rpName` is `Moxia`.
 - The secret is `BETTER_AUTH_SECRET` (`bindings.secret()`); locally it comes from
   `.dev.vars`, in tests from the test config.
 - Sessions _(my call)_: 30 days, renewed when used after a day (`expiresIn`, `updateAge`).
