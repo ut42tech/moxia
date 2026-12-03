@@ -22,7 +22,7 @@ describe('InvitePage', () => {
     render(<InvitePage token="t" api={fakeApi({ register })} />);
     expect(screen.getByText('確認しています…')).toBeTruthy();
     expect(await screen.findByText(/A（a@example\.com）/)).toBeTruthy();
-    expect(screen.getByText('moxia のアカウントを作成')).toBeTruthy();
+    expect(screen.getByText('Moxia のアカウントを作成')).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'パスキーを作成' }));
 

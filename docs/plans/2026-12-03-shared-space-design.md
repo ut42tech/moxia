@@ -29,7 +29,7 @@ emulator cannot: the real `shared` space and that content sits at the same physi
     emulator tabs in one room see each other's markers (e2e);
   - moving the test object on one client moves it on the other while it is held (e2e);
   - re-entering mixed reality shows the other user's marker again without a reload (e2e);
-  - room sync goes only through moxia services (by construction; no other service is
+  - room sync goes only through Moxia services (by construction; no other service is
     called);
   - the alignment rules of ADR 0003 (unit tests with a fake reference space).
 - The throwaway wiring view and the IWSDK starter content (robot, labels, welcome panel) are

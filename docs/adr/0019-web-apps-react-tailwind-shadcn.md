@@ -6,7 +6,7 @@
 
 ## Context
 
-moxia has two kinds of browser apps:
+Moxia has two kinds of browser apps:
 
 - **Immersive**: `mr-web` runs in a headset on IWSDK (ADR 0001). Its UI lives in the 3D
   scene: IWSDK's spatial UI (`@pmndrs/uikit`, authored as UIKitML) inside its ECS.

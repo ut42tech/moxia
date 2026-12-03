@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Two users in one moxia room see each other's head marker and one shared, grabbable
+**Goal:** Two users in one Moxia room see each other's head marker and one shared, grabbable
 test object in a common coordinate space: Quest Browser's `shared` space when granted, the
 local space otherwise.
 
@@ -397,7 +397,7 @@ via Vite+, Playwright with IWER for e2e.
 - [ ] **Step 2: Commit** the docs, push, open the PR. Deploy order note in the PR: protocol 2
       needs room and mr-web together (Workers Builds deploys both on merge); a client on the old
       page is refused at `hello` until it reloads.
-- [ ] **Step 3: Headset check (on site, two Quest 3S, "WebXR experiments" on, same moxia room)**:
+- [ ] **Step 3: Headset check (on site, two Quest 3S, "WebXR experiments" on, same Moxia room)**:
   1. Each headset shows its state and UUID; the first alone becomes 「共有空間で位置合わせ済み」.
   2. The second goes 「位置合わせ中」 → aligned, and both show the same UUID.
   3. Each sees the other's marker at the other's real head.

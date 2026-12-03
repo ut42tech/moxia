@@ -4,7 +4,7 @@ import { WorkersAINova3STT } from 'agents/voice/workers-ai';
 /**
  * Speech to text (ADR 0009): Deepgram Nova-3 on Workers AI, in Japanese. Service
  * configuration: change the model or its options here only. No keyterms: Workers AI closes
- * the stream when `keyterm` is passed (checked 2026-12-04), so "moxia" is not boosted.
+ * the stream when `keyterm` is passed (checked 2026-12-04), so "Moxia" is not boosted.
  */
 export const SPEECH = {
   language: 'ja',

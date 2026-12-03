@@ -9,7 +9,7 @@
 
 ## Context
 
-moxia has to know which user a client is. A user's agent belongs to the user, outlives
+Moxia has to know which user a client is. A user's agent belongs to the user, outlives
 rooms and can be reached from any client (`docs/architecture.md`), so the same person must
 be recognized again on the next visit and on another device. The services also call paid
 speech and language models, so an open WebSocket endpoint would let anyone spend them.
@@ -17,7 +17,7 @@ speech and language models, so an open WebSocket endpoint would let anyone spend
 Constraints:
 
 - Typing on a headset is slow. Sign-in should not need a keyboard on the headset.
-- Stored passwords are a liability if the database leaks. moxia should not hold any.
+- Stored passwords are a liability if the database leaks. Moxia should not hold any.
 - Several clients will need sign-in: `mr-web` now, the console and native apps
   (`mr-unity`, `mr-visionos`) later.
 - Headsets are shared. One person (an operator running a session) may sign several
@@ -41,7 +41,7 @@ Constraints:
 - Email and password sign-in is off. No social providers for now. An account's only
   credentials are its **passkeys** (`@better-auth/passkey`).
 - The passkey relying party ID is the auth host, `moxia-auth.ut42tech.com`, not
-  `ut42tech.com`, so other sites under the domain cannot use moxia's passkeys.
+  `ut42tech.com`, so other sites under the domain cannot use Moxia's passkeys.
 
 ### Creating accounts: invite only
 
@@ -100,7 +100,7 @@ Constraints:
 ### Where user data lives
 
 - Identity (user id, display name, passkeys, sessions) lives in `auth`'s D1.
-- What moxia keeps about a user beyond that (profile, which agent) stays in the app's D1
+- What Moxia keeps about a user beyond that (profile, which agent) stays in the app's D1
   `users` table, keyed by the auth user id, with `api` as its only writer (ADR 0010).
 - Room logs refer to users by id. Rooms get the display name from `api` when a user joins.
 
@@ -111,7 +111,7 @@ Constraints:
   Native clients would also need their own Access flow.
 - **Better Auth inside `services/api`**: one Worker fewer, but credentials and app data
   would share a Worker and a database. Every future client would have to sign in through
-  moxia's app API rather than a dedicated auth host.
+  Moxia's app API rather than a dedicated auth host.
 - **A hosted identity provider (Auth0, Clerk, etc.)**: no auth code to maintain, but user
   data lives with a third party, it costs money at scale, and passkey and device flows
   depend on the vendor's plans.

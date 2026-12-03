@@ -102,7 +102,7 @@ describe('DevicePage', () => {
     expect(await screen.findByRole('button', { name: '承認' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '拒否' })).toBeTruthy();
     expect(screen.getByText(/A（a@example\.com）/)).toBeTruthy();
-    expect(screen.getByText(/moxia（ヘッドセット）/)).toBeTruthy();
+    expect(screen.getByText(/Moxia（ヘッドセット）/)).toBeTruthy();
     expect(screen.getByText('ABCD-EFGH')).toBeTruthy();
   });
 

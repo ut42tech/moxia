@@ -179,7 +179,7 @@ describe('formatting', () => {
   });
 
   test('clientName names mr-web', () => {
-    expect(clientName('mr-web')).toBe('moxia（ヘッドセット）');
+    expect(clientName('mr-web')).toBe('Moxia（ヘッドセット）');
     expect(clientName('other')).toBe('other');
   });
 });

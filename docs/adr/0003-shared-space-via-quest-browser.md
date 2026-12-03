@@ -29,21 +29,21 @@ opened with both `navigator.xr.requestSession` and `navigator.xr.offerSession`.
   before `World.create`, adding it to `optionalFeatures`.
 - Use `shared` as IWSDK's reference space, as the browser sample does. If it is not
   granted, fall back to `local-floor` and report that the client is not co-located.
-- In a co-located session, the shared space is the moxia room's coordinate space. Public
+- In a co-located session, the shared space is the Moxia room's coordinate space. Public
   content and participant poses are stored and synced in it (architecture rule 4).
-- Alignment is decided with the moxia room, not guessed. A client-side `SharedSpace`
+- Alignment is decided with the Moxia room, not guessed. A client-side `SharedSpace`
   object is either `pending` or `aligned` (with its UUID). The client reports its UUID to
   the room and becomes `aligned` when:
   1. its shared space fires `reset` (a headset that joined later), or
-  2. another participant in the same moxia room reports the same UUID (this also aligns
+  2. another participant in the same Moxia room reports the same UUID (this also aligns
      the first headset), or
-  3. it is the only participant in the moxia room with a shared space.
-- A later `reset` only changes coordinates; the client stays aligned and in its moxia room.
+  3. it is the only participant in the Moxia room with a shared space.
+- A later `reset` only changes coordinates; the client stays aligned and in its Moxia room.
 - While `pending`, public content is hidden and nothing new is placed in the shared space.
   Private content is shown, attached to the user (head or hands), so a `reset` does not
   move it relative to the user.
-- The UUID is used only for coordinates. Users pick the moxia room themselves (spec 0002).
-  Room state sync goes through moxia services (ADR 0004), not the sample's PeerJS and
+- The UUID is used only for coordinates. Users pick the Moxia room themselves (spec 0002).
+  Room state sync goes through Moxia services (ADR 0004), not the sample's PeerJS and
   third-party signalling/TURN services.
 - Once this works, propose a `shared` feature flag upstream to IWSDK and drop the wrapper.
 

@@ -15,14 +15,14 @@ committed (`pnpm types`).
 
 Cloudflare's new CLI, `cf`, covers the whole Cloudflare API and configures Workers
 projects in TypeScript (`cloudflare.config.ts`). Its documentation says: "Use `cf` for new
-projects. In an existing project, use the CLI that the project already uses." moxia uses
+projects. In an existing project, use the CLI that the project already uses." Moxia uses
 Wrangler today, but nothing is deployed and no feature is built, so it is still close to a
 new project. It works with the Cloudflare Vite plugin 2.0, which reads `cloudflare.config.ts`
 instead of Wrangler files, generates binding types during dev and build, and writes a
 structured Build Output that `cf deploy` deploys. On 2026-11-28 `cf` is a release candidate
 (1.0.0-rc.6) and the Vite plugin 2.0 is at 2.0.0-rc.6.
 
-Nothing of moxia is deployed yet, so there are no Durable Object migrations or remote
+Nothing of Moxia is deployed yet, so there are no Durable Object migrations or remote
 settings to carry over.
 
 ## Decision
