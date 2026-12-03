@@ -6,5 +6,6 @@
  */
 
 import { defineComponents } from '@iwsdk/core';
+import { SharedItem } from './shared-item-component.js';
 
-export default defineComponents([]);
+export default defineComponents([SharedItem]);

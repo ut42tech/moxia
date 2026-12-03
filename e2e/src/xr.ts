@@ -55,3 +55,25 @@ export async function headPosition(page: Page): Promise<Vec3> {
   };
   return position;
 }
+
+/** Moves the right controller to `at` and holds its squeeze button (a proximity grab). */
+export async function grabWithRightController(page: Page, at: Vec3): Promise<void> {
+  await dispatch(page, 'set_transform', { device: 'controller-right', position: at });
+  await dispatch(page, 'set_gamepad_state', {
+    device: 'controller-right',
+    buttons: [{ index: 1, value: 1 }],
+  });
+}
+
+/** Moves the right controller to `to`, keeping whatever it holds. */
+export async function moveRightController(page: Page, to: Vec3): Promise<void> {
+  await dispatch(page, 'set_transform', { device: 'controller-right', position: to });
+}
+
+/** Lets go of the right controller's squeeze button. */
+export async function releaseRightController(page: Page): Promise<void> {
+  await dispatch(page, 'set_gamepad_state', {
+    device: 'controller-right',
+    buttons: [{ index: 1, value: 0 }],
+  });
+}
