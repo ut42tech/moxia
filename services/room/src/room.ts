@@ -4,6 +4,7 @@ import {
   parseClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type ItemState,
   type Participant,
   type ServerMessage,
 } from '@moxia/protocol';
@@ -15,6 +16,7 @@ import {
   type RoomWiring,
 } from '@moxia/protocol/rpc';
 import { RoomRecord } from './room-record';
+import { TestObject } from './test-object';
 import { agentStub } from './stubs';
 
 /**
@@ -30,6 +32,7 @@ type Attachment = RoomUser & { connectionId: string; joined: boolean; space: str
  */
 export class Room extends DurableObject<Env> implements RoomRpc {
   private readonly record = new RoomRecord(this.env.DB);
+  private readonly testObject = new TestObject(this.ctx.storage);
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -62,17 +65,17 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       return;
     }
     if (msg.type === 'hello') {
-      this.hello(ws, attachment);
+      await this.hello(ws, attachment);
       return;
     }
     if (!attachment.joined) {
       ws.close(1008, 'say hello first');
       return;
     }
-    this.handle(ws, attachment, msg);
+    await this.handle(ws, attachment, msg);
   }
 
-  private hello(ws: WebSocket, attachment: Attachment): void {
+  private async hello(ws: WebSocket, attachment: Attachment): Promise<void> {
     // hello is said once; repeating it would make the room re-send the list to everyone.
     if (attachment.joined) {
       ws.close(1008, 'hello was already said');
@@ -88,14 +91,15 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     );
     ws.serializeAttachment({ ...attachment, joined: true } satisfies Attachment);
     this.broadcastParticipants();
+    this.broadcast([ws], { type: 'item', ...(await this.testObject.state()) });
   }
 
   /** A message from a socket that has said hello. */
-  private handle(
+  private async handle(
     ws: WebSocket,
     attachment: Attachment,
     msg: Exclude<ClientMessage, { type: 'hello' }>,
-  ): void {
+  ): Promise<void> {
     switch (msg.type) {
       case 'space':
         ws.serializeAttachment({ ...attachment, space: msg.uuid } satisfies Attachment);
@@ -112,18 +116,50 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         });
         return;
       }
-      default:
+      case 'grab': {
+        const held = await this.testObject.grab(attachment.connectionId);
+        // Refused: only the asker hears who holds it, so its client can let go.
+        if (held === null) this.sendItem([ws], await this.testObject.state());
+        else this.sendItem(this.joined(), held);
         return;
+      }
+      case 'move':
+      case 'release': {
+        const pose = { position: msg.position, quaternion: msg.quaternion };
+        const next =
+          msg.type === 'move'
+            ? await this.testObject.move(attachment.connectionId, pose)
+            : await this.testObject.release(attachment.connectionId, pose);
+        if (next !== null) this.sendItem(this.joined(), next);
+        return;
+      }
     }
   }
 
-  override async webSocketClose(ws: WebSocket): Promise<void> {
+  private sendItem(sockets: WebSocket[], state: ItemState): void {
+    this.broadcast(sockets, { type: 'item', ...state });
+  }
+
+  /** A socket left: it lets go of what it held, and an empty room is tidied up. */
+  private async left(ws: WebSocket): Promise<void> {
     this.broadcastParticipants(ws);
+    const { connectionId } = ws.deserializeAttachment() as Attachment;
+    const remaining = this.joined(ws);
+    if (remaining.length === 0) {
+      await this.testObject.clear();
+      return;
+    }
+    const dropped = await this.testObject.dropHeldBy(connectionId);
+    if (dropped !== null) this.sendItem(remaining, dropped);
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.left(ws);
   }
 
   /** A socket that drops without a close frame (a headset sleeping) leaves the list too. */
   override async webSocketError(ws: WebSocket): Promise<void> {
-    this.broadcastParticipants(ws);
+    await this.left(ws);
   }
 
   /** Open sockets that have said hello, except `leaving`. */

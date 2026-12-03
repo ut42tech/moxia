@@ -6,6 +6,7 @@ import {
   parseServerMessage,
   PROTOCOL_VERSION,
   TEST_OBJECT_ID,
+  type ClientMessage,
 } from './index';
 
 const pose = { position: [0, 1.6, 0], quaternion: [0, 0, 0, 1] };
@@ -54,7 +55,11 @@ describe('parseClientMessage', () => {
 
 describe('encodeClientMessage', () => {
   test('encodes a head that parses back to the same object', () => {
-    const msg = { type: 'head', ...pose } as const;
+    const msg = {
+      type: 'head',
+      position: [0, 1.6, 0],
+      quaternion: [0, 0, 0, 1],
+    } satisfies ClientMessage;
     expect(parseClientMessage(encodeClientMessage(msg))).toEqual(msg);
   });
 });
@@ -77,7 +82,10 @@ describe('parseServerMessage', () => {
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });
 
-  test.each([['held', 'c1'], ['free', null]])('accepts an item that is %s', (_, heldBy) => {
+  test.each([
+    ['held', 'c1'],
+    ['free', null],
+  ])('accepts an item that is %s', (_, heldBy) => {
     const msg = { type: 'item', itemId: TEST_OBJECT_ID, ...pose, heldBy };
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });

@@ -142,7 +142,10 @@ function inbox(ws: WebSocket): unknown[] {
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
 
-type Listed = { type: string; participants?: { connectionId: string; name: string }[] };
+type Listed = {
+  type: string;
+  participants?: { connectionId: string; name: string; space: string | null }[];
+};
 const lastList = (got: unknown[]) =>
   (got as Listed[]).filter((m) => m.type === 'participants').at(-1)?.participants ?? [];
 
@@ -157,7 +160,7 @@ describe('participants', () => {
     const bGot = inbox(b);
     b.send('{"type":"hello","protocol":2}');
     await settle();
-    expect((bGot as Listed[]).map((m) => m.type)).toEqual(['welcome', 'participants']);
+    expect((bGot as Listed[]).map((m) => m.type)).toEqual(['welcome', 'participants', 'item']);
     expect(lastList(bGot)).toHaveLength(2);
     expect(lastList(aGot)).toHaveLength(2);
     expect(new Set(lastList(aGot).map((p) => p.connectionId)).size).toBe(2);
@@ -247,12 +250,7 @@ describe('shared space', () => {
     send(a.ws, { type: 'space', uuid: 'U1' });
     await settle();
     for (const got of [a.got, b.got]) {
-      const spaces = Object.fromEntries(
-        (lastList(got) as { connectionId: string; space: string | null }[]).map((p) => [
-          p.connectionId,
-          p.space,
-        ]),
-      );
+      const spaces = Object.fromEntries(lastList(got).map((p) => [p.connectionId, p.space]));
       expect(spaces).toEqual({ [a.connectionId]: 'U1', [b.connectionId]: null });
     }
   });
@@ -285,5 +283,106 @@ describe('shared space', () => {
     expect((await closed).closeCode).toBe(1008);
     await settle();
     expect(b.got.filter((m) => m.type === 'head')).toEqual([]);
+  });
+});
+
+const item = (got: Got[]) => got.filter((m) => m.type === 'item').at(-1);
+const start = {
+  type: 'item',
+  itemId: 'test-object',
+  position: [0, 1, -1],
+  quaternion: [0, 0, 0, 1],
+  heldBy: null,
+};
+const moved = { position: [0.3, 1.2, -0.8], quaternion: [0, 0.7071, 0, 0.7071] };
+
+describe('the test object', () => {
+  test('a client gets it at the start pose right after joining', async () => {
+    const a = await join(crypto.randomUUID());
+    expect(a.got.map((m) => m.type)).toEqual(['welcome', 'participants', 'item']);
+    expect(item(a.got)).toEqual(start);
+  });
+
+  test('one holder at a time: a second grab only tells the asker who holds it', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    await settle();
+    expect(item(a.got)).toMatchObject({ heldBy: a.connectionId });
+    expect(item(b.got)).toMatchObject({ heldBy: a.connectionId });
+    const aCount = a.got.length;
+    send(b.ws, { type: 'grab', itemId: 'test-object' });
+    await settle();
+    expect(item(b.got)).toMatchObject({ heldBy: a.connectionId });
+    expect(a.got.length).toBe(aCount);
+  });
+
+  test('grabs sent at the same moment give exactly one holder', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    send(b.ws, { type: 'grab', itemId: 'test-object' });
+    await settle();
+    const holder = item(a.got)?.heldBy;
+    expect([a.connectionId, b.connectionId]).toContain(holder);
+    expect(item(b.got)?.heldBy).toBe(holder);
+  });
+
+  test('only the holder moves and releases it', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    await settle();
+    const before = b.got.length;
+    send(b.ws, { type: 'move', itemId: 'test-object', ...moved });
+    send(b.ws, { type: 'release', itemId: 'test-object', ...moved });
+    await settle();
+    expect(b.got.length).toBe(before);
+    send(a.ws, { type: 'move', itemId: 'test-object', ...moved });
+    await settle();
+    expect(item(b.got)).toEqual({ ...start, ...moved, heldBy: a.connectionId });
+    send(a.ws, { type: 'release', itemId: 'test-object', ...moved });
+    await settle();
+    expect(item(b.got)).toEqual({ ...start, ...moved, heldBy: null });
+    expect(item(a.got)).toEqual({ ...start, ...moved, heldBy: null });
+  });
+
+  test('a holder that disconnects lets go where it was', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    send(a.ws, { type: 'move', itemId: 'test-object', ...moved });
+    await settle();
+    a.ws.close(1000, 'bye');
+    await settle();
+    expect(item(b.got)).toEqual({ ...start, ...moved, heldBy: null });
+  });
+
+  test('is kept in storage, so it survives the room hibernating', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    send(a.ws, { type: 'release', itemId: 'test-object', ...moved });
+    await settle();
+    const stored = await runInDurableObject(exports.Room.getByName(id), (_, state) =>
+      state.storage.get('test-object'),
+    );
+    expect(stored).toEqual({ itemId: 'test-object', ...moved, heldBy: null });
+  });
+
+  test('is back at the start when the room empties and someone joins again', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    send(a.ws, { type: 'release', itemId: 'test-object', ...moved });
+    await settle();
+    a.ws.close(1000, 'bye');
+    await settle();
+    const b = await join(id);
+    expect(item(b.got)).toEqual(start);
   });
 });
