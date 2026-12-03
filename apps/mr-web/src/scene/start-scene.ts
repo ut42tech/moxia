@@ -8,6 +8,7 @@ import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
 import { HeadSyncSystem } from './head-sync';
 import { requestSharedFeature } from './shared-feature';
+import { StatusPanelSystem } from './status-panel';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
 
@@ -52,6 +53,7 @@ export async function startScene(
   world.globals.room = link;
   world.registerSystem(HeadSyncSystem);
   world.registerSystem(TestObjectSystem);
+  world.registerSystem(StatusPanelSystem);
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);

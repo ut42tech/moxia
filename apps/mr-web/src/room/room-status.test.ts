@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { linkStatus, statusLines, type StatusInput } from './room-status';
+import { linkStatus, panelText, statusLines, type StatusInput } from './room-status';
 
 const base: StatusInput = {
   roomLabel: '研究室',
@@ -76,4 +76,19 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     heads: [{ name: 'B', position: [1, 1.5, -0.5] }],
     item: { position: [0, 1, -1], holderName: 'B' },
   });
+});
+
+test('the hand panel uses ASCII only: the state, the uuid and how many are in the room', () => {
+  expect(panelText({ ...base, alignment: 'pending', uuid: 'U1' })).toEqual({
+    state: 'ALIGNING',
+    uuid: 'space U1',
+    people: '2 in room',
+  });
+  expect(panelText({ ...base, alignment: 'aligned', uuid: 'U1' }).state).toBe('ALIGNED (shared)');
+  expect(panelText({ ...base, alignment: 'local' })).toMatchObject({
+    state: 'NOT CO-LOCATED',
+    uuid: 'space -',
+  });
+  expect(panelText({ ...base, participants: null }).people).toBe('joining...');
+  expect(panelText({ ...base, hello: new Error('closed') }).people).toBe('disconnected');
 });

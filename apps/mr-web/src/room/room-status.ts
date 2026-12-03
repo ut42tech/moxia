@@ -80,3 +80,26 @@ export function linkStatus(
           },
   };
 }
+
+const PANEL_STATES: Record<Alignment, string> = {
+  local: 'NOT CO-LOCATED',
+  pending: 'ALIGNING',
+  aligned: 'ALIGNED (shared)',
+};
+
+/**
+ * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
+ * shows the state, the UUID and a head count; the names are on the page's status view.
+ */
+export function panelText(s: StatusInput): { state: string; uuid: string; people: string } {
+  return {
+    state: s.alignment === null ? 'NOT IN MR' : PANEL_STATES[s.alignment],
+    uuid: `space ${s.uuid ?? '-'}`,
+    people:
+      s.hello instanceof Error
+        ? 'disconnected'
+        : s.participants === null
+          ? 'joining...'
+          : `${s.participants.length} in room`,
+  };
+}
