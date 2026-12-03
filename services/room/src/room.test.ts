@@ -72,6 +72,7 @@ describe('Room WebSocket', () => {
         name: '上原拓也',
         connectionId: expect.any(String),
         joined: false,
+        space: null,
       },
     ]);
   });
@@ -86,15 +87,16 @@ describe('Room WebSocket', () => {
   test('answers hello with welcome and its room id', async () => {
     const ws = await connect(R1);
     const reply = next(ws);
-    ws.send('{"type":"hello","protocol":1}');
+    ws.send('{"type":"hello","protocol":2}');
     expect(JSON.parse((await reply).message ?? '')).toEqual({
       type: 'welcome',
-      protocol: 1,
+      protocol: 2,
       roomId: R1,
+      connectionId: expect.any(String),
     });
   });
 
-  test.each([['{"type":"hello","protocol":2}'], ['not json']])(
+  test.each([['{"type":"hello","protocol":1}'], ['not json']])(
     'closes with 1008 on %j',
     async (data) => {
       const ws = await connect(R1);
@@ -125,7 +127,7 @@ test('a hello queued behind a bad frame is dropped once the socket is closing', 
   } as unknown as WebSocket;
   await runInDurableObject(exports.Room.getByName(R1), async (room) => {
     await expect(
-      room.webSocketMessage(closing, '{"type":"hello","protocol":1}'),
+      room.webSocketMessage(closing, '{"type":"hello","protocol":2}'),
     ).resolves.toBeUndefined();
   });
   expect(sent).toEqual([]);
@@ -149,11 +151,11 @@ describe('participants', () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
     const aGot = inbox(a);
-    a.send('{"type":"hello","protocol":1}');
+    a.send('{"type":"hello","protocol":2}');
     await settle();
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     await settle();
     expect((bGot as Listed[]).map((m) => m.type)).toEqual(['welcome', 'participants']);
     expect(lastList(bGot)).toHaveLength(2);
@@ -165,13 +167,13 @@ describe('participants', () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
     const aGot = inbox(a);
-    a.send('{"type":"hello","protocol":1}');
+    a.send('{"type":"hello","protocol":2}');
     const b = await connect(id);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     await settle();
     const before = aGot.length;
     const closed = next(b);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     expect((await closed).closeCode).toBe(1008);
     await settle();
     // a hears only that b left, not another join
@@ -182,10 +184,10 @@ describe('participants', () => {
   test('a closed socket leaves the list', async () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
-    a.send('{"type":"hello","protocol":1}');
+    a.send('{"type":"hello","protocol":2}');
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     await settle();
     a.close(1000, 'bye');
     await settle();
@@ -198,7 +200,7 @@ describe('participants', () => {
     const silentGot = inbox(silent);
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     await settle();
     expect(lastList(bGot)).toHaveLength(1);
     expect(silentGot).toEqual([]);
@@ -207,12 +209,81 @@ describe('participants', () => {
   test("another room never gets this room's list", async () => {
     const other = await connect(crypto.randomUUID());
     const otherGot = inbox(other);
-    other.send('{"type":"hello","protocol":1}');
+    other.send('{"type":"hello","protocol":2}');
     await settle();
     const id = crypto.randomUUID();
     const b = await connect(id);
-    b.send('{"type":"hello","protocol":1}');
+    b.send('{"type":"hello","protocol":2}');
     await settle();
     expect(lastList(otherGot)).toHaveLength(1);
+  });
+});
+
+type Got = { type: string; [key: string]: unknown };
+
+/** Joins `id` and returns the socket, everything it receives, and its connection id. */
+async function join(id: string) {
+  const ws = await connect(id);
+  const got = inbox(ws) as Got[];
+  ws.send('{"type":"hello","protocol":2}');
+  await settle();
+  const welcome = got.find((m) => m.type === 'welcome');
+  return { ws, got, connectionId: String(welcome?.connectionId) };
+}
+
+const send = (ws: WebSocket, msg: unknown) => ws.send(JSON.stringify(msg));
+const pose = { position: [1, 1.5, -0.5], quaternion: [0, 0, 0, 1] };
+
+describe('shared space', () => {
+  test('welcome carries the connection id the participants list uses', async () => {
+    const a = await join(crypto.randomUUID());
+    expect(lastList(a.got).map((p) => p.connectionId)).toEqual([a.connectionId]);
+  });
+
+  test('a reported space is listed for everyone', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'space', uuid: 'U1' });
+    await settle();
+    for (const got of [a.got, b.got]) {
+      const spaces = Object.fromEntries(
+        (lastList(got) as { connectionId: string; space: string | null }[]).map((p) => [
+          p.connectionId,
+          p.space,
+        ]),
+      );
+      expect(spaces).toEqual({ [a.connectionId]: 'U1', [b.connectionId]: null });
+    }
+  });
+
+  test('a head reaches the others with its connection id, and not the sender', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    send(a.ws, { type: 'head', ...pose });
+    await settle();
+    expect(b.got.filter((m) => m.type === 'head')).toEqual([
+      { type: 'head', connectionId: a.connectionId, ...pose },
+    ]);
+    expect(a.got.filter((m) => m.type === 'head')).toEqual([]);
+  });
+
+  test('a head before hello closes the socket with 1008', async () => {
+    const ws = await connect(crypto.randomUUID());
+    const reply = next(ws);
+    send(ws, { type: 'head', ...pose });
+    expect((await reply).closeCode).toBe(1008);
+  });
+
+  test('a head with a bad coordinate closes the socket and reaches nobody', async () => {
+    const id = crypto.randomUUID();
+    const a = await join(id);
+    const b = await join(id);
+    const closed = next(a.ws);
+    send(a.ws, { type: 'head', position: [0, null, 0], quaternion: [0, 0, 0, 1] });
+    expect((await closed).closeCode).toBe(1008);
+    await settle();
+    expect(b.got.filter((m) => m.type === 'head')).toEqual([]);
   });
 });

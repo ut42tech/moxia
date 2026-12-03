@@ -3,6 +3,7 @@ import {
   encodeServerMessage,
   parseClientMessage,
   PROTOCOL_VERSION,
+  type ClientMessage,
   type Participant,
   type ServerMessage,
 } from '@moxia/protocol';
@@ -18,9 +19,10 @@ import { agentStub } from './stubs';
 
 /**
  * Who is on a socket: the user api sent from the room ticket (ADR 0012), this connection's
- * id, and whether it has said hello. Only joined sockets are listed and sent room state.
+ * id, whether it has said hello, and the shared-space UUID it reported (ADR 0003). Only
+ * joined sockets are listed and sent room state.
  */
-type Attachment = RoomUser & { connectionId: string; joined: boolean };
+type Attachment = RoomUser & { connectionId: string; joined: boolean; space: string | null };
 
 /**
  * One Durable Object per room (ADR 0010), named by the room's id. It is the only writer of
@@ -45,6 +47,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       ...user,
       connectionId: crypto.randomUUID(),
       joined: false,
+      space: null,
     } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -53,11 +56,23 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     // Frames queued behind one that closed the socket are still delivered; drop them.
     if (ws.readyState !== WebSocket.OPEN) return;
     const msg = typeof data === 'string' ? parseClientMessage(data) : null;
-    if (msg?.type !== 'hello') {
+    const attachment = ws.deserializeAttachment() as Attachment;
+    if (msg === null) {
       ws.close(1008, 'invalid message');
       return;
     }
-    const attachment = ws.deserializeAttachment() as Attachment;
+    if (msg.type === 'hello') {
+      this.hello(ws, attachment);
+      return;
+    }
+    if (!attachment.joined) {
+      ws.close(1008, 'say hello first');
+      return;
+    }
+    this.handle(ws, attachment, msg);
+  }
+
+  private hello(ws: WebSocket, attachment: Attachment): void {
     // hello is said once; repeating it would make the room re-send the list to everyone.
     if (attachment.joined) {
       ws.close(1008, 'hello was already said');
@@ -68,10 +83,38 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         type: 'welcome',
         protocol: PROTOCOL_VERSION,
         roomId: attachment.roomId,
+        connectionId: attachment.connectionId,
       }),
     );
     ws.serializeAttachment({ ...attachment, joined: true } satisfies Attachment);
     this.broadcastParticipants();
+  }
+
+  /** A message from a socket that has said hello. */
+  private handle(
+    ws: WebSocket,
+    attachment: Attachment,
+    msg: Exclude<ClientMessage, { type: 'hello' }>,
+  ): void {
+    switch (msg.type) {
+      case 'space':
+        ws.serializeAttachment({ ...attachment, space: msg.uuid } satisfies Attachment);
+        this.broadcastParticipants();
+        return;
+      case 'head': {
+        // Poses are relayed, never stored (ADR 0010).
+        const others = this.joined().filter((other) => other !== ws);
+        this.broadcast(others, {
+          type: 'head',
+          connectionId: attachment.connectionId,
+          position: msg.position,
+          quaternion: msg.quaternion,
+        });
+        return;
+      }
+      default:
+        return;
+    }
   }
 
   override async webSocketClose(ws: WebSocket): Promise<void> {
@@ -94,8 +137,8 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   private broadcastParticipants(leaving?: WebSocket): void {
     const sockets = this.joined(leaving);
     const participants: Participant[] = sockets.map((ws) => {
-      const { connectionId, userId, name } = ws.deserializeAttachment() as Attachment;
-      return { connectionId, userId, name };
+      const { connectionId, userId, name, space } = ws.deserializeAttachment() as Attachment;
+      return { connectionId, userId, name, space };
     });
     this.broadcast(sockets, { type: 'participants', participants });
   }
