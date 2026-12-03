@@ -6,6 +6,7 @@ import { roomLabel } from '../room/room-label';
 import { RoomLink } from '../room/room-link';
 import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
+import { HeadSyncSystem } from './head-sync';
 import { requestSharedFeature } from './shared-feature';
 import { showStatus } from './status-view';
 
@@ -48,6 +49,7 @@ export async function startScene(
   if (navigator.xr) requestSharedFeature(navigator.xr);
   const world = await World.create(container, sharedSpaceOptions());
   world.globals.room = link;
+  world.registerSystem(HeadSyncSystem);
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);
