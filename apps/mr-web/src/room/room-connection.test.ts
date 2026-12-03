@@ -183,3 +183,36 @@ test('delivers heads and items to their listeners until unsubscribed', async () 
   expect(heads).toEqual([head]);
   expect(items).toEqual([item]);
 });
+
+test('sends audio as a binary frame once open, and drops it otherwise', async () => {
+  const { connection, opened } = setup();
+  const pcm = new ArrayBuffer(3200);
+  connection.sendAudio(pcm);
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  connection.sendAudio(pcm);
+  expect(ws.sent.filter((d) => (d as unknown) instanceof ArrayBuffer)).toEqual([pcm]);
+});
+
+test('delivers captions to their listeners', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  const got: unknown[] = [];
+  connection.onCaption((m) => got.push(m));
+  const caption = {
+    type: 'caption',
+    connectionId: 'c2',
+    utteranceId: 'u1',
+    text: 'こんにちは',
+    final: false,
+  };
+  ws.receive(caption);
+  expect(got).toEqual([caption]);
+});

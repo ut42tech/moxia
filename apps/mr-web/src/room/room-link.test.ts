@@ -1,5 +1,12 @@
 import { expect, test } from 'vite-plus/test';
-import type { ClientMessage, HeadMessage, ItemMessage, Participant, Pose } from '@moxia/protocol';
+import type {
+  CaptionMessage,
+  ClientMessage,
+  HeadMessage,
+  ItemMessage,
+  Participant,
+  Pose,
+} from '@moxia/protocol';
 import { RoomLink, type LinkConnection } from './room-link';
 import type { SpaceSource } from './shared-space';
 
@@ -10,12 +17,14 @@ function fakeConnection() {
     participants: new Set<(p: Participant[]) => void>(),
     head: new Set<(m: HeadMessage) => void>(),
     item: new Set<(m: ItemMessage) => void>(),
+    caption: new Set<(m: CaptionMessage) => void>(),
   };
   const connection: LinkConnection & {
     sent: ClientMessage[];
     list(p: Participant[]): void;
     head(m: HeadMessage): void;
     item(m: ItemMessage): void;
+    caption(m: CaptionMessage): void;
   } = {
     connectionId: 'self',
     sent,
@@ -23,9 +32,11 @@ function fakeConnection() {
     onParticipants: (l) => (listeners.participants.add(l), () => listeners.participants.delete(l)),
     onHead: (l) => (listeners.head.add(l), () => listeners.head.delete(l)),
     onItem: (l) => (listeners.item.add(l), () => listeners.item.delete(l)),
+    onCaption: (l) => (listeners.caption.add(l), () => listeners.caption.delete(l)),
     list: (p) => listeners.participants.forEach((l) => l(p)),
     head: (m) => listeners.head.forEach((l) => l(m)),
     item: (m) => listeners.item.forEach((l) => l(m)),
+    caption: (m) => listeners.caption.forEach((l) => l(m)),
   };
   return connection;
 }
@@ -140,4 +151,20 @@ test('a head not updated for 2.5 s is stale (its person left mixed reality)', ()
   expect(link.freshHeads().has('b')).toBe(false);
   connection.head({ type: 'head', connectionId: 'b', ...pose });
   expect(link.freshHeads().get('b')).toEqual(pose);
+});
+
+test('captions are kept per connection and forgotten when their connection leaves', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection, () => 0);
+  connection.list([person('self'), person('b')]);
+  connection.caption({
+    type: 'caption',
+    connectionId: 'b',
+    utteranceId: 'u1',
+    text: 'やあ',
+    final: false,
+  });
+  expect(link.captions.current('b')).toEqual({ text: 'やあ', final: false });
+  connection.list([person('self')]);
+  expect(link.captions.current('b')).toBeNull();
 });

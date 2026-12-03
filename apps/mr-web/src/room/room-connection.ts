@@ -2,6 +2,7 @@ import {
   encodeClientMessage,
   parseServerMessage,
   PROTOCOL_VERSION,
+  type CaptionMessage,
   type ClientMessage,
   type HeadMessage,
   type ItemMessage,
@@ -31,6 +32,7 @@ export class RoomConnection {
   private readonly itemListeners = new Set<(msg: ItemMessage) => void>();
   private readonly participantListeners = new Set<(participants: Participant[]) => void>();
   private readonly closedListeners = new Set<(code: number) => void>();
+  private readonly captionListeners = new Set<(msg: CaptionMessage) => void>();
 
   constructor(private readonly opts: Options) {}
 
@@ -80,6 +82,8 @@ export class RoomConnection {
           for (const listener of this.headListeners) listener(msg);
         } else if (msg?.type === 'item') {
           for (const listener of this.itemListeners) listener(msg);
+        } else if (msg?.type === 'caption') {
+          for (const listener of this.captionListeners) listener(msg);
         }
       };
     });
@@ -92,6 +96,21 @@ export class RoomConnection {
   send(msg: Exclude<ClientMessage, { type: 'hello' }>): void {
     if (this.ws?.readyState !== 1 /* OPEN */) return;
     this.ws.send(encodeClientMessage(msg));
+  }
+
+  /**
+   * Sends voiced microphone audio (16 kHz Int16 PCM, spec 0005) as a binary frame. Dropped
+   * while the socket is not open, like `send`.
+   */
+  sendAudio(pcm: ArrayBuffer): void {
+    if (this.ws?.readyState !== 1 /* OPEN */) return;
+    this.ws.send(pcm);
+  }
+
+  /** Called with every caption in the room, the user's own included. Returns an unsubscribe. */
+  onCaption(listener: (msg: CaptionMessage) => void): () => void {
+    this.captionListeners.add(listener);
+    return () => this.captionListeners.delete(listener);
   }
 
   /** Called with another participant's head pose. Returns an unsubscribe. */

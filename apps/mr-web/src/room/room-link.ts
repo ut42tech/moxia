@@ -1,4 +1,12 @@
-import type { HeadMessage, ItemMessage, ItemState, Participant, Pose } from '@moxia/protocol';
+import type {
+  CaptionMessage,
+  HeadMessage,
+  ItemMessage,
+  ItemState,
+  Participant,
+  Pose,
+} from '@moxia/protocol';
+import { Captions, FINAL_CAPTION_MS } from './captions';
 import type { RoomConnection } from './room-connection';
 import { SharedSpace, type Alignment, type SpaceSource } from './shared-space';
 
@@ -7,7 +15,7 @@ const STALE_MS = 2500;
 /** The parts of `RoomConnection` the link uses; tests pass a stand-in. */
 export type LinkConnection = Pick<
   RoomConnection,
-  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem'
+  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption'
 >;
 
 /**
@@ -21,6 +29,8 @@ export class RoomLink {
   readonly heads = new Map<string, Pose>();
   private readonly headSeenAt = new Map<string, number>();
   item: ItemState | null = null;
+  /** Everyone's current caption, the user's own included (spec 0005). */
+  readonly captions: Captions;
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
   private space: SharedSpace | null = null;
@@ -31,7 +41,9 @@ export class RoomLink {
     readonly connection: LinkConnection,
     private readonly now: () => number = () => performance.now(),
   ) {
+    this.captions = new Captions(now);
     connection.onParticipants((list) => this.participantsChanged(list));
+    connection.onCaption((msg) => this.captionChanged(msg));
     connection.onHead((msg) => this.headChanged(msg));
     connection.onItem((msg) => this.itemChanged(msg));
   }
@@ -103,6 +115,7 @@ export class RoomLink {
   private participantsChanged(list: Participant[]): void {
     this.participants = list;
     const present = new Set(list.map((p) => p.connectionId));
+    this.captions.keep(present);
     for (const id of this.heads.keys()) {
       if (!present.has(id)) {
         this.heads.delete(id);
@@ -111,6 +124,13 @@ export class RoomLink {
     }
     this.evaluate();
     this.changed();
+  }
+
+  private captionChanged(msg: CaptionMessage): void {
+    this.captions.apply(msg);
+    this.changed();
+    // The page's status view redraws on changes only; tell it when a final caption is gone.
+    if (msg.final) setTimeout(() => this.changed(), FINAL_CAPTION_MS);
   }
 
   private headChanged({ connectionId, position, quaternion }: HeadMessage): void {

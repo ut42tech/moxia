@@ -9,6 +9,8 @@ const base: StatusInput = {
   uuid: null,
   heads: [],
   item: null,
+  mic: null,
+  captions: [],
 };
 
 test('before mixed reality it keeps the lines the end-to-end tests read', () => {
@@ -66,8 +68,9 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     heads: new Map([['b', { position: [1, 1.5, -0.5], quaternion: [0, 0, 0, 1] }]]),
     item: { itemId: 'test-object', position: [0, 1, -1], quaternion: [0, 0, 0, 1], heldBy: 'b' },
     nameOf: (id: string) => (id === 'b' ? 'B' : id),
+    captions: { all: () => [{ connectionId: 'b', text: 'こんにちは', final: false }] },
   } as unknown as Parameters<typeof linkStatus>[0];
-  expect(linkStatus(link, '研究室')).toEqual({
+  expect(linkStatus(link, '研究室', 'on')).toEqual({
     roomLabel: '研究室',
     hello: 'welcome from room r1',
     participants: ['A', 'B'],
@@ -75,6 +78,8 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     uuid: null,
     heads: [{ name: 'B', position: [1, 1.5, -0.5] }],
     item: { position: [0, 1, -1], holderName: 'B' },
+    mic: 'on',
+    captions: [{ name: 'B', text: 'こんにちは' }],
   });
 });
 
@@ -91,4 +96,13 @@ test('the hand panel uses ASCII only: the state, the uuid and how many are in th
   });
   expect(panelText({ ...base, participants: null }).people).toBe('joining...');
   expect(panelText({ ...base, hello: new Error('closed') }).people).toBe('disconnected');
+});
+
+test('the microphone and captions get their own lines', () => {
+  const lines = statusLines({
+    ...base,
+    mic: 'on',
+    captions: [{ name: 'A', text: 'こんにちは' }],
+  });
+  expect(lines.slice(-2)).toEqual(['mic: on', 'caption: A: こんにちは']);
 });
