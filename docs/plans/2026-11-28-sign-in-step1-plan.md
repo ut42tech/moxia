@@ -24,7 +24,7 @@ per-mode vars in `cloudflare.config.ts` and mounts Better Auth's handler on `/ap
   which import local `.ts` files with the extension. `src/auth-options.ts` imports only packages,
   so the Node script can load it.
 - Production is the default mode (build, deploy, tests); only `vp dev` is `development`.
-- Base path `/api/auth`. `rpName` `moxia`. Device client id `mr-web` only.
+- Base path `/api/auth`. `rpName` `Moxia`. Device client id `mr-web` only.
 - Production: base URL `https://moxia-auth.ut42tech.com`, `rpID` `moxia-auth.ut42tech.com`.
   Development: base URL `https://localhost:8789`, `rpID` `localhost`.
 - Sessions: `expiresIn` 30 days, `updateAge` 1 day.
@@ -153,9 +153,9 @@ Expected: FAIL — `./auth-options` does not exist (and `migrations/` is empty).
 
 - [ ] **Step 5: Implement `authOptions` in `src/auth-options.ts`**
 
-Returns `{ appName: 'moxia', baseURL, basePath: '/api/auth', secret, database, trustedOrigins,
+Returns `{ appName: 'Moxia', baseURL, basePath: '/api/auth', secret, database, trustedOrigins,
 emailAndPassword: { enabled: false }, session: { expiresIn: 2_592_000, updateAge: 86_400 },
-telemetry: { enabled: false }, plugins: [passkey({ rpID, rpName: 'moxia', origin: new
+telemetry: { enabled: false }, plugins: [passkey({ rpID, rpName: 'Moxia', origin: new
 URL(baseURL).origin }), deviceAuthorization({ verificationUri: new URL('/device',
 baseURL).href, validateClient: (id) => id === DEVICE_CLIENT_ID }), bearer()] }`. Throws
 `Error('BETTER_AUTH_SECRET must be at least 32 characters')` when the secret is shorter.

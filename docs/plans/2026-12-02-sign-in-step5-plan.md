@@ -5,7 +5,7 @@
 > checkbox (`- [ ]`) syntax for tracking. Tasks 3, 4 and 7 are outward actions: each step is done
 > only after the user says go, one at a time.
 
-**Goal:** moxia runs in production on its three hosts. A Quest headset is signed in by
+**Goal:** Moxia runs in production on its three hosts. A Quest headset is signed in by
 approving its code with a passkey on a phone, joins the wiring room, and spec 0003's
 acceptance criteria that can be checked today are checked. ADR 0012 becomes Accepted.
 

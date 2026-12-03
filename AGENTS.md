@@ -1,6 +1,6 @@
 # AGENTS.md
 
-moxia: an MR app where co-located users wearing headsets (Meta Quest 3) each get a
+Moxia: an MR app where co-located users wearing headsets (Meta Quest 3) each get a
 personal AI agent, and the agents mediate and extend communication between them.
 Built with Meta's Immersive Web SDK (IWSDK) on WebXR.
 
@@ -8,7 +8,7 @@ This repo is public (MIT). Never commit secrets, participant data, or unpublishe
 
 ## Scope
 
-moxia is developed as part of a master's research project. This repo is the software
+Moxia is developed as part of a master's research project. This repo is the software
 side, and it should make sense to anyone without the research behind it: code, CI, dev
 setup, feature specs (what to build and why, in product terms), ADRs (technical
 decisions), and AI rules/skills for development.
@@ -43,7 +43,7 @@ part exists and is wired; features are being added.
   services.
 - `packages/ui/` — shadcn/ui components and the Tailwind theme for the React apps. Add a
   component by running the shadcn CLI in this package.
-- `docs/architecture.md` — the parts of moxia and the rules between them.
+- `docs/architecture.md` — the parts of Moxia and the rules between them.
 - `docs/specs/` — feature specs. One file per feature: `NNNN-kebab-name.md`, from `_template.md`.
 - `docs/adr/` — technical decisions. One file per decision: `NNNN-kebab-name.md`.
 - `docs/plans/` — designs and implementation plans for larger changes.

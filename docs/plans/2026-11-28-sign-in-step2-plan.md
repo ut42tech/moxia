@@ -307,10 +307,10 @@ These are not in the design, or they settle a conflict in it. Each can be change
   `test: { environment: 'happy-dom' }`.
 - `tsconfig.json`: extends the base, `lib: ["es2024", "dom", "dom.iterable"]`,
   `jsx: "react-jsx"`, `types: ["vite/client"]`.
-- `index.html`: `lang="ja"`, `<meta name="referrer" content="no-referrer">`, title `moxia`.
+- `index.html`: `lang="ja"`, `<meta name="referrer" content="no-referrer">`, title `Moxia`.
 - shadcn: `pnpm dlx shadcn@4.23.1 init` (Vite, neutral), then `add button card alert`. Only
   these three components.
-- `/` shows `moxia アカウント` and one line: `招待リンクやヘッドセットの承認はここで行います。`
+- `/` shows `Moxia アカウント` and one line: `招待リンクやヘッドセットの承認はここで行います。`
 
 - [ ] **Step 1:** Create the app, install, and get `pnpm --filter @moxia/account-web build`
       passing. The likely snag is the root `vite@*` override to vite-plus-core against
@@ -356,7 +356,7 @@ These are not in the design, or they settle a conflict in it. Each can be change
   | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
   | loading     | `確認しています…`                                                                                                                             |
   | not found   | title `この招待リンクは使えません`; `使用済みか、期限が切れているか、正しくないリンクです。新しいリンクを運営者に依頼してください。`          |
-  | ready       | title `moxia のアカウントを作成`; `{name}（{email}）のパスキーをこの端末に作成します。パスワードは使いません。`; button `パスキーを作成`      |
+  | ready       | title `Moxia のアカウントを作成`; `{name}（{email}）のパスキーをこの端末に作成します。パスワードは使いません。`; button `パスキーを作成`      |
   | registering | the button is disabled and reads `作成しています…`                                                                                            |
   | done        | title `パスキーを作成しました`; `このパスキーでヘッドセットのサインインを承認できます。このページは閉じてかまいません。`                      |
   | failed      | alert `パスキーを作成できませんでした`; button `もう一度試す`. It looks the invite up again and goes to ready, or to not found if it was used |

@@ -45,5 +45,5 @@ The user stays in control of what is remembered.
 
 - Sharing memories between users or agents.
 - Editing memory text by hand (delete and let the agent relearn).
-- Importing memories from other services, and exposing memory outside moxia (e.g. MCP).
+- Importing memories from other services, and exposing memory outside Moxia (e.g. MCP).
 - Managing memory in the console.

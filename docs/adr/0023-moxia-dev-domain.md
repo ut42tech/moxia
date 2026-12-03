@@ -13,7 +13,7 @@ the maintainer's personal site. The hosts were siblings (`moxia.`, `moxia-api.`,
 SSL certificate. Passkeys are bound to the auth host, and a browser shows that host to
 every person who signs in.
 
-moxia now has a domain of its own, **`moxia.dev`**, on its own Cloudflare account. Nothing
+Moxia now has a domain of its own, **`moxia.dev`**, on its own Cloudflare account. Nothing
 had been deployed under the old hosts: the first deploy (sign-in step 5) had not started,
 so no passkey was registered and moving costs nothing. After the first passkey, it would
 cost every account a re-registration (ADR 0012).
@@ -31,7 +31,7 @@ cost every account a re-registration (ADR 0012).
 - **The apex `moxia.dev` is reserved for a public site** (product description, links). It
   gets no DNS record and no Worker until that site exists.
 - The passkey relying party ID is the auth host, **`auth.moxia.dev`**, not `moxia.dev`: a
-  site at the apex, or any other host under the domain, cannot use moxia's passkeys. This
+  site at the apex, or any other host under the domain, cannot use Moxia's passkeys. This
   keeps ADR 0012's reasoning.
 - Everything else in ADR 0016 and 0018 is unchanged: every service has its own host, apps
   are static files, and `auth.moxia.dev/api/*` goes to `services/auth` while the rest of the
@@ -47,7 +47,7 @@ cost every account a re-registration (ADR 0012).
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Keep `ut42tech.com`                                   | A personal domain is the wrong owner for a project's sign-in host, and its lifetime differs |
 | `moxia.dev` for the app, `moxia-api.` / `moxia-auth.` | Needs the sibling naming of 0012 only because of the old zone; no reason to keep it         |
-| Relying party ID `moxia.dev`                          | Lets every host under the domain, including a future public site, run moxia's passkeys      |
+| Relying party ID `moxia.dev`                          | Lets every host under the domain, including a future public site, run Moxia's passkeys      |
 
 ## Consequences
 

@@ -17,7 +17,7 @@ and the room list plays the part of the conversation history list in an AI chat 
    shows the room's title. This screen is a normal 2D page in the browser.
 2. "New room" creates a room with a default title (date and time). The title names the
    discussion and can be renamed.
-3. Once the conversation has started, moxia titles the room from what has been said, as AI
+3. Once the conversation has started, Moxia titles the room from what has been said, as AI
    chat apps do. It only replaces the default title; a title a user has set is never
    changed.
 4. Picking a room joins it. Co-located users pick the same room to be together; nothing

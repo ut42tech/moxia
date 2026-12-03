@@ -1,4 +1,4 @@
-/* moxia's Tailwind theme and the shadcn/ui base styles (ADR 0022). An app imports this after
+/* Moxia's Tailwind theme and the shadcn/ui base styles (ADR 0022). An app imports this after
    `@import 'tailwindcss'` and adds an `@source` for its own files. */
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';

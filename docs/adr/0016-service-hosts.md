@@ -8,7 +8,7 @@
 
 ## Context
 
-moxia will have several clients: `mr-web` now, and later other web apps (`vr-web`,
+Moxia will have several clients: `mr-web` now, and later other web apps (`vr-web`,
 `desktop-web`, the console) and native ones (Unity, visionOS). `auth` already has its own
 host because the passkey relying party is fixed to it (ADR 0012). We still had to decide
 how clients reach `api`. ADR 0004 said local development serves the app and proxies the
