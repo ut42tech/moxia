@@ -1,9 +1,17 @@
 import { z } from 'zod';
 
 /** Bump on any breaking change to the message shapes. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 const protocol = z.literal(PROTOCOL_VERSION);
+
+/**
+ * Microphone audio (spec 0005, ADR 0009/0014): binary WebSocket frames of 16 kHz mono
+ * little-endian Int16 PCM, sent only while the wearer speaks.
+ */
+export const AUDIO_SAMPLE_RATE = 16000;
+/** 200 ms of audio; a larger binary frame closes the socket. */
+export const MAX_AUDIO_FRAME_BYTES = (AUDIO_SAMPLE_RATE / 5) * 2;
 
 /** The one shared item for now: a cube anyone in the room can grab (spec 0001). */
 export const TEST_OBJECT_ID = 'test-object';
@@ -28,6 +36,10 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), itemId, ...pose }),
   /** Lets go of the item this connection holds, where it was let go. */
   z.object({ type: z.literal('release'), itemId, ...pose }),
+  /** This connection's microphone is on or off; audio frames are accepted only while on. */
+  z.object({ type: z.literal('mic'), on: z.boolean() }),
+  /** The voiced segment this connection was sending has ended. */
+  z.object({ type: z.literal('speech-end') }),
 ]);
 
 /**
@@ -55,6 +67,17 @@ export const serverMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('head'), connectionId: z.string(), ...pose }),
   /** An item's state: on join, and on each grab, move and release. */
   z.object({ type: z.literal('item'), itemId, ...pose, heldBy: z.string().nullable() }),
+  /**
+   * What a participant is saying, sent to everyone including the speaker. `text` is the whole
+   * utterance so far; `final` is true once, when the utterance ends.
+   */
+  z.object({
+    type: z.literal('caption'),
+    connectionId: z.string(),
+    utteranceId: z.string(),
+    text: z.string().max(2000),
+    final: z.boolean(),
+  }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -65,6 +88,7 @@ export type Quat = z.infer<typeof quat>;
 export type Pose = { position: Vec3; quaternion: Quat };
 export type HeadMessage = Extract<ServerMessage, { type: 'head' }>;
 export type ItemMessage = Extract<ServerMessage, { type: 'item' }>;
+export type CaptionMessage = Extract<ServerMessage, { type: 'caption' }>;
 /** An item's state as the room keeps it: the `item` message without its type. */
 export type ItemState = Omit<ItemMessage, 'type'>;
 

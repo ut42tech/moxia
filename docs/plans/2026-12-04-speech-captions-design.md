@@ -238,5 +238,4 @@ Captions name the connection, like `head`, so clients find the speaker's head an
 - Whether the AI Gateway route works for the WebSocket call (fallback decided above).
 - How `getUserMedia`'s constraints behave in Quest Browser (check on the headset).
 - Steps of the implementation plan; suggested: 1) protocol, room and D1 with a fake
-  transcriber, 2) the real transcriber and AI binding, 3) microphone and gate in mr-web,
-  4) captions and panel, 5) e2e, deploy and headset check.
+  transcriber, 2) the real transcriber and AI binding, 3) microphone and gate in mr-web, 4) captions and panel, 5) e2e, deploy and headset check.
