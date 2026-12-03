@@ -59,10 +59,12 @@ via Vite+, Playwright with IWER for e2e.
 ### Task 1: Protocol v2 messages
 
 **Files:**
+
 - Modify: `packages/protocol/src/messages.ts`
 - Test: `packages/protocol/src/messages.test.ts`
 
 **Interfaces:**
+
 - Produces (exported from `@moxia/protocol`):
   - `PROTOCOL_VERSION = 2`, `TEST_OBJECT_ID = 'test-object'`
   - `type Vec3 = [number, number, number]`, `type Quat = [number, number, number, number]`,
@@ -88,25 +90,27 @@ via Vite+, Playwright with IWER for e2e.
     `connectionId`, and `item` with `heldBy: null`.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/protocol test` → the new tests FAIL.
 - [ ] **Step 3: Implement** the schemas: `vec3 = z.tuple([finite, finite, finite])` with
-  `finite = z.number().finite()`, `quat` likewise with four; bump `PROTOCOL_VERSION`.
+      `finite = z.number().finite()`, `quat` likewise with four; bump `PROTOCOL_VERSION`.
 - [ ] **Step 4: Run** `pnpm --filter @moxia/protocol test` → PASS. `pnpm check` will now
-  show type errors in `services/room` and `apps/mr-web` (the `space` field); they are fixed
-  in Tasks 2 and 4, so commit without running the whole check.
+      show type errors in `services/room` and `apps/mr-web` (the `space` field); they are fixed
+      in Tasks 2 and 4, so commit without running the whole check.
 - [ ] **Step 5: Commit** `feat(protocol): v2 messages for spaces, heads and the test object`
 
 ### Task 2: Room DO — spaces in the participants list, head relay
 
 **Files:**
+
 - Modify: `services/room/src/room.ts`
 - Test: `services/room/src/room.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 schemas.
 - Produces: the Attachment gains `space: string | null` (starts `null`); `participants`
   entries carry it; `welcome` carries the socket's `connectionId`.
 
 - [ ] **Step 1: Write the failing tests** (reuse `connect` and `next`; add a helper that
-  says `hello` with protocol 2 and collects messages):
+      says `hello` with protocol 2 and collects messages):
   - `welcome` carries a `connectionId` equal to that socket's entry in `participants`.
   - after `space { uuid: 'U1' }` from A, both A and B receive `participants` where A's entry
     has `space: 'U1'` and B's `space: null`.
@@ -116,19 +120,21 @@ via Vite+, Playwright with IWER for e2e.
   - `head` with `position: [0, null, 0]` closes the socket with 1008 and B receives nothing.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/room test` → FAIL.
 - [ ] **Step 3: Implement** in `webSocketMessage`: `hello` as today (protocol 2); every
-  other message requires `joined`; `space` updates the attachment and calls
-  `broadcastParticipants()`; `head` sends to `joined(ws)` minus the sender.
+      other message requires `joined`; `space` updates the attachment and calls
+      `broadcastParticipants()`; `head` sends to `joined(ws)` minus the sender.
 - [ ] **Step 4: Run** `pnpm --filter @moxia/room test` → PASS.
 - [ ] **Step 5: Commit** `feat(room): shared-space ids in the participants list; relay heads`
 
 ### Task 3: Room DO — the test object
 
 **Files:**
+
 - Create: `services/room/src/test-object.ts`
 - Modify: `services/room/src/room.ts`
 - Test: `services/room/src/room.test.ts`
 
 **Interfaces:**
+
 - Produces: `class TestObject` in `test-object.ts`, constructed with `DurableObjectStorage`:
   - `state(): Promise<ItemState>` — stored state or the start pose (`ItemState` = the
     `item` server message without `type`).
@@ -156,20 +162,22 @@ via Vite+, Playwright with IWER for e2e.
     `ctx.storage.get('test-object')` and finds the released pose.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/room test` → FAIL.
 - [ ] **Step 3: Implement** `TestObject` and wire it in `Room`: send `item` after the
-  `participants` broadcast on `hello`; route `grab`/`move`/`release`; on a refused `grab`
-  send the current state to the sender only; in `webSocketClose`/`webSocketError` call
-  `dropHeldBy` (broadcast if not null), then `clear()` when no joined socket is left.
+      `participants` broadcast on `hello`; route `grab`/`move`/`release`; on a refused `grab`
+      send the current state to the sender only; in `webSocketClose`/`webSocketError` call
+      `dropHeldBy` (broadcast if not null), then `clear()` when no joined socket is left.
 - [ ] **Step 4: Run** `pnpm --filter @moxia/room test` → PASS; `pnpm --filter @moxia/room check`
-  (or root `pnpm check`) clean for room.
+      (or root `pnpm check`) clean for room.
 - [ ] **Step 5: Commit** `feat(room): one shared test object with one holder at a time`
 
 ### Task 4: RoomConnection speaks v2
 
 **Files:**
+
 - Modify: `apps/mr-web/src/room/room-connection.ts`
 - Test: `apps/mr-web/src/room/room-connection.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 (`encodeClientMessage`, `ServerMessage`, `Pose`, `TEST_OBJECT_ID`).
 - Produces, on `RoomConnection`:
   - `connectionId: string | null` — from `welcome`; used to know whether this client holds
@@ -194,10 +202,12 @@ via Vite+, Playwright with IWER for e2e.
 ### Task 5: SharedSpace
 
 **Files:**
+
 - Create: `apps/mr-web/src/room/shared-space.ts`
 - Test: `apps/mr-web/src/room/shared-space.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type Alignment = 'local' | 'pending' | 'aligned'`
   - `type SpaceSource = EventTarget & { UUId?: unknown; uuid?: unknown }` (the granted
@@ -232,6 +242,7 @@ via Vite+, Playwright with IWER for e2e.
 ### Task 6: Scene foundation — shared session, starter content out, status view
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/shared-feature.ts`, `apps/mr-web/src/scene/room-link.ts`,
   `apps/mr-web/src/room/room-status.ts`, `apps/mr-web/src/scene/status-view.ts`
 - Modify: `apps/mr-web/src/scene/start-scene.ts`, `apps/mr-web/src/scene/components.ts`,
@@ -243,6 +254,7 @@ via Vite+, Playwright with IWER for e2e.
 - Test: `apps/mr-web/src/room/room-status.test.ts`, `apps/mr-web/src/scene/shared-feature.test.ts`
 
 **Interfaces:**
+
 - `requestSharedFeature(xr: Pick<XRSystem, 'requestSession' | 'offerSession'>): void` —
   wraps both so `optionalFeatures` includes `'shared'` once (no duplicates, other options
   kept; `offerSession` may be missing).
@@ -266,27 +278,29 @@ via Vite+, Playwright with IWER for e2e.
   `statusLines` on every `onChange`.
 
 - [ ] **Step 1: Write the failing tests**: `statusLines` for local / pending / aligned with
-  heads and a held item; `requestSharedFeature` with a fake `xr` (adds `'shared'` to
-  `optionalFeatures` for both calls, keeps `requiredFeatures`, does not duplicate).
+      heads and a held item; `requestSharedFeature` with a fake `xr` (adds `'shared'` to
+      `optionalFeatures` for both calls, keeps `requiredFeatures`, does not duplicate).
 - [ ] **Step 2: Run** `pnpm --filter @moxia/mr-web test` → FAIL.
 - [ ] **Step 3: Implement**, remove the starter content and `RobotSystem`/`PanelSystem`
-  registrations, and check the scene still loads: `pnpm --filter @moxia/mr-web check`,
-  then in the managed browser (`cd apps/mr-web && pnpm exec iwsdk browser reload`,
-  `iwsdk runtime wait`, `iwsdk xr enter`, `iwsdk browser screenshot`) the status box says
-  「同じ場所にいません」 and the console has no errors (`iwsdk browser logs`).
+      registrations, and check the scene still loads: `pnpm --filter @moxia/mr-web check`,
+      then in the managed browser (`cd apps/mr-web && pnpm exec iwsdk browser reload`,
+      `iwsdk runtime wait`, `iwsdk xr enter`, `iwsdk browser screenshot`) the status box says
+      「同じ場所にいません」 and the console has no errors (`iwsdk browser logs`).
 - [ ] **Step 4: Run** `pnpm --filter @moxia/mr-web test` and `pnpm e2e` → PASS (the rooms
-  e2e still reads its three lines).
+      e2e still reads its three lines).
 - [ ] **Step 5: Commit** `feat(mr-web): shared reference space with a local fallback; status view`
 
 ### Task 7: Head markers
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/head-sync.ts`, `apps/mr-web/src/room/head-sender.ts`
 - Modify: `apps/mr-web/src/scene/start-scene.ts` (register the system)
 - Test: `apps/mr-web/src/room/head-sender.test.ts`, `apps/mr-web/src/scene/room-link.test.ts`,
   `e2e/tests/shared-space.spec.ts`
 
 **Interfaces:**
+
 - `class HeadSender` (pure timing): `constructor(send: (pose: Pose) => void)`;
   `update(pose: Pose, nowMs: number): void` sends when ≥50 ms since the last send and the
   pose changed by more than 1 mm or 0.5°, or when ≥1000 ms since the last send.
@@ -297,14 +311,14 @@ via Vite+, Playwright with IWER for e2e.
 - `RoomLink` drops a head entry when its connection leaves `participants`.
 
 - [ ] **Step 1: Write the failing tests**: `HeadSender` timings (two updates 10 ms apart send
-  once; unchanged pose resends after 1000 ms; a 1 mm move after 60 ms sends);
-  `RoomLink` removes a head when the participants list no longer has it.
+      once; unchanged pose resends after 1000 ms; a 1 mm move after 60 ms sends);
+      `RoomLink` removes a head when the participants list no longer has it.
 - [ ] **Step 2: Write the e2e test** `shared-space.spec.ts` (local only, like `xr.spec.ts`):
-  two users enter the same room (A creates, B picks it from the list), both `enterXR`, both
-  status boxes show 「同じ場所にいません」; A `setHeadPosition({ x: 1, y: 1.5, z: -0.5 })`;
-  B's status shows `head: <A's name> (1.00, 1.50, -0.50)` (poll). B exits XR (IWER: end the
-  active session through the device, add `exitXR(page)` to `e2e/src/xr.ts`) and enters again;
-  B's status shows A's head again without a reload.
+      two users enter the same room (A creates, B picks it from the list), both `enterXR`, both
+      status boxes show 「同じ場所にいません」; A `setHeadPosition({ x: 1, y: 1.5, z: -0.5 })`;
+      B's status shows `head: <A's name> (1.00, 1.50, -0.50)` (poll). B exits XR (IWER: end the
+      active session through the device, add `exitXR(page)` to `e2e/src/xr.ts`) and enters again;
+      B's status shows A's head again without a reload.
 - [ ] **Step 3: Run** unit tests and `pnpm e2e` → the new tests FAIL.
 - [ ] **Step 4: Implement**, then run both → PASS.
 - [ ] **Step 5: Commit** `feat(mr-web): head markers for everyone in the room`
@@ -312,12 +326,14 @@ via Vite+, Playwright with IWER for e2e.
 ### Task 8: The shared test object
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/test-object.ts`, `apps/mr-web/src/room/item-mover.ts`
 - Modify: `apps/mr-web/src/scene/start-scene.ts`, `e2e/tests/shared-space.spec.ts`,
   `e2e/src/xr.ts`
 - Test: `apps/mr-web/src/room/item-mover.test.ts`
 
 **Interfaces:**
+
 - `class ItemMover` (pure): `constructor(send, selfId: () => string | null)`;
   `grabbed(pose)` sends `grab`; `moved(pose, nowMs)` sends `move` at most every 50 ms and
   only while the last `item` names self as holder; `released(pose)` sends `release` if self
@@ -333,40 +349,43 @@ via Vite+, Playwright with IWER for e2e.
   squeeze button, index 1).
 
 - [ ] **Step 1: Write the failing unit tests** for `ItemMover` (no `move` before the room
-  names self; throttled moves; `refused` when someone else is holder; `release` only when
-  holding).
+      names self; throttled moves; `refused` when someone else is holder; `release` only when
+      holding).
 - [ ] **Step 2: Extend the e2e test**: A grabs the cube at `[0, 1, -1]` with the right
-  controller and moves it to `[0.3, 1.2, -0.8]` without releasing; B's status shows
-  `object: (0.30, 1.20, -0.80) held by <A>` (poll, tolerance by rounding) before A releases;
-  after release B shows `free`.
+      controller and moves it to `[0.3, 1.2, -0.8]` without releasing; B's status shows
+      `object: (0.30, 1.20, -0.80) held by <A>` (poll, tolerance by rounding) before A releases;
+      after release B shows `free`.
 - [ ] **Step 3: Run** → FAIL.
 - [ ] **Step 4: Implement**, then check one-user grabbing in the managed browser with the
-  `iwsdk-grab` skill's steps (`xr list-targets`, `xr run-sequence` or the squeeze button) and
-  run unit tests and `pnpm e2e` → PASS.
+      `iwsdk-grab` skill's steps (`xr list-targets`, `xr run-sequence` or the squeeze button) and
+      run unit tests and `pnpm e2e` → PASS.
 - [ ] **Step 5: Commit** `feat(mr-web): a shared test object anyone can grab`
 
 ### Task 9: Status panel on the left hand
 
 **Files:**
+
 - Create: `apps/mr-web/public/ui/status.uikitml`, `apps/mr-web/src/scene/status-panel.ts`
 - Modify: `apps/mr-web/src/scene/assets.ts`, `apps/mr-web/src/scene/start-scene.ts`
 
 **Interfaces:**
+
 - `StatusPanelSystem`: loads `status.uikitml` (read `iwsdk-ui` first) as a panel parented to
   `world.player.gripSpaces.left` (about 0.12 m wide, tilted toward the face), and sets its
   text from `statusLines` on every `link` change. It is private: never sent, always shown in
   a session (also while pending).
 
 - [ ] **Step 1: Implement**; there is no unit test (the text comes from `statusLines`,
-  already tested).
+      already tested).
 - [ ] **Step 2: Check** in the managed browser: `iwsdk xr enter`, `iwsdk xr look-at` the left
-  controller, `iwsdk browser screenshot`, and `iwsdk ui inspect` shows the state line; no
-  console errors.
+      controller, `iwsdk browser screenshot`, and `iwsdk ui inspect` shows the state line; no
+      console errors.
 - [ ] **Step 3: Commit** `feat(mr-web): status panel on the left hand`
 
 ### Task 10: Docs, headset checklist, pull request
 
 **Files:**
+
 - Modify: `docs/specs/0001-shared-space.md` (out-of-scope accounts line → "Users sign in
   (spec 0003); a participant is one connection."), `docs/adr/0003-shared-space-via-quest-browser.md`
   (Consequences: the property the client reads for the UUID, to be confirmed on headsets),
@@ -376,8 +395,8 @@ via Vite+, Playwright with IWER for e2e.
 
 - [ ] **Step 1: Run** `pnpm check && pnpm test && pnpm e2e` → all pass.
 - [ ] **Step 2: Commit** the docs, push, open the PR. Deploy order note in the PR: protocol 2
-  needs room and mr-web together (Workers Builds deploys both on merge); a client on the old
-  page is refused at `hello` until it reloads.
+      needs room and mr-web together (Workers Builds deploys both on merge); a client on the old
+      page is refused at `hello` until it reloads.
 - [ ] **Step 3: Headset check (on site, two Quest 3S, "WebXR experiments" on, same moxia room)**:
   1. Each headset shows its state and UUID; the first alone becomes 「共有空間で位置合わせ済み」.
   2. The second goes 「位置合わせ中」 → aligned, and both show the same UUID.
@@ -387,5 +406,5 @@ via Vite+, Playwright with IWER for e2e.
   6. A headset that enters after the others sees the cube where they do, without a reload.
   7. Exit and re-enter XR: the other's marker is back without a reload.
   8. Record what was read for the UUID (`UUId` or another name) and how long `reset` took.
-  Tick spec 0001's criteria that passed; ADR 0003 → Accepted if 1–7 pass. 3+3S and three or
-  more headsets stay open.
+     Tick spec 0001's criteria that passed; ADR 0003 → Accepted if 1–7 pass. 3+3S and three or
+     more headsets stay open.

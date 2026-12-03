@@ -50,19 +50,19 @@ emulator cannot: the real `shared` space and that content sits at the same physi
 
 How alignment is checked without a headset:
 
-| Approach                                                                                 | Trade-off                                                                                                                                                                                      |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Fakes only in tests** (chosen)                                                      | No test-only code in the app. The alignment rules are unit-tested with a fake reference space; the emulator e2e runs the not-co-located path. The real API is first met on the headset.       |
+| Approach                                                                                 | Trade-off                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Fakes only in tests** (chosen)                                                      | No test-only code in the app. The alignment rules are unit-tested with a fake reference space; the emulator e2e runs the not-co-located path. The real API is first met on the headset.         |
 | B. A dev-only fake shared space in the app (`?fakeShared=…`), driven by the emulator e2e | The "aligning → aligned" path runs end to end in a browser, but adds dev-only code to the app, and the fake can drift from the real API (property names, `reset` timing) without anyone seeing. |
 
 The user chose A: the headset check the next morning finds any mismatch with the real API.
 
 Where alignment is decided:
 
-| Approach                                                                                       | Trade-off                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Approach                                                                                                             | Trade-off                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Client decides** (chosen): the room lists each participant's space UUID; the client applies ADR 0003's three rules | Rule 1 (`reset`) is only visible to the client, so all three rules live in one place, in a DOM-free class that is easy to unit-test. The room stays a relay. |
-| The Room DO decides and sends `aligned`                                                        | Rules 2 and 3 move to the room, but rule 1 stays in the client: the decision is split across two places.                                                         |
+| The Room DO decides and sends `aligned`                                                                              | Rules 2 and 3 move to the room, but rule 1 stays in the client: the decision is split across two places.                                                     |
 
 ## Design
 
@@ -105,21 +105,21 @@ instead of mid-session.
 
 Client → room:
 
-| Message                                      | Meaning                                                           |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| `space { uuid: string \| null }`             | this connection's shared-space UUID, or none                      |
-| `head { position, quaternion }`              | this connection's head pose in room coordinates                   |
-| `grab { itemId }`                            | wants to hold the item                                            |
-| `move { itemId, position, quaternion }`      | moves the item it holds                                           |
-| `release { itemId, position, quaternion }`   | lets go of the item, where it was let go                          |
+| Message                                    | Meaning                                         |
+| ------------------------------------------ | ----------------------------------------------- |
+| `space { uuid: string \| null }`           | this connection's shared-space UUID, or none    |
+| `head { position, quaternion }`            | this connection's head pose in room coordinates |
+| `grab { itemId }`                          | wants to hold the item                          |
+| `move { itemId, position, quaternion }`    | moves the item it holds                         |
+| `release { itemId, position, quaternion }` | lets go of the item, where it was let go        |
 
 Room → client:
 
-| Message                                                    | Meaning                                                                |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `participants` (existing), each entry gains `space`        | sent on join, leave and every `space` change                           |
-| `head { connectionId, position, quaternion }`              | another participant's head; never echoed to the sender                 |
-| `item { itemId, position, quaternion, heldBy }`            | the item's state; sent on join, on grab, move and release              |
+| Message                                             | Meaning                                                   |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| `participants` (existing), each entry gains `space` | sent on join, leave and every `space` change              |
+| `head { connectionId, position, quaternion }`       | another participant's head; never echoed to the sender    |
+| `item { itemId, position, quaternion, heldBy }`     | the item's state; sent on join, on grab, move and release |
 
 `position` is `[x, y, z]` metres and `quaternion` `[x, y, z, w]`, finite numbers.
 
