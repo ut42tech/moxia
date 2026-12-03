@@ -1,6 +1,8 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
+import { FakeTranscriber } from '../test/fake-transcriber';
+import type { Room } from './room';
 
 async function connect(roomId: string): Promise<WebSocket> {
   const res = await exports.Room.getByName(roomId).fetch('https://room/connect', {
@@ -73,6 +75,7 @@ describe('Room WebSocket', () => {
         connectionId: expect.any(String),
         joined: false,
         space: null,
+        mic: false,
       },
     ]);
   });
@@ -384,5 +387,147 @@ describe('the test object', () => {
     await settle();
     const b = await join(id);
     expect(item(b.got)).toEqual(start);
+  });
+});
+
+/** A created room whose transcriber is a fake, joined by two sockets; `a` has its mic on. */
+async function speechRoom() {
+  const id = crypto.randomUUID();
+  const stub = exports.Room.getByName(id);
+  await stub.create({ id, createdBy: 'u1', createdAt: 1 });
+  const fake = new FakeTranscriber();
+  await runInDurableObject(stub, (room) => {
+    room.transcriber = fake;
+  });
+  const a = await join(id);
+  const b = await join(id);
+  send(a.ws, { type: 'mic', on: true });
+  await settle();
+  return { id, stub, fake, a, b };
+}
+
+/** Runs a fake transcriber callback inside the room, as the real session's events are. */
+const inRoom = (stub: DurableObjectStub<Room>, fn: () => void) => runInDurableObject(stub, fn);
+
+const audio = (bytes = 3200) => new Uint8Array(bytes).fill(1).buffer;
+const captions = (got: Got[]) => got.filter((m) => m.type === 'caption');
+const utterances = (roomId: string) =>
+  env.DB.prepare('SELECT * FROM utterances WHERE room_id = ?')
+    .bind(roomId)
+    .all<Record<string, unknown>>()
+    .then((r) => r.results);
+
+describe('speech (spec 0005)', () => {
+  test('audio before hello closes the socket with 1008', async () => {
+    const ws = await connect(crypto.randomUUID());
+    const reply = next(ws);
+    ws.send(audio());
+    expect((await reply).closeCode).toBe(1008);
+  });
+
+  test('audio while the microphone is off closes the socket with 1008', async () => {
+    const { b } = await speechRoom();
+    const reply = next(b.ws);
+    b.ws.send(audio());
+    expect((await reply).closeCode).toBe(1008);
+  });
+
+  test('a frame longer than 200 ms closes the socket with 1008', async () => {
+    const { a } = await speechRoom();
+    const reply = next(a.ws);
+    a.ws.send(audio(6401));
+    expect((await reply).closeCode).toBe(1008);
+  });
+
+  test('audio reaches the transcriber', async () => {
+    const { a, fake } = await speechRoom();
+    a.ws.send(audio());
+    await settle();
+    expect(fake.fedBytes()).toBe(3200);
+  });
+
+  test("interim results reach everyone as captions with the speaker's connection", async () => {
+    const { a, b, fake, stub } = await speechRoom();
+    a.ws.send(audio());
+    await settle();
+    await inRoom(stub, () => fake.last.onInterim?.('こんにちは'));
+    await settle();
+    for (const got of [a.got, b.got]) {
+      expect(captions(got)).toEqual([
+        {
+          type: 'caption',
+          connectionId: a.connectionId,
+          utteranceId: expect.any(String),
+          text: 'こんにちは',
+          final: false,
+        },
+      ]);
+    }
+  });
+
+  test('speech end feeds silence, and the utterance is captioned and written once', async () => {
+    const { id, a, b, fake, stub } = await speechRoom();
+    a.ws.send(audio());
+    await settle();
+    send(a.ws, { type: 'speech-end' });
+    await settle();
+    expect(fake.fedBytes()).toBeGreaterThan(3200);
+    await inRoom(stub, () => fake.last.onUtterance?.('こんにちは'));
+    await settle();
+    expect(captions(b.got).at(-1)).toMatchObject({ text: 'こんにちは', final: true });
+    const rows = await utterances(id);
+    expect(rows).toEqual([expect.objectContaining({ user_id: 'u1', text: 'こんにちは' })]);
+    expect(Number(rows[0]?.started_at)).toBeLessThanOrEqual(Number(rows[0]?.ended_at));
+  });
+
+  test('a room that lost its streams opens a new one on the next frame', async () => {
+    const { a, stub, fake } = await speechRoom();
+    a.ws.send(audio());
+    await settle();
+    await runInDurableObject(stub, (room) => room['streams'].clear());
+    a.ws.send(audio());
+    await settle();
+    expect(fake.sessions).toHaveLength(2);
+    expect(a.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  test.each([
+    ['leaves', (ws: WebSocket) => ws.close(1000, 'bye')],
+    ['turns the microphone off', (ws: WebSocket) => send(ws, { type: 'mic', on: false })],
+  ])('a speaker who %s mid-utterance still gets it written once', async (_, stop) => {
+    const { id, a, fake, stub } = await speechRoom();
+    a.ws.send(audio());
+    await settle();
+    await inRoom(stub, () => fake.last.onInterim?.('さようなら'));
+    stop(a.ws);
+    await settle();
+    await inRoom(stub, () => fake.last.onUtterance?.('さようなら'));
+    await settle();
+    expect((await utterances(id)).map((r) => r.text)).toEqual(['さようなら']);
+    expect(fake.last.closed).toBe(true);
+  });
+
+  test('a transcriber that cannot open leaves heads and the object working', async () => {
+    const { a, b, stub } = await speechRoom();
+    let opened = 0;
+    await runInDurableObject(stub, (room) => {
+      room.transcriber = {
+        createSession: (options) => {
+          opened++;
+          queueMicrotask(() => options?.onFatalError?.(new Error('quota')));
+          return { feed: () => {}, close: () => {} };
+        },
+      };
+    });
+    a.ws.send(audio());
+    await settle();
+    a.ws.send(audio());
+    await settle();
+    expect(opened).toBe(1);
+    send(a.ws, { type: 'head', ...pose });
+    send(a.ws, { type: 'grab', itemId: 'test-object' });
+    await settle();
+    expect(b.got.filter((m) => m.type === 'head')).toHaveLength(1);
+    expect(item(b.got)).toMatchObject({ heldBy: a.connectionId });
   });
 });

@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => ({
         name: ROOM_DATABASE.name,
         id: mode === 'development' ? ROOM_DATABASE.localId : ROOM_DATABASE.productionId,
       }),
+      // Speech to text (ADR 0009). Workers AI has no local models, so development uses the
+      // real service through the Cloudflare login.
+      AI: bindings.ai(),
       ...(mode === 'bootstrap'
         ? {}
         : { AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }) }),
