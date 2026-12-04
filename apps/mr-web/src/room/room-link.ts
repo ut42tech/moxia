@@ -1,4 +1,5 @@
 import type {
+  AgentOutputMessage,
   CaptionMessage,
   HeadMessage,
   ItemMessage,
@@ -6,6 +7,7 @@ import type {
   Participant,
   Pose,
 } from '@moxia/protocol';
+import { AgentOutputs } from './agent-outputs';
 import { Captions, FINAL_CAPTION_MS } from './captions';
 import type { RoomConnection } from './room-connection';
 import { SharedSpace, type Alignment, type SpaceSource } from './shared-space';
@@ -15,7 +17,7 @@ const STALE_MS = 2500;
 /** The parts of `RoomConnection` the link uses; tests pass a stand-in. */
 export type LinkConnection = Pick<
   RoomConnection,
-  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption'
+  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption' | 'onAgentOutput'
 >;
 
 /**
@@ -31,6 +33,8 @@ export class RoomLink {
   item: ItemState | null = null;
   /** Everyone's current caption, the user's own included (spec 0005). */
   readonly captions: Captions;
+  /** The agent's latest output for this user (spec 0009). */
+  readonly outputs = new AgentOutputs();
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
   private space: SharedSpace | null = null;
@@ -44,6 +48,7 @@ export class RoomLink {
     this.captions = new Captions(now);
     connection.onParticipants((list) => this.participantsChanged(list));
     connection.onCaption((msg) => this.captionChanged(msg));
+    connection.onAgentOutput((msg) => this.agentOutputChanged(msg));
     connection.onHead((msg) => this.headChanged(msg));
     connection.onItem((msg) => this.itemChanged(msg));
   }
@@ -86,6 +91,19 @@ export class RoomLink {
       this.connection.send({ type: 'space', uuid: this.space.uuid });
     }
     this.changed();
+  }
+
+  /**
+   * Asks the agent for a summary of the conversation. False, and nothing sent, while one is
+   * in flight or before joining.
+   */
+  requestSummary(): boolean {
+    if (this.outputs.busy || typeof this.hello !== 'string') return false;
+    const requestId = crypto.randomUUID();
+    this.outputs.begin(requestId);
+    this.connection.send({ type: 'summary-request', requestId });
+    this.changed();
+    return true;
   }
 
   /** An XR session started with `source` as its reference space. */
@@ -131,6 +149,11 @@ export class RoomLink {
     this.changed();
     // The page's status view redraws on changes only; tell it when a final caption is gone.
     if (msg.final) setTimeout(() => this.changed(), FINAL_CAPTION_MS);
+  }
+
+  private agentOutputChanged(msg: AgentOutputMessage): void {
+    this.outputs.apply(msg);
+    this.changed();
   }
 
   private headChanged({ connectionId, position, quaternion }: HeadMessage): void {

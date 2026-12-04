@@ -216,3 +216,23 @@ test('delivers captions to their listeners', async () => {
   ws.receive(caption);
   expect(got).toEqual([caption]);
 });
+
+test('delivers agent outputs to their listeners', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  const got: unknown[] = [];
+  connection.onAgentOutput((m) => got.push(m));
+  const output = {
+    type: 'agent-output',
+    requestId: crypto.randomUUID(),
+    kind: 'summary',
+    status: 'streaming',
+    text: 'So far',
+  };
+  ws.receive(output);
+  expect(got).toEqual([output]);
+});
