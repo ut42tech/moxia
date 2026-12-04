@@ -6,11 +6,12 @@ export default defineConfig(async () => ({
   plugins: [
     cloudflareTest({
       config: true,
-      // No Cloudflare login in tests or CI: the AI binding is never called (speech tests
-      // replace the room's transcriber with a fake).
+      // No remote bindings in tests or CI. Deepgram is never called: speech tests replace the
+      // room's transcriber with a fake.
       remoteBindings: false,
       miniflare: {
         bindings: {
+          DEEPGRAM_API_KEY: 'test-deepgram-key-not-used',
           TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, 'migrations')),
         },
       },
