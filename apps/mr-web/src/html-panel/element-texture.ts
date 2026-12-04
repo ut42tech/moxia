@@ -35,6 +35,9 @@ interface ElementUpload {
  * descendant) of the renderer's canvas. It registers with the canvas's host, which calls
  * `paint` whenever the browser repaints the element.
  *
+ * A size change re-creates the GL texture through three's `dispose` event, so a `dispose`
+ * event does not mean the texture's end of life; `dispose()` does.
+ *
  * three's `HTMLTexture` is not used because it moves its element to be a direct child of the
  * canvas, while panels need a nested drawable (ADR 0027). Replace this class with it once
  * three draws nested drawables.
