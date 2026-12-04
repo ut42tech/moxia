@@ -20,7 +20,7 @@ const status = (page: Page) => page.locator('pre', { hasText: 'space:' });
  * Spec 0005 end to end: A's microphone plays a synthesized Japanese sentence
  * (`fixtures/speech-ja.wav`, Chromium's fake capture device, see playwright.config.ts), the
  * room transcribes it with the real model, and B sees the caption. Local only: it needs the
- * XR emulator, and the dev server reaches Workers AI through the Cloudflare login.
+ * XR emulator, and the dev server needs a Deepgram key in services/room/.dev.vars.
  */
 test('one user speaks, the other sees the caption, and the room logs it', async ({ browser }) => {
   test.skip(target !== 'local', 'the fake microphone and the XR emulator are local only');

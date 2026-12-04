@@ -139,7 +139,7 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 moxia-auth (
                   │  ▲ │   ◀─intents──    │
                   │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent memory), R2 (images)
                   │  └──── state, captions, intents to clients
-                  └──▶ AI Gateway ──▶ Deepgram Nova-3 (one stream per open microphone)
+                  └──▶ Deepgram Nova-3 (one stream per open microphone)
 
 Agent DO ──starts──▶ Workflows (image generation, writing memories) ──▶ R2, D1, Vectorize
 ```
@@ -154,8 +154,8 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
    (ADR 0003) to place public content.
 3. Poses and object edits go to the Room DO and are broadcast to the other participants.
 4. Speech is captured on each headset and streamed over the same WebSocket. The
-   participant's speech stream in the Room DO transcribes it through the AI Gateway
-   (ADR 0009). The room relays interim results as captions, writes final utterances to D1,
+   participant's speech stream in the Room DO transcribes it with Deepgram's API
+   (ADR 0009, 0026). The room relays interim results as captions, writes final utterances to D1,
    and emits events to each participant's agent.
 5. The agent calls models through the AI Gateway: a decision model (Jev) decides after each
    utterance whether to act, what to do and for whom; only then a language model writes

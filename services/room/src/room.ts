@@ -46,7 +46,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   private readonly testObject = new TestObject(this.ctx.storage);
   private readonly log = new RoomLog(this.env.DB);
   /** Speech to text; tests replace it with a fake. */
-  transcriber: Transcriber = speechTranscriber(this.env.AI);
+  transcriber: Transcriber = speechTranscriber(this.env.DEEPGRAM_API_KEY);
   /**
    * Each connection's speech stream, by connection id. Only in memory: after an eviction the
    * next frame from a connection whose microphone is on opens a new one.

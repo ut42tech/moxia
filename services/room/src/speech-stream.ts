@@ -39,7 +39,7 @@ type Current = { id: string; startedAt: number; interim: string };
  * One participant's speech stream (architecture: Participant). It holds one transcription
  * session while the microphone is on, receives only voiced segments (spec 0005), and turns
  * the model's results into captions and utterances. The model's sessions come from
- * `agents/voice` (Workers AI Nova-3); a session has no finalize or keep-alive message, so
+ * `agents/voice` (its Nova-3 session, on Deepgram's API); a session has no finalize or keep-alive message, so
  * the stream feeds silence for both.
  *
  * An utterance exists only once the model has reported text for it: the client's segments

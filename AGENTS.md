@@ -55,12 +55,9 @@ names).
 
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
-  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's AI binding
-  (speech to text, spec 0005) is remote even in development, so it needs the Cloudflare
-  login; speaking in a room then uses the same AI Gateway (`moxia`) and prepaid credits as
-  production (ADR 0009). Workers tests turn remote bindings off.
-  The remote connection can go stale after a while (room logs `speech stream failed
-  Error: Network connection lost.`); restart `pnpm dev`.
+  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's speech to text
+  (spec 0005, ADR 0026) calls Deepgram even in development, with the key in
+  `services/room/.dev.vars`; speaking in a room then costs a little.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
@@ -83,7 +80,8 @@ names).
   database; run it before the first `pnpm dev` and after pulling a new migration. auth also
   needs `BETTER_AUTH_SECRET` and `OPERATOR_TOKEN` in `services/auth/.dev.vars` (32+
   characters each, e.g. `openssl rand -base64 32`). api needs `TICKET_SECRET` (32+
-  characters) in `services/api/.dev.vars`; it signs room tickets.
+  characters) in `services/api/.dev.vars`; it signs room tickets. room needs
+  `DEEPGRAM_API_KEY` (a Deepgram API key) in `services/room/.dev.vars` for speech.
 - `pnpm --filter @moxia/auth invite --email <address> --name <name> [--url <origin>]` — create
   the user if needed and print a single-use invite link for their first passkey. Reads
   `OPERATOR_TOKEN` from the environment, else `.dev.vars`; `--url` is the auth origin (default
