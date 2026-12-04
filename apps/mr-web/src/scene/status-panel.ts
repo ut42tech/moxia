@@ -3,7 +3,9 @@ import {
   Group,
   PanelDocument,
   PanelUI,
+  PokeInteractable,
   Quaternion,
+  RayInteractable,
   Vector3,
   type Entity,
 } from '@iwsdk/core';
@@ -73,6 +75,10 @@ export class StatusPanelSystem extends createSystem({
       persistent: true,
     });
     this.panel.addComponent(PanelUI, { config: `${import.meta.env.BASE_URL}ui/status.uikitml` });
+    // Pointers only reach entities marked interactable: a ray (controller, or a pinch from
+    // the other hand) or a fingertip touch presses the microphone button.
+    this.panel.addComponent(RayInteractable);
+    this.panel.addComponent(PokeInteractable);
     this.cleanupFuncs.push(roomLinkOf(this.world).onChange(() => (this.dirty = true)));
     this.cleanupFuncs.push(micOf(this.world).onChange(() => (this.dirty = true)));
     this.queries.panels.subscribe('qualify', () => (this.dirty = true));
