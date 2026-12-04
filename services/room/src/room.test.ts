@@ -540,16 +540,18 @@ async function agentRoom() {
   await stub.create({ id, createdBy: 'u1', createdAt: 1 });
   const agent = new FakeAgent();
   const asked: string[] = [];
+  const clock = { now: 1_000_000 };
   await runInDurableObject(stub, (room) => {
     room.agents = (userId) => {
       asked.push(userId);
       return agent;
     };
+    room.now = () => clock.now;
   });
   const a1 = await join(id, 'u1', '上原');
   const a2 = await join(id, 'u1', '上原');
   const b = await join(id, 'u2', '瀬戸崎');
-  return { id, stub, agent, asked, a1, a2, b };
+  return { id, stub, agent, asked, clock, a1, a2, b };
 }
 
 const R1_ID = crypto.randomUUID();
@@ -668,5 +670,34 @@ describe('agent summary (spec 0009)', () => {
     const reply = next(ws);
     send(ws, { type: 'summary-request', requestId: R1_ID });
     expect((await reply).closeCode).toBe(1008);
+  });
+
+  test('a request older than 120 s with no delivery is replaced by a new one', async () => {
+    const { agent, clock, a1 } = await agentRoom();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    clock.now += 119_000;
+    send(a1.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries).toHaveLength(1);
+    clock.now += 2_000;
+    send(a1.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
+  });
+
+  test("a done for an older request does not clear a newer request's mark", async () => {
+    const { stub, id, agent, clock, a1 } = await agentRoom();
+    const R3_ID = crypto.randomUUID();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    clock.now += 121_000;
+    send(a1.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    await stub.deliver(id, 'u1', output('late', 'done')); // for R1_ID
+    send(a1.ws, { type: 'summary-request', requestId: R3_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
+    expect(outputs(a1.got)).toHaveLength(1);
   });
 });

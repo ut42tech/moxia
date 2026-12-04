@@ -41,6 +41,9 @@ type Attachment = RoomUser & {
   mic: boolean;
 };
 
+/** How long a summary request blocks the same user's next one. */
+export const SUMMARY_IN_FLIGHT_MS = 120_000;
+
 /**
  * One Durable Object per room (ADR 0010), named by the room's id. It is the only writer of
  * the room's row (ADR 0024); every RPC takes the id rather than reading its own name.
@@ -53,10 +56,13 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   /** A user's agent; tests replace it with a fake. */
   agents: (userId: string) => AgentRpc = (userId) => agentStub(this.env, userId);
   /**
-   * Users whose summary is being made. Only in memory: after an eviction a request is allowed
-   * again, which is harmless.
+   * Users whose summary is being made, with the request and when it started. Only in memory:
+   * after an eviction a request is allowed again, which is harmless. An entry older than
+   * `SUMMARY_IN_FLIGHT_MS` no longer blocks, in case the agent died without delivering.
    */
-  private readonly summarizing = new Set<string>();
+  private readonly summarizing = new Map<string, { requestId: string; since: number }>();
+  /** The clock for `summarizing`; tests replace it to move time. */
+  now: () => number = Date.now;
   /** Speech to text; tests replace it with a fake. */
   transcriber: Transcriber = speechTranscriber(this.env.DEEPGRAM_API_KEY);
   /**
@@ -188,8 +194,10 @@ export class Room extends DurableObject<Env> implements RoomRpc {
    * made is ignored. The summary is not awaited; the agent hands it back through `deliver`.
    */
   private summarize({ roomId, userId }: Attachment, requestId: string): void {
-    if (this.summarizing.has(userId)) return;
-    this.summarizing.add(userId);
+    const now = this.now();
+    const current = this.summarizing.get(userId);
+    if (current !== undefined && now - current.since < SUMMARY_IN_FLIGHT_MS) return;
+    this.summarizing.set(userId, { requestId, since: now });
     Promise.resolve()
       .then(() => this.agents(userId).summarize({ roomId, userId, requestId }))
       .catch((error: unknown) => {
@@ -326,7 +334,12 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   }
 
   async deliver(_roomId: string, userId: string, output: AgentOutput): Promise<void> {
-    if (output.status !== 'streaming') this.summarizing.delete(userId);
+    if (
+      output.status !== 'streaming' &&
+      this.summarizing.get(userId)?.requestId === output.requestId
+    ) {
+      this.summarizing.delete(userId);
+    }
     const sockets = this.joined().filter(
       (ws) => (ws.deserializeAttachment() as Attachment).userId === userId,
     );
