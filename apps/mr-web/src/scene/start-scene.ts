@@ -13,7 +13,7 @@ import { CaptionViewSystem } from './caption-view';
 import { sessionDepth } from './depth';
 import { HeadSyncSystem } from './head-sync';
 import { MixedRealityEntry } from './mixed-reality-entry';
-import { requestSharedFeature } from './shared-feature';
+import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
 import { StatusPanelSystem } from './status-panel';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
@@ -72,7 +72,7 @@ export async function startScene(
 
   // Before mixed reality: its session cannot show the browser's microphone prompt.
   void askBeforeMixedReality();
-  if (navigator.xr) requestSharedFeature(navigator.xr);
+  if (navigator.xr) requestSessionFeatures(navigator.xr, SESSION_FEATURES);
   const world = await World.create(container, sharedSpaceOptions());
   created = world;
   world.globals.room = link;
