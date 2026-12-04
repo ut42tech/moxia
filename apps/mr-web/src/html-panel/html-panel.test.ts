@@ -68,7 +68,7 @@ test('a drawable content element inside a root adopted by the canvas', () => {
   expect(panel.root.hasAttribute('drawable')).toBe(false);
 });
 
-test('a transparent, front-sided plane showing the content’s texture', () => {
+test('a transparent, front-sided, untone-mapped plane showing the content’s texture', () => {
   const { panel } = setup();
   const material = panel.object.material as MeshBasicMaterial;
   expect(material).toBeInstanceOf(MeshBasicMaterial);
@@ -76,6 +76,8 @@ test('a transparent, front-sided plane showing the content’s texture', () => {
   expect((material.map as ElementTexture).element).toBe(panel.content);
   expect(material.transparent).toBe(true);
   expect(material.side).toBe(FrontSide);
+  // UI colours match the CSS, as UIKit panels do.
+  expect(material.toneMapped).toBe(false);
 });
 
 test('the plane is widthM wide, and its height follows the texture’s resize', () => {

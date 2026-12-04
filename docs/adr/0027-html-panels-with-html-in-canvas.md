@@ -44,7 +44,7 @@ A spike on a Quest 3 (2026-12-04, Quest Browser 157, then 158) found:
   routing delivers events.
 - A panel is a root element (the canvas's direct child, carrying the XR transform) holding a
   nested drawable content element. Only the content element is drawn.
-- Because events stop at the nested drawable and arrive at the root, `pointer.ts`
+- Because events stop at the nested drawable and arrive at the root, `retarget.ts`
   re-dispatches each trusted event to the deepest element under the root-local point, using
   layout boxes (unaffected by the root's transform), inside the trusted event's handler so
   user activation still applies.
@@ -67,12 +67,12 @@ A spike on a Quest 3 (2026-12-04, Quest Browser 157, then 158) found:
 
 - Panels depend on a Quest Browser feature behind the WebXR experiments flag; without it,
   summaries are unavailable in mixed reality.
-- Three workarounds, each with its removal condition below. `pointer.ts` and the nested
+- Three workarounds, each with its removal condition below. `retarget.ts` and the nested
   structure are the parts most likely to be wrong when browsers change.
 - Panels can later share React components and the Tailwind theme with the flat pages.
 
 ## Revisit when
 
-- Browsers hit-test into nested drawables: remove the re-dispatch (`pointer.ts`).
+- Browsers hit-test into nested drawables: remove the re-dispatch (`retarget.ts`).
 - XR routing reads `content="drawable"`: drop the `layoutsubtree` attribute.
 - three's `HTMLTexture` handles nested drawables: replace `ElementTexture`.

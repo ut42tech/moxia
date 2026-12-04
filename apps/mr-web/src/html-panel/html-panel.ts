@@ -71,7 +71,13 @@ export class HtmlPanel {
     this.texture.addEventListener('resize', this.onResize);
     this.object = new Mesh(
       new PlaneGeometry(this.widthM, 0),
-      new MeshBasicMaterial({ map: this.texture, transparent: true, side: FrontSide }),
+      new MeshBasicMaterial({
+        map: this.texture,
+        transparent: true,
+        side: FrontSide,
+        // UI colours match the CSS, as UIKit panels do.
+        toneMapped: false,
+      }),
     );
     this.retargeter = new Retargeter(this.root, this.content);
   }
