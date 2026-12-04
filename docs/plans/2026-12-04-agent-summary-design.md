@@ -46,8 +46,8 @@ reuse this path. The request button is how this feature starts.
 
 - Private content in the room. The room's state and log hold only what everyone in the room
   sees (see "Where things live").
-- Hand-written replacements for what a library already does: texture upload, ray
-  intersection, dragging.
+- Hand-written replacements for what a library already does: ray intersection, dragging.
+  (Texture upload is the one exception, see "Texture" below.)
 - A slow or failed model call disturbing the room. Failure shows on the panel ("could not
   summarize"); the room carries on.
 
@@ -170,7 +170,8 @@ mr-web ◀── agent-output {requestId, …} ──────┴────
 src/room/agent-outputs.ts     state: outputs by requestId (no DOM, no IWSDK)
 src/html-panel/               HTML drawn into the scene; knows nothing of summaries
   surface.ts                  a drawable root on the renderer's canvas + its content element;
-                              three's HTMLTexture; size following; XR transform each frame
+                              size following; XR transform each frame
+  element-texture.ts          uploads the content element into a three texture on paint
   pointer.ts                  re-dispatches the browser's trusted events from the root to the
                               deepest element at that point (see "Input" below)
   react.tsx                   renders React into the content element
@@ -179,11 +180,17 @@ src/scene/html-feature.ts     adds 'html-in-canvas' to every session (as shared-
                               does for 'shared'); reports whether it was granted
 ```
 
-- **Texture**: three's `HTMLTexture`. super-three 0.185 (pinned by IWSDK) calls the old
-  `texElementImage2D`. three.js PR #34732 moves `HTMLTexture` to the current API
-  (`content="drawable"`, `drawable` children, `texElementSubImage2D`, storage resized with
-  the element). Until IWSDK ships a three.js with it, apply that change with `pnpm patch`
-  to super-three. Remove the patch when IWSDK catches up.
+- **Texture**: a small uploader of our own, `ElementTexture` (designer's call, revised while
+  planning). three's `HTMLTexture` was the first choice: super-three 0.185 (pinned by IWSDK)
+  calls the old `texElementImage2D`, and three.js PR #34732 moves it to the current API. But
+  even with that change it moves its element to be a direct child of the canvas, and it
+  registers for paint only at that moment. The nested structure that XR input needs (below)
+  would then need a patch that diverges from upstream, which is a fork to maintain.
+  `ElementTexture` does what the spike proved on the headset: a three `Texture` sized to
+  the element's snapshot (`getElementImageDefaultSize`, as in PR #34732), filled with
+  `texElementSubImage2D` in the canvas's `paint` handler, through `renderer.properties`.
+  One `paint` handler on the canvas serves every `ElementTexture` (by `changedElements`).
+  Replace it with `HTMLTexture` if three.js ever draws nested drawables.
 - **Session feature**: request `html-in-canvas` as an optional feature. If the session does
   not grant it, the summary button is disabled, and the 2D page and the hand panel say that
   summaries need the WebXR experiments flag.
@@ -250,8 +257,8 @@ src/scene/html-feature.ts     adds 'html-in-canvas' to every session (as shared-
 
 - Spec 0009 (product terms): asking your agent for a summary.
 - ADR 0027: text panels are HTML drawn with HTML-in-Canvas. It records the session
-  feature, the `layoutsubtree` dependency, the nested-drawable workaround, the three.js
-  patch and when to remove each.
+  feature, the `layoutsubtree` dependency, the nested-drawable workaround, the own
+  `ElementTexture` instead of three's `HTMLTexture`, and when to remove each.
 - ADR 0028: what an agent makes is kept in the agent's scope (`moxia-agent`,
   `agent_outputs`). The room is public; sharing copies into the room. Amends
   `docs/architecture.md` rules 3 and 6.
