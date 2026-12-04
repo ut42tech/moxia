@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
       name: 'moxia-api',
       compatibilityDate: '2026-11-27',
       compatibilityFlags: ['nodejs_compat'],
+      // Workers Logs: keep console output and errors to read after the fact.
+      observability: { enabled: true },
       entrypoint,
       domains: ['api.moxia.dev'],
       env: {
