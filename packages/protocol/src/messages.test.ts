@@ -5,6 +5,7 @@ import {
   parseClientMessage,
   parseServerMessage,
   AUDIO_SAMPLE_RATE,
+  MAX_AGENT_OUTPUT_LENGTH,
   MAX_AUDIO_FRAME_BYTES,
   PROTOCOL_VERSION,
   TEST_OBJECT_ID,
@@ -16,14 +17,14 @@ const json = (value: unknown) => JSON.stringify(value);
 
 describe('parseClientMessage', () => {
   test('accepts a hello for the current protocol version', () => {
-    expect(PROTOCOL_VERSION).toBe(3);
-    expect(parseClientMessage('{"type":"hello","protocol":3}')).toEqual({
+    expect(PROTOCOL_VERSION).toBe(4);
+    expect(parseClientMessage('{"type":"hello","protocol":4}')).toEqual({
       type: 'hello',
-      protocol: 3,
+      protocol: 4,
     });
   });
 
-  test.each([['not json'], ['{"type":"hello","protocol":2}'], ['{"type":"nope"}'], ['[]'], ['']])(
+  test.each([['not json'], ['{"type":"hello","protocol":3}'], ['{"type":"nope"}'], ['[]'], ['']])(
     'returns null for %j',
     (data) => {
       expect(parseClientMessage(data)).toBeNull();
@@ -68,14 +69,14 @@ describe('encodeClientMessage', () => {
 
 describe('encodeServerMessage', () => {
   test('encodes a welcome that parses back to the same object', () => {
-    const msg = { type: 'welcome', protocol: 3, roomId: 'r1', connectionId: 'c1' } as const;
+    const msg = { type: 'welcome', protocol: 4, roomId: 'r1', connectionId: 'c1' } as const;
     expect(JSON.parse(encodeServerMessage(msg))).toEqual(msg);
   });
 });
 
 describe('parseServerMessage', () => {
   test('accepts a welcome with the connection id', () => {
-    const msg = { type: 'welcome', protocol: 3, roomId: 'r1', connectionId: 'c1' };
+    const msg = { type: 'welcome', protocol: 4, roomId: 'r1', connectionId: 'c1' };
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });
 
@@ -94,7 +95,7 @@ describe('parseServerMessage', () => {
 
   test.each([
     ['not json'],
-    ['{"type":"welcome","protocol":3,"roomId":"r1"}'],
+    ['{"type":"welcome","protocol":4,"roomId":"r1"}'],
     ['{"type":"hello","protocol":2}'],
   ])('returns null for %j', (data) => {
     expect(parseServerMessage(data)).toBeNull();
@@ -153,5 +154,38 @@ describe('speech (spec 0005)', () => {
   test('audio is 16 kHz, at most 200 ms per frame', () => {
     expect(AUDIO_SAMPLE_RATE).toBe(16000);
     expect(MAX_AUDIO_FRAME_BYTES).toBe(6400);
+  });
+});
+
+describe('agent summary (spec 0009)', () => {
+  const requestId = '3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b';
+
+  test('a summary request with a uuid parses', () => {
+    const msg = { type: 'summary-request', requestId };
+    expect(parseClientMessage(json(msg))).toEqual(msg);
+  });
+
+  test.each([
+    ['no requestId', { type: 'summary-request' }],
+    ['a non-uuid requestId', { type: 'summary-request', requestId: 'abc' }],
+  ])('a summary request with %s is refused', (_, msg) => {
+    expect(parseClientMessage(json(msg))).toBeNull();
+  });
+
+  test.each(['streaming', 'done', 'error'])('an agent output with status %s parses', (status) => {
+    const msg = { type: 'agent-output', requestId, kind: 'summary', status, text: 'まとめ' };
+    expect(parseServerMessage(json(msg))).toEqual(msg);
+  });
+
+  test('an agent output of the longest text parses, one more is refused', () => {
+    const msg = { type: 'agent-output', requestId, kind: 'summary', status: 'done' };
+    expect(MAX_AGENT_OUTPUT_LENGTH).toBe(8000);
+    expect(parseServerMessage(json({ ...msg, text: 'a'.repeat(8000) }))).not.toBeNull();
+    expect(parseServerMessage(json({ ...msg, text: 'a'.repeat(8001) }))).toBeNull();
+  });
+
+  test('an agent output of another kind is refused', () => {
+    const msg = { type: 'agent-output', requestId, kind: 'image', status: 'done', text: '' };
+    expect(parseServerMessage(json(msg))).toBeNull();
   });
 });

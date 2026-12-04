@@ -33,7 +33,7 @@ class FakeSocket {
 }
 
 const ROOM = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
-const welcome = { type: 'welcome', protocol: 3, roomId: ROOM, connectionId: 'c1' };
+const welcome = { type: 'welcome', protocol: 4, roomId: ROOM, connectionId: 'c1' };
 
 function setup() {
   let socket: FakeSocket | undefined;
@@ -61,7 +61,7 @@ test('joins with a ticket, says hello and resolves on welcome', async () => {
   const ws = await opened();
   expect(ws.url).toBe(`wss://api.test/rooms/${ROOM}/connect?ticket=tk`);
   ws.open();
-  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 3 });
+  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'hello', protocol: 4 });
   ws.receive(welcome);
   await expect(joined).resolves.toBeUndefined();
 });

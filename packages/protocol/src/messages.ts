@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Bump on any breaking change to the message shapes. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 const protocol = z.literal(PROTOCOL_VERSION);
 
@@ -15,6 +15,9 @@ export const MAX_AUDIO_FRAME_BYTES = (AUDIO_SAMPLE_RATE / 5) * 2;
 
 /** The longest caption text; the room sends the end of a longer utterance (spec 0005). */
 export const MAX_CAPTION_LENGTH = 2000;
+
+/** The longest agent output text, in characters (spec 0009). */
+export const MAX_AGENT_OUTPUT_LENGTH = 8000;
 
 /** The one shared item for now: a cube anyone in the room can grab (spec 0001). */
 export const TEST_OBJECT_ID = 'test-object';
@@ -43,6 +46,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('mic'), on: z.boolean() }),
   /** The voiced segment this connection was sending has ended. */
   z.object({ type: z.literal('speech-end') }),
+  /** Asks this user's agent to summarize the conversation so far (spec 0009). */
+  z.object({ type: z.literal('summary-request'), requestId: z.string().uuid() }),
 ]);
 
 /**
@@ -81,6 +86,17 @@ export const serverMessage = z.discriminatedUnion('type', [
     text: z.string().max(MAX_CAPTION_LENGTH),
     final: z.boolean(),
   }),
+  /**
+   * What a user's agent says back, sent only to the connections of the user who asked (spec 0009).
+   * `text` is the whole output so far; `status` is `streaming` until it ends in `done` or `error`.
+   */
+  z.object({
+    type: z.literal('agent-output'),
+    requestId: z.string(),
+    kind: z.literal('summary'),
+    status: z.enum(['streaming', 'done', 'error']),
+    text: z.string().max(MAX_AGENT_OUTPUT_LENGTH),
+  }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -92,6 +108,9 @@ export type Pose = { position: Vec3; quaternion: Quat };
 export type HeadMessage = Extract<ServerMessage, { type: 'head' }>;
 export type ItemMessage = Extract<ServerMessage, { type: 'item' }>;
 export type CaptionMessage = Extract<ServerMessage, { type: 'caption' }>;
+export type AgentOutputMessage = Extract<ServerMessage, { type: 'agent-output' }>;
+/** An agent's output as the agent hands it to the room: the message without its type. */
+export type AgentOutput = Omit<AgentOutputMessage, 'type'>;
 /** An item's state as the room keeps it: the `item` message without its type. */
 export type ItemState = Omit<ItemMessage, 'type'>;
 

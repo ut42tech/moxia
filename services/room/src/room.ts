@@ -5,6 +5,7 @@ import {
   MAX_AUDIO_FRAME_BYTES,
   parseClientMessage,
   PROTOCOL_VERSION,
+  type AgentOutput,
   type ClientMessage,
   type ItemState,
   type Participant,
@@ -14,6 +15,7 @@ import {
   readRoomUser,
   type NewRoom,
   type RoomRpc,
+  type TranscriptLine,
   type RoomUser,
   type RoomWiring,
 } from '@moxia/protocol/rpc';
@@ -273,5 +275,13 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       agent: ping.status === 'fulfilled' && ping.value === 'pong',
       roundTrip: roundTrip.status === 'fulfilled' && roundTrip.value === 'pong',
     };
+  }
+
+  async transcript(_roomId: string, _limit: number): Promise<TranscriptLine[]> {
+    throw new Error('not implemented');
+  }
+
+  async deliver(_roomId: string, _userId: string, _output: AgentOutput): Promise<void> {
+    throw new Error('not implemented');
   }
 }

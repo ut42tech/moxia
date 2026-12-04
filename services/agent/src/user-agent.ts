@@ -1,4 +1,4 @@
-import type { AgentRpc } from '@moxia/protocol/rpc';
+import type { AgentRpc, SummaryRequest } from '@moxia/protocol/rpc';
 import { Agent } from 'agents';
 import { roomStub } from './stubs';
 
@@ -11,5 +11,9 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   /** Calls back into a room over the ROOM binding (ADR 0017). */
   async pingRoom(roomName: string): Promise<'pong'> {
     return roomStub(this.env, roomName).pong();
+  }
+
+  async summarize(_request: SummaryRequest): Promise<void> {
+    throw new Error('not implemented');
   }
 }
