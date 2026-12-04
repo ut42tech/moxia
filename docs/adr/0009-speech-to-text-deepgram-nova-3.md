@@ -102,3 +102,20 @@ mono linear16, sent in 100 ms chunks at real-time pace):
   100 ms of silence after 5 s without audio.
 - Duplicate speakers are handled for now by each headset sending only its wearer's voice
   above a loudness threshold (spec 0005).
+
+## Update 2026-12-04: through AI Gateway, paid from prepaid credits
+
+- Speech stopped in production when the account used up Workers AI's daily free
+  allocation (10,000 neurons, about 12 audio minutes of Nova-3 over WebSocket): the model
+  answered every new stream with error 4006, so the room opened no sessions until 00:00 UTC.
+- The streams now go through the AI Gateway `moxia` (`SPEECH.gateway` in
+  `services/room/src/speech-config.ts`): the room wraps the binding so every `ai.run` call
+  gets `{ gateway: { id } }`, which the SDK's session cannot take itself. This closes the
+  gap noted above, so the gateway's logs and limits cover speech.
+- The gateway's Workers AI billing is set to Unified billing, so usage past the free
+  allocation is paid from the account's prepaid AI Gateway credits at the same rates. This
+  avoids the Workers Paid plan for now. Set a spend limit on the gateway.
+- The gateway is created in the dashboard (AI > AI Gateway, named `moxia`) on the account
+  that owns moxia.dev; development uses the same gateway through the remote binding.
+- Not yet checked: that a stream through the gateway past the free allocation is billed to
+  the credits instead of failing with 4006.

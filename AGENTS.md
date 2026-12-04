@@ -57,7 +57,8 @@ names).
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
   inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's AI binding
   (speech to text, spec 0005) is remote even in development, so it needs the Cloudflare
-  login; speaking in a room then costs a little. Workers tests turn remote bindings off.
+  login; speaking in a room then uses the same AI Gateway (`moxia`) and prepaid credits as
+  production (ADR 0009). Workers tests turn remote bindings off.
   The remote connection can go stale after a while (room logs `speech stream failed
   Error: Network connection lost.`); restart `pnpm dev`.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
