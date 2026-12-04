@@ -32,7 +32,32 @@ export function speechTranscriber(ai: Ai): Transcriber {
  */
 export function throughGateway(ai: Ai, id: string): AiLike {
   return {
-    run: (model, input, options) =>
-      (ai.run as AiLike['run'])(model, input, { ...options, gateway: { id } }),
+    run: async (model, input, options) => {
+      const result = await (ai.run as AiLike['run'])(model, input, {
+        ...options,
+        gateway: { id },
+      });
+      if (options?.websocket === true) await logRefusal(model, result);
+      return result;
+    },
   };
+}
+
+/**
+ * The SDK reports only "did not return a WebSocket" when the upgrade is refused; this logs
+ * what came back instead, so the reason (a limit, the gateway) can be read in the logs.
+ */
+async function logRefusal(model: string, result: unknown): Promise<void> {
+  if (!(result instanceof Response)) {
+    if ((result as { webSocket?: unknown } | null)?.webSocket == null) {
+      console.error('speech upgrade refused', model, JSON.stringify(result)?.slice(0, 500));
+    }
+    return;
+  }
+  if (result.webSocket !== null) return;
+  const body = await result
+    .clone()
+    .text()
+    .catch(() => '');
+  console.error('speech upgrade refused', model, result.status, body.slice(0, 500));
 }
