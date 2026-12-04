@@ -87,7 +87,11 @@ export class ElementTexture
     const gl = this.renderer.getContext() as WebGL2RenderingContext & ElementUpload;
     try {
       gl.bindTexture(gl.TEXTURE_2D, glTexture);
+      // Set every unpack flag three sets for its own uploads; otherwise the last texture three
+      // uploaded decides them. An sRGB texture is not colour-converted (three uses NONE too).
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, this.flipY);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, this.premultiplyAlpha);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.element, size);
     } finally {
       // The calls above went around three's state cache.

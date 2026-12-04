@@ -5,12 +5,18 @@ import { ElementTexture } from './element-texture';
 
 const TEXTURE_2D = 0x0de1;
 const UNPACK_FLIP_Y_WEBGL = 0x9240;
+const UNPACK_PREMULTIPLY_ALPHA_WEBGL = 0x9241;
+const UNPACK_COLORSPACE_CONVERSION_WEBGL = 0x9243;
+const NONE = 0;
 
 /** A WebGL 2 context with only what ElementTexture calls, recording the calls. */
 function fakeGl() {
   return {
     TEXTURE_2D,
     UNPACK_FLIP_Y_WEBGL,
+    UNPACK_PREMULTIPLY_ALPHA_WEBGL,
+    UNPACK_COLORSPACE_CONVERSION_WEBGL,
+    NONE,
     bindTexture: vi.fn(),
     pixelStorei: vi.fn(),
     texElementSubImage2D: vi.fn(
@@ -100,6 +106,9 @@ test('allocates on the first paint and on a size change only, and uploads every 
   // Each upload goes into the GL texture three allocated last, flipped, then three's state is reset.
   expect(gl.bindTexture).toHaveBeenLastCalledWith(TEXTURE_2D, { allocation: 2 });
   expect(gl.pixelStorei).toHaveBeenCalledWith(UNPACK_FLIP_Y_WEBGL, true);
+  // The other unpack flags are set too, not left to whichever texture three uploaded last.
+  expect(gl.pixelStorei).toHaveBeenCalledWith(UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  expect(gl.pixelStorei).toHaveBeenCalledWith(UNPACK_COLORSPACE_CONVERSION_WEBGL, NONE);
   expect(renderer.resetState).toHaveBeenCalledTimes(3);
 });
 

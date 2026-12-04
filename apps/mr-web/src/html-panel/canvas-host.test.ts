@@ -78,6 +78,24 @@ test('paints a newly registered texture on the next paint even if its element is
   expect(a.paint).toHaveBeenCalledTimes(1);
 });
 
+test('paints a texture when only an ancestor of its element is listed as changed', () => {
+  const canvas = drawableCanvas();
+  const host = HtmlCanvasHost.for(canvas);
+  const root = document.createElement('div');
+  const content = document.createElement('div');
+  root.append(content);
+  host.adopt(root);
+  const a = fakeTexture(content);
+  host.register(a);
+  canvas.onpaint?.({ changedElements: [] }); // first paint after register
+  a.paint.mockClear();
+
+  canvas.onpaint?.({ changedElements: [root] });
+  expect(a.paint).toHaveBeenCalledTimes(1);
+  canvas.onpaint?.({ changedElements: [canvas] }); // the canvas itself does not count
+  expect(a.paint).toHaveBeenCalledTimes(1);
+});
+
 test('stops painting a texture after it unregisters', () => {
   const canvas = drawableCanvas();
   const host = HtmlCanvasHost.for(canvas);

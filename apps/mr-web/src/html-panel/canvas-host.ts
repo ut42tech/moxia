@@ -84,7 +84,7 @@ export class HtmlCanvasHost {
   private paint(event: PaintEvent): void {
     const changed = new Set(event.changedElements);
     for (const texture of this.textures) {
-      if (!changed.has(texture.element) && !this.fresh.has(texture)) continue;
+      if (!this.fresh.has(texture) && !this.changed(texture.element, changed)) continue;
       this.fresh.delete(texture);
       // One panel that cannot be drawn must not keep the others from updating.
       try {
@@ -93,5 +93,16 @@ export class HtmlCanvasHost {
         console.error('html panel: paint failed', error);
       }
     }
+  }
+
+  /**
+   * Whether `element` or one of its ancestors below the canvas changed. The browser may list
+   * the canvas's direct child (a panel root) rather than the nested element a texture draws.
+   */
+  private changed(element: Element, changed: ReadonlySet<Element>): boolean {
+    for (let e: Element | null = element; e !== null && e !== this.canvas; e = e.parentElement) {
+      if (changed.has(e)) return true;
+    }
+    return false;
   }
 }
