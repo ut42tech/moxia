@@ -136,6 +136,15 @@ mr-web ◀── agent-output {requestId, …} ──────┴────
   with speakers' names. Short, in Markdown. It uses the most recent part of the log (a
   window in configuration) so long rooms stay cheap and focused.
 - Model calls go through one class, so tests use the AI SDK's mock model.
+- **How models are reached** (owner's decision, 2026-12-04): AI Gateway's Unified Billing,
+  with the existing gateway `moxia`. The agent gets an AI binding (`bindings.ai`, remote in
+  development like room's) and calls catalog models through the Agents SDK's AI SDK
+  provider: `createAI({ binding: env.AI, id: 'moxia' })` from `agents/models/ai-sdk`, then
+  `streamText({ model: ai('openai/…'), … })`. No provider key and no secret: credits on the
+  Cloudflare account pay for the model. The gateway must have authentication on (else
+  error 2049) and credits loaded; both are dashboard settings, checked before the first
+  deploy. The model id is configuration (`model.think`, ADR 0020), in the catalog's
+  spelling. ADR 0007 gets an update recording Unified Billing.
 - Storage: a new D1 database `moxia-agent`, written only by the agent (ADR 0024). Table
   `agent_outputs`: id (= requestId), user_id, room_id, kind (`summary`), requested_at,
   completed_at, status, text, model. ADR 0015's `agent_memory` will live in the same
