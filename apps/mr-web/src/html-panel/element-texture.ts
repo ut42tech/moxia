@@ -1,0 +1,123 @@
+import {
+  LinearFilter,
+  SRGBColorSpace,
+  Texture,
+  type TextureEventMap,
+  type WebGLRenderer,
+} from 'three';
+import type { HtmlCanvasHost, PaintableTexture } from './canvas-host';
+
+/** A size in device pixels. */
+export interface PixelSize {
+  width: number;
+  height: number;
+}
+
+/** The events of an `ElementTexture`: three's, and `resize` when the element's image size changed. */
+export interface ElementTextureEventMap extends TextureEventMap {
+  resize: PixelSize;
+}
+
+/** The WebGL 2 upload call of HTML-in-Canvas, not yet in TypeScript's DOM types. */
+interface ElementUpload {
+  texElementSubImage2D(
+    target: GLenum,
+    level: GLint,
+    xoffset: GLint,
+    yoffset: GLint,
+    element: Element,
+    size: PixelSize,
+  ): void;
+}
+
+/**
+ * A three texture holding the drawn image of one HTML element: a child (or deeper drawable
+ * descendant) of the renderer's canvas. It registers with the canvas's host, which calls
+ * `paint` whenever the browser repaints the element.
+ *
+ * three's `HTMLTexture` is not used because it moves its element to be a direct child of the
+ * canvas, while panels need a nested drawable (ADR 0027). Replace this class with it once
+ * three draws nested drawables.
+ */
+export class ElementTexture
+  extends Texture<PixelSize, ElementTextureEventMap>
+  implements PaintableTexture
+{
+  /** The element's image size in device pixels; 0 × 0 until the first paint. */
+  readonly size: PixelSize = { width: 0, height: 0 };
+  private readonly unregister: () => void;
+
+  constructor(
+    private readonly host: HtmlCanvasHost,
+    readonly element: HTMLElement,
+    private readonly renderer: WebGLRenderer,
+  ) {
+    super();
+    this.image = { width: 0, height: 0 };
+    // three only allocates the GL storage; the image comes from `paint`.
+    this.source.dataReady = false;
+    this.generateMipmaps = false;
+    this.minFilter = LinearFilter;
+    this.magFilter = LinearFilter;
+    this.colorSpace = SRGBColorSpace;
+    this.flipY = true;
+    this.unregister = host.register(this);
+  }
+
+  /**
+   * Uploads the element's current image, first (re)allocating the texture when the image size
+   * changed, and then emits `resize`. Runs in the canvas's paint event, never inside a render:
+   * it resets three's GL state, which drops the current render target.
+   */
+  paint(): void {
+    const size = this.imageSize();
+    if (size.width === 0 || size.height === 0) return; // not laid out yet; nothing to draw
+    const resized = size.width !== this.size.width || size.height !== this.size.height;
+    if (resized) this.allocate(size);
+    // three keeps its GL texture in the renderer's properties under this (internal) name.
+    const { __webglTexture: glTexture } = this.renderer.properties.get(this) as {
+      __webglTexture?: WebGLTexture;
+    };
+    if (glTexture === undefined) return; // three deferred the allocation; the next paint retries
+    if (resized) Object.assign(this.size, size);
+
+    const gl = this.renderer.getContext() as WebGL2RenderingContext & ElementUpload;
+    try {
+      gl.bindTexture(gl.TEXTURE_2D, glTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, this.flipY);
+      gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.element, size);
+    } finally {
+      // The calls above went around three's state cache.
+      this.renderer.resetState();
+    }
+    if (resized) this.dispatchEvent({ type: 'resize', ...size });
+  }
+
+  /** Stops painting and frees the GL texture. */
+  override dispose(): void {
+    this.unregister();
+    super.dispose();
+  }
+
+  /** The element's image size: the browser's when it says, else its layout size. */
+  private imageSize(): PixelSize {
+    const measured = this.host.canvas.getElementImageDefaultSize?.(this.element) ?? {
+      width: this.element.offsetWidth * devicePixelRatio,
+      height: this.element.offsetHeight * devicePixelRatio,
+    };
+    return { width: Math.ceil(measured.width), height: Math.ceil(measured.height) };
+  }
+
+  /**
+   * Lets three allocate storage of `size`, so its own bookkeeping (memory info, dispose,
+   * filters) stays consistent. three allocates immutable storage (`texStorage2D`), which
+   * cannot change size, so a new size first frees the old texture (`dispose` event; a no-op
+   * before the first allocation) and three then creates a fresh one.
+   */
+  private allocate(size: PixelSize): void {
+    super.dispose();
+    this.image = { ...size };
+    this.needsUpdate = true;
+    this.renderer.initTexture(this);
+  }
+}
