@@ -17,6 +17,10 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   rooms: (roomId: string) => RoomRpc = (roomId) => roomStub(this.env, roomId);
   /** The model that writes summaries; tests replace it. */
   model: () => LanguageModel = () => thinkingModel(this.env);
+  /** The configured id of `model`, in the catalog's spelling, stored with each output. */
+  modelId: string = MODELS.think;
+  /** A summary that has not finished by then ends as `error`; tests shorten it. */
+  summaryTimeoutMs: number = SUMMARY.timeoutMs;
 
   async ping(): Promise<'pong'> {
     return 'pong';
@@ -32,7 +36,25 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
    * user through the room's `deliver`: `streaming` while it grows, then one `done` or `error`.
    */
   async summarize(request: SummaryRequest): Promise<void> {
-    this.ctx.waitUntil(this.runSummary(request, Date.now()));
+    this.ctx.waitUntil(this.keptAlive(() => this.runSummary(request, Date.now())));
+  }
+
+  /**
+   * Runs `work` while the Agents SDK's heartbeat keeps this DO from being evicted as idle.
+   * `work` must not throw. If the heartbeat cannot start, the work still runs.
+   */
+  private async keptAlive(work: () => Promise<void>): Promise<void> {
+    let release = () => {};
+    try {
+      release = await this.keepAlive();
+    } catch (error) {
+      console.error('keepAlive failed', error);
+    }
+    try {
+      await work();
+    } finally {
+      release();
+    }
   }
 
   /** Never throws: every path ends with one final delivery, then one row. */
@@ -41,19 +63,23 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     const room = this.rooms(roomId);
     const deliver = (status: AgentOutput['status'], text: string) =>
       room.deliver(roomId, userId, { requestId, kind: 'summary', status, text });
-    let model: LanguageModel | null = null;
     let text = '';
     let status: 'done' | 'error' = 'done';
 
     try {
-      model = this.model();
+      const model = this.model();
       const lines = await room.transcript(roomId, SUMMARY.transcriptLimit);
       if (lines.length === 0) {
         text = NOTHING_SAID;
       } else {
         const batcher = new DeltaBatcher((t) => deliver('streaming', t), SUMMARY.batchMs);
         try {
-          const result = streamText({ model, ...summaryPrompt(lines) });
+          const result = streamText({
+            model,
+            ...summaryPrompt(lines),
+            // A stalled model ends the request instead of leaving it open.
+            abortSignal: AbortSignal.timeout(this.summaryTimeoutMs),
+          });
           for await (const part of result.fullStream) {
             if (part.type === 'error') throw part.error;
             if (part.type === 'abort') throw new Error('model stream aborted');
@@ -87,7 +113,7 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
         kind: 'summary',
         status,
         text,
-        model: modelId(model),
+        model: this.modelId,
         requestedAt,
         completedAt: Date.now(),
       });
@@ -95,10 +121,4 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
       console.error('summary row not written', requestId, error);
     }
   }
-}
-
-/** The id stored with an output: the model's own, or the configured one if none was made. */
-function modelId(model: LanguageModel | null): string {
-  if (model === null) return MODELS.think;
-  return typeof model === 'string' ? model : model.modelId;
 }

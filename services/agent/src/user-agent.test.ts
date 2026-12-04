@@ -56,12 +56,14 @@ function mockModel(deltas: string[], failWith?: Error) {
 }
 
 /** A user's agent wired to `room` and `model`; returns the stub and a fresh request. */
-async function agentWith(room: FakeRoom, model: MockLanguageModelV4) {
+async function agentWith(room: FakeRoom, model: MockLanguageModelV4, timeoutMs?: number) {
   const userId = crypto.randomUUID();
   const stub = exports.UserAgent.getByName(userId);
   await runInDurableObject(stub, (agent) => {
     agent.rooms = () => room;
     agent.model = () => model;
+    agent.modelId = 'test/think';
+    if (timeoutMs !== undefined) agent.summaryTimeoutMs = timeoutMs;
   });
   const request = { roomId: crypto.randomUUID(), userId, requestId: crypto.randomUUID() };
   return { stub, request };
@@ -117,7 +119,7 @@ describe('summarize (spec 0009)', () => {
       kind: 'summary',
       status: 'done',
       text: 'いまの話題',
-      model: 'mock-think',
+      model: 'test/think',
     });
   });
 
@@ -204,5 +206,28 @@ describe('summarize (spec 0009)', () => {
     }
 
     expect(room.final).toMatchObject({ status: 'done', text: 'いまの話題' });
+  });
+
+  test('a model that stalls ends with error and the text so far when time runs out', async () => {
+    const room = new FakeRoom(LINES);
+    const { model } = mockModel(['いまの']);
+    const { stub, request } = await agentWith(room, model, 100);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      await stub.summarize(request);
+      await finished(room, request.requestId);
+    } finally {
+      logged.mockRestore();
+    }
+
+    expect(room.final).toEqual({
+      requestId: request.requestId,
+      kind: 'summary',
+      status: 'error',
+      text: 'いまの',
+    });
+    expect(room.deliveries.filter((d) => d.output.status !== 'streaming')).toHaveLength(1);
+    expect(await row(request.requestId)).toMatchObject({ status: 'error', text: 'いまの' });
   });
 });
