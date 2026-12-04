@@ -9,6 +9,8 @@ export default defineConfig({
     name: 'moxia-agent',
     compatibilityDate: '2026-11-27',
     compatibilityFlags: ['nodejs_compat'],
+    // Workers Logs: keep console output and errors to read after the fact.
+    observability: { enabled: true },
     entrypoint,
     // Reached only through bindings; no public host.
     workersDev: false,
