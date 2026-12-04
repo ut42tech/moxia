@@ -32,7 +32,7 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
 | **Room**        | its participants, the session's shared objects, the room log                | admits and drops participants, broadcasts state, decides who holds which object, records utterances, titles itself | `services/room`, one Durable Object per room                |
 | **Participant** | head and hand poses, the object it holds, its connection, its speech stream | streams its poses and audio, grabs and moves shared objects                                                        | a class inside its Room DO                                  |
 | **User**        | id, display name, passkeys and sessions; profile, a reference to its agent  | signs in (ADR 0012, 0018)                                                                                          | identity in `services/auth`'s D1; profile in D1 via `api`   |
-| **Agent**       | the user's profile and long-term memories                                   | reads the conversation, decides whether and what to show, returns presentation intents, remembers after a room     | `services/agent`, one Durable Object per agent (Agents SDK) |
+| **Agent**       | its profile, long-term memories, outputs                                    | reads the conversation, decides whether and what to show, returns presentation intents, remembers after a room     | `services/agent`, one Durable Object per agent (Agents SDK) |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
   in the room's coordinates, so they belong to the Room, not to the User.
@@ -80,7 +80,8 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
    as room coordinates (ADR 0003); a future remote VR client places its user into the same
    room coordinates.
 6. **Public is synced, private is not.** The room owns and broadcasts public content.
-   Private content lives only in its user's client; the room passes private intents to that
+   Private content is never in the room's state or log; it lives in its user's client and
+   in what that user's agent keeps (ADR 0028). The room passes private intents to that
    client and nowhere else.
    The room relays private messages and keeps none of them.
 7. **An agent makes nothing public on its own.** Its public intent is a proposal that goes
