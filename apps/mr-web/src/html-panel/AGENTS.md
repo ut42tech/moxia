@@ -15,6 +15,22 @@ or `src/speech`. It may import `three` and `react`. Import three from `'three'`.
   handler, which paints each registered texture whose element changed.
 - `element-texture.ts`: `ElementTexture`, a three `Texture` holding one element's drawn image,
   uploaded with `texElementSubImage2D` in the paint event.
+- `html-panel.ts`: `HtmlPanel`, one panel: `root` (the canvas's direct child, absolutely
+  placed at its top-left; carries the XR transform, receives input) holding `content` (the
+  nested `drawable`, `data-html-panel-content`, the only element drawn), and `object`, a plane
+  `widthM` wide whose height follows the drawn image (0 until the first paint).
+  `syncXr(localFromWorld)` writes `matrix3d(local ← world × plane's world × px → plane)` on the
+  root, or clears it with `null`. `setInteractive` sets `pointer-events` on the root (off by
+  default). The panel owns its `ElementTexture` and `Retargeter`; `dispose()` frees all of it.
+- `retarget.ts`: `Retargeter` re-dispatches events that arrive at the root to the deepest
+  content element under the point (`deepestAt` over `layoutBoxes`, from `offset*` values, which
+  ignore the root's transform). A click becomes `element.click()`.
+- `local-space.ts`: `LocalSpace`, the session's `local` reference space; `update(frame)` gives
+  `local ← world` for `syncXr`.
+- `react.tsx`: `renderInto(panel, node)`, a React root on `panel.content`.
+
+The content's top-left corner is the root's (the root has no padding or border), so the point
+an event reports at the root is also the content's.
 
 ## Browser facts (Quest Browser 157–158, ADR 0027)
 
@@ -27,7 +43,8 @@ or `src/speech`. It may import `three` and `react`. Import three from `'three'`.
   canvas's direct child (the panel root) from CSS pixels to metres in the `local` space.
 - An element's own CSS transform is part of its drawn image, so the transformed root is never
   drawn; a nested drawable content element inside it is.
-- Hit testing stops at that nested drawable: events arrive at the root.
+- Hit testing stops at that nested drawable: events arrive at the root, with the root-local
+  point (CSS px) in `clientX` and `clientY`.
 - three's `HTMLTexture` (super-three 0.185) calls the old `texElementImage2D` and moves its
   element to be a direct child of the canvas, so it is not used.
 
@@ -35,5 +52,9 @@ or `src/speech`. It may import `three` and `react`. Import three from `'three'`.
 
 - XR routing reads `content="drawable"`: drop `layoutsubtree` in `canvas-host.ts`.
 - three's `HTMLTexture` draws nested drawables: replace `ElementTexture` with it.
+- Browsers hit-test into nested drawables (events target the content, not the root): remove
+  `retarget.ts`; `Retargeter` already leaves such events alone.
+- Events report a different point than root-local `clientX`/`clientY`: change
+  `rootLocalPoint` in `retarget.ts`, the one place that reads it.
 - TypeScript's DOM types gain the API: drop the local interfaces (`DrawableCanvas`,
   `PaintEvent`, `ElementUpload`).
