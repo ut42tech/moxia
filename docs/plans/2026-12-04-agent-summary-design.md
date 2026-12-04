@@ -142,8 +142,10 @@ mr-web ◀── agent-output {requestId, …} ──────┴────
   provider: `createAI({ binding: env.AI, id: 'moxia' })` from `agents/models/ai-sdk`, then
   `streamText({ model: ai('openai/…'), … })`. No provider key and no secret: credits on the
   Cloudflare account pay for the model. The gateway must have authentication on (else
-  error 2049) and credits loaded; both are dashboard settings, checked before the first
-  deploy. The model id is configuration (`model.think`, ADR 0020), in the catalog's
+  error 2049) and credits loaded. ADR 0009's last update found both in place: a plain
+  (non-WebSocket) call through `moxia` was billed to the credits on the Workers Free plan.
+  The streaming text call through the binding is the first thing to check when building
+  (its WebSocket mode ignores `gateway`; ordinary HTTP streaming should not). The model id is configuration (`model.think`, ADR 0020), in the catalog's
   spelling. ADR 0007 gets an update recording Unified Billing.
 - Storage: a new D1 database `moxia-agent`, written only by the agent (ADR 0024). Table
   `agent_outputs`: id (= requestId), user_id, room_id, kind (`summary`), requested_at,
@@ -247,10 +249,10 @@ src/scene/html-feature.ts     adds 'html-in-canvas' to every session (as shared-
 ## Documents to add
 
 - Spec 0009 (product terms): asking your agent for a summary.
-- ADR 0026: text panels are HTML drawn with HTML-in-Canvas. It records the session
+- ADR 0027: text panels are HTML drawn with HTML-in-Canvas. It records the session
   feature, the `layoutsubtree` dependency, the nested-drawable workaround, the three.js
   patch and when to remove each.
-- ADR 0027: what an agent makes is kept in the agent's scope (`moxia-agent`,
+- ADR 0028: what an agent makes is kept in the agent's scope (`moxia-agent`,
   `agent_outputs`). The room is public; sharing copies into the room. Amends
   `docs/architecture.md` rules 3 and 6.
 - Spec 0004, open question: when an operator removes a room, the memories and outputs made
