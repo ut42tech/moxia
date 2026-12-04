@@ -58,6 +58,7 @@ not repeat its reasons).
 ### Task 1: Documents
 
 **Files:**
+
 - Create: `docs/specs/0009-agent-summary.md` (from `docs/specs/_template.md`)
 - Create: `docs/adr/0027-html-panels-with-html-in-canvas.md`
 - Create: `docs/adr/0028-agent-outputs-in-the-agents-scope.md`
@@ -66,37 +67,39 @@ not repeat its reasons).
 - Modify: `docs/specs/0004-agent-memory.md` (open question on removed rooms)
 
 - [ ] **Step 1: Spec 0009.** Goal, behavior and acceptance criteria in product terms, from
-  the design's Goals, "Request button", "Panel" and "Outside mixed reality". Acceptance
-  criteria include: the button is disabled while a summary streams and when the session
-  lacks `html-in-canvas`; the panel shows the first text within 3 s of pressing (headset,
-  normal room); only the requester sees it; it can be moved by its bar and closed; the
-  output is kept with its room and times. Status: Draft.
+      the design's Goals, "Request button", "Panel" and "Outside mixed reality". Acceptance
+      criteria include: the button is disabled while a summary streams and when the session
+      lacks `html-in-canvas`; the panel shows the first text within 3 s of pressing (headset,
+      normal room); only the requester sees it; it can be moved by its bar and closed; the
+      output is kept with its room and times. Status: Draft.
 - [ ] **Step 2: ADR 0027.** Decision as in the design's "Drawing text in mixed reality",
-  "Texture" and "Input". Record: Quest Browser 157–158 results from the spike (2026-12-04),
-  the `html-in-canvas` session feature and the WebXR experiments flag, the old
-  `layoutsubtree` attribute that XR routing needs, the nested drawable and why, the
-  re-dispatch, `ElementTexture` instead of `HTMLTexture` and why. A "Revisit when" list:
-  browsers hit-test into nested drawables (remove re-dispatch); routing reads
-  `content="drawable"` (drop `layoutsubtree`); three's `HTMLTexture` handles nested
-  drawables (replace `ElementTexture`).
+      "Texture" and "Input". Record: Quest Browser 157–158 results from the spike (2026-12-04),
+      the `html-in-canvas` session feature and the WebXR experiments flag, the old
+      `layoutsubtree` attribute that XR routing needs, the nested drawable and why, the
+      re-dispatch, `ElementTexture` instead of `HTMLTexture` and why. A "Revisit when" list:
+      browsers hit-test into nested drawables (remove re-dispatch); routing reads
+      `content="drawable"` (drop `layoutsubtree`); three's `HTMLTexture` handles nested
+      drawables (replace `ElementTexture`).
 - [ ] **Step 3: ADR 0028.** Decision as in the design's "Where things live" and the
-  `agent_outputs` table; delivery approach A from "Approaches".
+      `agent_outputs` table; delivery approach A from "Approaches".
 - [ ] **Step 4: ADR 0007 update, architecture rules, spec 0004 note.** ADR 0007: catalog
-  models through the AI binding with Unified Billing on gateway `moxia`. Architecture rule
-  3 adds "The room's state and log are public; what an agent makes for its user is kept by
-  the agent (ADR 0028)"; rule 6 adds "The room relays private messages and keeps none of
-  them". Spec 0004: open question "When an operator removes a room, memories and outputs
-  made from it are deleted (D1 first, then vectors with the same ids)".
+      models through the AI binding with Unified Billing on gateway `moxia`. Architecture rule
+      3 adds "The room's state and log are public; what an agent makes for its user is kept by
+      the agent (ADR 0028)"; rule 6 adds "The room relays private messages and keeps none of
+      them". Spec 0004: open question "When an operator removes a room, memories and outputs
+      made from it are deleted (D1 first, then vectors with the same ids)".
 - [ ] **Step 5: Check and commit.** Run `pnpm check`. Commit `docs: spec 0009, ADR 0027–0028
   for the agent summary`.
 
 ### Task 2: Protocol
 
 **Files:**
+
 - Modify: `packages/protocol/src/messages.ts`, `packages/protocol/src/messages.test.ts`
 - Modify: `packages/protocol/src/rpc.ts`
 
 **Interfaces:**
+
 - Produces (wire):
   - `MAX_AGENT_OUTPUT_LENGTH = 8000`
   - client `{ type: 'summary-request', requestId: string /* uuid */ }`
@@ -115,26 +118,28 @@ not repeat its reasons).
     has started.
 
 - [ ] **Step 1: Failing tests** in `messages.test.ts`: `summary-request` with a uuid parses;
-  without `requestId` or with a non-uuid it is null; `agent-output` with each status parses;
-  `text` of 8001 characters is null; `kind: 'image'` is null; a `hello` with protocol 3 is
-  null.
+      without `requestId` or with a non-uuid it is null; `agent-output` with each status parses;
+      `text` of 8001 characters is null; `kind: 'image'` is null; a `hello` with protocol 3 is
+      null.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/protocol test` — expected FAIL.
 - [ ] **Step 3: Implement** the schemas, types, constants and the version bump; add the RPC
-  types to `rpc.ts`.
+      types to `rpc.ts`.
 - [ ] **Step 4: Run** the protocol tests — PASS. `pnpm check` will now fail in room and agent
-  (unimplemented RPC methods); add stubs that throw `new Error('not implemented')` in
-  `Room` and `UserAgent` so the workspace type-checks.
+      (unimplemented RPC methods); add stubs that throw `new Error('not implemented')` in
+      `Room` and `UserAgent` so the workspace type-checks.
 - [ ] **Step 5: Commit** `feat(protocol): summary requests and agent outputs`.
 
 ### Task 3: Room — names, transcript, request, relay
 
 **Files:**
+
 - Create: `services/room/src/speakers.ts`, `services/room/src/speakers.test.ts`
 - Modify: `services/room/src/room-log.ts` (add `latest`), `services/room/src/room-log.test.ts`
 - Modify: `services/room/src/room.ts`, `services/room/src/room.test.ts`
 - Create: `services/room/test/fake-agent.ts`
 
 **Interfaces:**
+
 - Consumes: Task 2's types.
 - Produces:
   - `class Speakers { constructor(storage: DurableObjectStorage); remember(userId: string,
@@ -160,18 +165,19 @@ not repeat its reasons).
     user `agent-output` with `status: 'error'` and clears the in-flight mark.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/room test` — FAIL.
 - [ ] **Step 3: Implement.** In `Room`: `speakers.remember` in `hello`; a `summary-request`
-  case in `handle` that checks an in-memory `Set<string>` of in-flight `userId`s, adds it,
-  and calls `this.agents(userId).summarize(...)` without awaiting the summary (catch → error
-  output to that user, clear mark); `transcript` and `deliver` RPCs (`deliver` clears the
-  mark on `done`/`error`, then sends `agent-output` to the joined sockets whose attachment
-  `userId` matches). The in-flight set is in memory only: after an eviction a request is
-  allowed again, which is harmless.
+      case in `handle` that checks an in-memory `Set<string>` of in-flight `userId`s, adds it,
+      and calls `this.agents(userId).summarize(...)` without awaiting the summary (catch → error
+      output to that user, clear mark); `transcript` and `deliver` RPCs (`deliver` clears the
+      mark on `done`/`error`, then sends `agent-output` to the joined sockets whose attachment
+      `userId` matches). The in-flight set is in memory only: after an eviction a request is
+      allowed again, which is harmless.
 - [ ] **Step 4: Run** the room tests — PASS.
 - [ ] **Step 5: Commit** `feat(room): relay summary requests and agent outputs`.
 
 ### Task 4: Agent — storage, model, summarize
 
 **Files:**
+
 - Create: `services/agent/database.ts` (like `services/room/database.ts`: `AGENT_DATABASE`
   with `name: 'moxia-agent'`, `localId: '00000000-0000-4000-8000-00000000a6e7'`,
   `productionId` filled in Task 11)
@@ -191,6 +197,7 @@ not repeat its reasons).
 - Modify: `AGENTS.md` (agent's migrations commands, next to room's)
 
 **Interfaces:**
+
 - Table `agent_outputs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, room_id TEXT NOT NULL,
   kind TEXT NOT NULL, status TEXT NOT NULL, text TEXT NOT NULL, model TEXT NOT NULL,
   requested_at INTEGER NOT NULL, completed_at INTEGER NOT NULL)`, index
@@ -212,10 +219,10 @@ not repeat its reasons).
   `summarize(request)` schedules the work with `this.ctx.waitUntil(...)` and returns.
 
 - [ ] **Step 1: First check the model route by hand** (design: "the first thing to check").
-  With `pnpm dev` running and a throwaway route or script, call `streamText` with
-  `thinkingModel` and a one-line prompt; confirm text streams and the call shows in the
-  gateway `moxia`'s logs. Confirm the catalog spelling of the model id. Write what you
-  found into ADR 0007's update (Task 1 file). Do not commit the throwaway code.
+      With `pnpm dev` running and a throwaway route or script, call `streamText` with
+      `thinkingModel` and a one-line prompt; confirm text streams and the call shows in the
+      gateway `moxia`'s logs. Confirm the catalog spelling of the model id. Write what you
+      found into ADR 0007's update (Task 1 file). Do not commit the throwaway code.
 - [ ] **Step 2: Failing tests.**
   - `output-store.test.ts`: `write` then `SELECT` returns the row.
   - `summary-prompt.test.ts`: the prompt lists lines as `話者: 本文` in order; the system
@@ -233,11 +240,11 @@ not repeat its reasons).
 - [ ] **Step 3: Run** `pnpm --filter @moxia/agent test` — FAIL.
 - [ ] **Step 4: Implement** the files above. `summarize`: read `transcript(roomId,
   SUMMARY.transcriptLimit)`, short-circuit on empty, `streamText` with `summaryPrompt`, push
-  each accumulated text into the batcher (each send is `rooms(roomId).deliver(roomId,
+      each accumulated text into the batcher (each send is `rooms(roomId).deliver(roomId,
   userId, { requestId, kind: 'summary', status: 'streaming', text })`, text cut to
-  `MAX_AGENT_OUTPUT_LENGTH`), then `flush`, deliver `done`, write the row. Any error after
-  start: deliver `error` with the text so far, write the row with `status 'error'`. Never
-  throws out of the scheduled work (log with `console.error`).
+      `MAX_AGENT_OUTPUT_LENGTH`), then `flush`, deliver `done`, write the row. Any error after
+      start: deliver `error` with the text so far, write the row with `status 'error'`. Never
+      throws out of the scheduled work (log with `console.error`).
 - [ ] **Step 5: Run** the agent tests — PASS. Run `pnpm --filter @moxia/agent
   db:migrate:local`, then `pnpm check && pnpm test`.
 - [ ] **Step 6: Commit** `feat(agent): summarize the room for its user and keep the output`.
@@ -245,10 +252,12 @@ not repeat its reasons).
 ### Task 5: Session features
 
 **Files:**
+
 - Rename: `apps/mr-web/src/scene/shared-feature.ts` → `session-features.ts` (and its test)
 - Modify: `apps/mr-web/src/scene/start-scene.ts`
 
 **Interfaces:**
+
 - `requestSessionFeatures(xr: XrEntry, features: readonly string[]): void` — the existing
   wrapper generalised; adds each feature to `optionalFeatures` once.
 - `SESSION_FEATURES = ['shared', 'html-in-canvas'] as const`
@@ -256,9 +265,9 @@ not repeat its reasons).
   `session?.enabledFeatures?.includes(feature) ?? false`.
 
 - [ ] **Step 1: Failing tests** (move the existing ones, then add): both features are added
-  to `requestSession` and `offerSession`; an init that already lists one keeps a single
-  copy; `granted` is false without a session, without `enabledFeatures`, and true when
-  listed.
+      to `requestSession` and `offerSession`; an init that already lists one keeps a single
+      copy; `granted` is false without a session, without `enabledFeatures`, and true when
+      listed.
 - [ ] **Step 2: Run** `pnpm --filter @moxia/mr-web test` — FAIL.
 - [ ] **Step 3: Implement**; `start-scene.ts` calls `requestSessionFeatures(navigator.xr,
   SESSION_FEATURES)`.
@@ -268,10 +277,12 @@ not repeat its reasons).
 ### Task 6: Client state — agent outputs
 
 **Files:**
+
 - Create: `apps/mr-web/src/room/agent-outputs.ts`, `agent-outputs.test.ts`
 - Modify: `apps/mr-web/src/room/room-connection.ts` (+ test), `room-link.ts` (+ test)
 
 **Interfaces:**
+
 - `RoomConnection.onAgentOutput(listener: (msg: AgentOutputMessage) => void): () => void`
 - `class AgentOutputs { apply(msg: AgentOutputMessage): void; get latest(): AgentOutput |
   null; get busy(): boolean; begin(requestId: string): void }` — keeps the latest request
@@ -282,21 +293,23 @@ not repeat its reasons).
   `summary-request`, notifies listeners, returns true.
 
 - [ ] **Step 1: Failing tests**: `apply` of `streaming` then `done` leaves `latest.text` and
-  `busy` false; an output with another request id is ignored; `error` keeps the text and
-  clears `busy`; `requestSummary` twice sends one message; before `setHello` it sends none;
-  `RoomConnection` routes an `agent-output` message to its listener.
+      `busy` false; an output with another request id is ignored; `error` keeps the text and
+      clears `busy`; `requestSummary` twice sends one message; before `setHello` it sends none;
+      `RoomConnection` routes an `agent-output` message to its listener.
 - [ ] **Step 2–4: Run (FAIL), implement, run (PASS).**
 - [ ] **Step 5: Commit** `feat(mr-web): agent outputs in the room link`.
 
 ### Task 7: HTML panel — canvas host and element texture
 
 **Files:**
+
 - Create: `apps/mr-web/src/html-panel/canvas-host.ts`, `element-texture.ts`, `index.ts`,
   and tests `canvas-host.test.ts`, `element-texture.test.ts`
 - Create: `apps/mr-web/src/html-panel/AGENTS.md` (what the module is, the browser facts from
   ADR 0027, the import rule from Global Constraints)
 
 **Interfaces:**
+
 - `class HtmlCanvasHost` — one per renderer canvas:
   - `static for(canvas: HTMLCanvasElement): HtmlCanvasHost` (one instance per canvas)
   - `readonly supported: boolean` — `'requestPaint' in canvas &&
@@ -320,21 +333,23 @@ not repeat its reasons).
 - `index.ts` exports the public names of Tasks 7–8 only.
 
 - [ ] **Step 1: Failing tests** (happy-dom with a fake GL context and a fake
-  `getElementImageDefaultSize`): the host sets both attributes once, adopts roots as direct
-  children, and calls `paint` only for changed elements; `ElementTexture.paint` allocates
-  on first paint and on a size change but not otherwise, uploads every paint with the
-  current size, and emits `resize` only on change; `supported` is false without
-  `requestPaint`.
+      `getElementImageDefaultSize`): the host sets both attributes once, adopts roots as direct
+      children, and calls `paint` only for changed elements; `ElementTexture.paint` allocates
+      on first paint and on a size change but not otherwise, uploads every paint with the
+      current size, and emits `resize` only on change; `supported` is false without
+      `requestPaint`.
 - [ ] **Step 2–4: Run (FAIL), implement, run (PASS).**
 - [ ] **Step 5: Commit** `feat(mr-web): html panels — canvas host and element texture`.
 
 ### Task 8: HTML panel — panel, XR placement, input, React
 
 **Files:**
+
 - Create: `apps/mr-web/src/html-panel/html-panel.ts`, `retarget.ts`, `local-space.ts`,
   `react.tsx`, and tests `html-panel.test.ts`, `retarget.test.ts`, `local-space.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 7.
 - `class HtmlPanel` — one panel, no IWSDK:
   - `constructor(host: HtmlCanvasHost, renderer: WebGLRenderer, options: { widthM: number;
@@ -390,6 +405,7 @@ not repeat its reasons).
 ### Task 9: Summary panel and buttons
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/html-panels.ts` (IWSDK system), `summary-panel.ts`
   (IWSDK system), `summary-view.tsx` (React content), `summary-view.test.tsx`,
   `summary-placement.ts` (+ test)
@@ -399,6 +415,7 @@ not repeat its reasons).
   (+ test), `apps/mr-web/package.json` (`@pmndrs/handle` `6.6.32`, the version IWSDK uses)
 
 **Interfaces:**
+
 - Consumes: Tasks 5, 6, 8.
 - `HtmlPanelSystem` (`html-panels.ts`): owns the `HtmlCanvasHost` for
   `world.renderer.domElement` and one `LocalSpace`; `htmlPanelsOf(world): { host:
@@ -430,38 +447,39 @@ not repeat its reasons).
   (`none` when there is none), for tests and desktop.
 
 - [ ] **Step 1: Failing tests**: `summaryPlacement` (ahead, below, facing); `SummaryView`
-  shows the streaming line, the text, the error line, and calls `onClose`; the scene page's
-  「要約」 is disabled while busy and calls `requestSummary`; `room-status` reports
-  `summary: streaming`/`done`.
+      shows the streaming line, the text, the error line, and calls `onClose`; the scene page's
+      「要約」 is disabled while busy and calls `requestSummary`; `room-status` reports
+      `summary: streaming`/`done`.
 - [ ] **Step 2–4: Run (FAIL), implement, run (PASS).**
 - [ ] **Step 5: Emulator check** (iwsdk CLI, managed browser in a room, as in AGENTS.md):
-  enter XR, press `Summary` on the hand panel by ray (palm toward the head, as for the
-  microphone button), see the panel appear in front, drag the bar, press 「閉じる」 by ray.
-  Screenshots to the PR.
+      enter XR, press `Summary` on the hand panel by ray (palm toward the head, as for the
+      microphone button), see the panel appear in front, drag the bar, press 「閉じる」 by ray.
+      Screenshots to the PR.
 - [ ] **Step 6: Commit** `feat(mr-web): summary panel and buttons`.
 
 ### Task 10: End-to-end test
 
 **Files:**
+
 - Create: `e2e/tests/summary.spec.ts`
 
 - [ ] **Step 1: Write** the test (two signed-in users in one room, outside mixed reality):
-  A speaks nothing; the room log is seeded by the speech fixture as in `speech.spec.ts`
-  (A's microphone in XR), then both exit XR; A presses 「要約」; A's status reads
-  `summary: done` within 60 s and A's panel content element (`[data-html-panel-content]`,
-  set by `HtmlPanel`) contains text; B's status reads `summary: none` throughout. Runs on
-  both targets (the real model through the gateway; each run costs one short summary).
+      A speaks nothing; the room log is seeded by the speech fixture as in `speech.spec.ts`
+      (A's microphone in XR), then both exit XR; A presses 「要約」; A's status reads
+      `summary: done` within 60 s and A's panel content element (`[data-html-panel-content]`,
+      set by `HtmlPanel`) contains text; B's status reads `summary: none` throughout. Runs on
+      both targets (the real model through the gateway; each run costs one short summary).
 - [ ] **Step 2: Run** `pnpm e2e` with `pnpm dev` up — PASS. **Step 3: Commit**
-  `test(e2e): one user's summary reaches only that user`.
+      `test(e2e): one user's summary reaches only that user`.
 
 ### Task 11: Production
 
 - [ ] **Step 1: Create the database** — operator command, confirm with the owner first:
-  `pnpm --filter @moxia/agent exec cf d1 create moxia-agent`; put its id in
-  `services/agent/database.ts` `productionId`; commit.
+      `pnpm --filter @moxia/agent exec cf d1 create moxia-agent`; put its id in
+      `services/agent/database.ts` `productionId`; commit.
 - [ ] **Step 2: Migrate** `pnpm --filter @moxia/agent db:migrate:remote` before merging.
 - [ ] **Step 3: Merge** (Workers Builds deploys room and agent), then `pnpm e2e:prod` —
-  PASS.
+      PASS.
 - [ ] **Step 4: Headset check** (owner, once): spec 0009's acceptance criteria on a Quest 3,
-  including the first text within 3 s and pinching 「閉じる」. Tick the spec's boxes; Status
-  Accepted.
+      including the first text within 3 s and pinching 「閉じる」. Tick the spec's boxes; Status
+      Accepted.

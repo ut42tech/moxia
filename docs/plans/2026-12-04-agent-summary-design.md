@@ -74,19 +74,19 @@ agent's outputs (below).
 
 ### How the summary gets back to the client
 
-| Approach | Trade-off |
-| --- | --- |
+| Approach                                                                                                                                                                | Trade-off                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A. The agent pushes chunks through the room** (chosen): the agent calls `RoomRpc.deliver(...)` with batched text deltas; the room forwards them to the user's sockets | Matches rule 2 (events both ways, nothing held open) and works unchanged when the agent acts by itself later. One RPC per batch (~every 150 ms) |
-| B. The room calls the agent, which returns a `ReadableStream` the room pipes to the sockets | Fewer calls, but the room holds a call open per request, and agent-initiated output would need a second path |
-| C. The client talks to its agent directly (a WebSocket routed by api) | Lowest latency, but a second socket per client, against ADR 0014 (one WebSocket to the room) |
+| B. The room calls the agent, which returns a `ReadableStream` the room pipes to the sockets                                                                             | Fewer calls, but the room holds a call open per request, and agent-initiated output would need a second path                                    |
+| C. The client talks to its agent directly (a WebSocket routed by api)                                                                                                   | Lowest latency, but a second socket per client, against ADR 0014 (one WebSocket to the room)                                                    |
 
 ### Drawing text in mixed reality
 
-| Approach | Trade-off |
-| --- | --- |
+| Approach                                | Trade-off                                                                                                                                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **HTML-in-Canvas** (chosen; ADR to add) | Real HTML and CSS, any character, the web's components. Needs Quest Browser's `html-in-canvas` session feature (WebXR experiments flag). Checked on a Quest 3, Quest Browser 157–158 (spike, 2026-12-04) |
-| UIKit (as the hand panel) | Already used, but its MSDF font has no Japanese glyphs, and a glyph atlas cannot cover arbitrary speech |
-| Canvas 2D sprites (as the captions) | Any character, but layout, wrapping and interaction are hand-written |
+| UIKit (as the hand panel)               | Already used, but its MSDF font has no Japanese glyphs, and a glyph atlas cannot cover arbitrary speech                                                                                                  |
+| Canvas 2D sprites (as the captions)     | Any character, but layout, wrapping and interaction are hand-written                                                                                                                                     |
 
 ### Moving the panel
 
