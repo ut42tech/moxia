@@ -95,13 +95,18 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.dragging = dragging;
   }
 
-  /** Shows the panel in front of the user on a new request, and renders the latest output. */
+  /**
+   * Shows the panel in front of the user on a new request, and renders the latest output while
+   * it shows. A hidden panel holds no content, so nothing hidden is in the page's DOM.
+   */
   private refresh(): void {
     const { outputs } = roomLinkOf(this.world);
     if (outputs.busy && !this.wasBusy) this.show();
     this.wasBusy = outputs.busy;
     this.view.update(
-      createElement(SummaryView, { output: outputs.latest, onClose: () => this.hide() }),
+      this.shown
+        ? createElement(SummaryView, { output: outputs.latest, onClose: () => this.hide() })
+        : null,
     );
     // The browser repaints changed drawables; asking costs nothing where it already will.
     htmlPanelsOf(this.world).host.requestPaint();
@@ -127,6 +132,7 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.group.visible = false;
     this.panel.setInteractive(false);
     this.setPointerEvents(false);
+    this.changed = true;
   }
 
   /** Turns the panel about the vertical to face the user (after a drag). */
