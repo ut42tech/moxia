@@ -12,6 +12,8 @@ import {
   type ProductionState,
 } from './state';
 import type { Origins, TargetName } from './target';
+import { installEmulator } from './xr';
+import { welcomedRoom } from './rooms';
 
 /** One signed-in user: their own context (storage), mr-web's page, and their authenticator. */
 export type User = {
@@ -75,22 +77,25 @@ async function storedUser(
     origins,
     account.name,
   );
+  // Production pages have no XR emulator of their own (see xr.ts).
+  await installEmulator(context);
   const { credential } = account;
   await passkeys.add({
     ...credential,
     signCount: importedSignCount(credential.signCount, Date.now()),
   });
+  let signedIn = false;
   try {
     const page = await signIn(context, origins, authPage, account.name);
+    signedIn = true;
     return { name: account.name, context, page, passkeys, deviceRequests };
-  } catch (error) {
-    await context.close();
-    throw error;
   } finally {
+    // Read the count before closing a failed sign-in's context: the authenticator goes with it.
     const [used] = await passkeys.list();
     if (used !== undefined) {
       await writeState(withSignCount(await readState(), key, used.signCount));
     }
+    if (!signedIn) await context.close();
   }
 }
 
@@ -123,4 +128,18 @@ export async function signedInPair(
 export async function closePair(pair: Fixture): Promise<void> {
   await pair.a.context.close();
   await pair.b.context.close();
+}
+
+/**
+ * Takes A's page into a room for a test: a new room locally, the fixed first test room in
+ * production (tests do not add rooms to production's list). Returns the room's id.
+ */
+export async function openTestRoom(pair: Fixture): Promise<string> {
+  const { page } = pair.a;
+  if (pair.rooms === null) {
+    await page.getByRole('button', { name: '新しいルーム' }).click();
+  } else {
+    await page.goto(`/?room=${pair.rooms.first}`);
+  }
+  return welcomedRoom(page);
 }
