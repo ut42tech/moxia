@@ -45,3 +45,14 @@ origins (`auth.` for approval, `app.` for the client).
   be rebuilt by hand.
 - **Local only**: safe, but misses what only production shows (hosts, secrets, builds),
   which is what the hand checks after each deploy were for.
+
+## Update 2026-12-04: the XR emulator in production tests
+
+A production build has no XR emulator, so the XR and speech tests used to run only locally,
+and a production-only fault (speech stopping when Workers AI's free allocation ran out) went
+unnoticed until someone spoke on a headset. Production tests now inject IWER themselves:
+`installEmulator` adds `iwer`'s standalone build and installs an emulated Meta Quest 3 before
+the page's scripts, with `forceInstall` because Chromium has a WebXR implementation of its
+own. Nothing changes in the app. They use the fixed first test room instead of creating
+rooms, and the speech test reads production's room log with `cf d1 query`. Shared Spaces
+(`shared` is never granted by IWER) and Quest Browser's own behaviour still need a headset.

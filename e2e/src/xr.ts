@@ -1,10 +1,35 @@
-import { expect, type Page } from '@playwright/test';
+import { createRequire } from 'node:module';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 /*
- * The XR emulator (IWER) that IWSDK's dev server injects on localhost. Only the local target
- * has it; a production build has no emulator. Positions are metres in the emulated headset's
- * space (+Y up, -Z forward).
+ * The XR emulator (IWER). IWSDK's dev server injects it on localhost; a production build has
+ * none, so production tests inject the same runtime into their pages (`installEmulator`), as
+ * the Immersive Web Emulator browser extension does. Positions are metres in the emulated
+ * headset's space (+Y up, -Z forward).
  */
+
+const IWER_SCRIPT = createRequire(import.meta.url).resolve('iwer/build/iwer.min.js');
+
+/**
+ * Makes every page in `context` an emulated Meta Quest 3, before the page's own scripts run,
+ * and exposes it as `window.IWER_DEVICE` as IWSDK's dev server does. For production only:
+ * locally IWSDK has already installed one.
+ */
+export async function installEmulator(context: BrowserContext): Promise<void> {
+  await context.addInitScript({ path: IWER_SCRIPT });
+  await context.addInitScript(() => {
+    const { IWER } = window as unknown as {
+      IWER: {
+        XRDevice: new (config: unknown) => { installRuntime(options?: object): void };
+        metaQuest3: unknown;
+      };
+    };
+    const device = new IWER.XRDevice(IWER.metaQuest3);
+    // Chromium has a WebXR implementation of its own (no device behind it); replace it.
+    device.installRuntime({ forceInstall: true });
+    (window as unknown as { IWER_DEVICE: unknown }).IWER_DEVICE = device;
+  });
+}
 
 type Vec3 = { x: number; y: number; z: number };
 

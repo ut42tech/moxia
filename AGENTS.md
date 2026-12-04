@@ -61,8 +61,11 @@ names).
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
   `pnpm build`
 - `pnpm e2e` — end-to-end tests (`e2e/`, ADR 0025) against a running `pnpm dev`: two users
-  with virtual passkeys sign in and use rooms. Locally, Chromium's fake microphone plays
-  `e2e/fixtures/speech-ja.wav` (synthesized) for the speech test. `pnpm e2e:prod` runs them against production
+  with virtual passkeys sign in and use rooms. Chromium's fake microphone plays
+  `e2e/fixtures/speech-ja.wav` (synthesized) for the speech test, which transcribes with the
+  real Deepgram (a few seconds each run). In production the tests inject the XR emulator into
+  their pages themselves (`installEmulator` in `e2e/src/xr.ts`), and the speech test reads the
+  room log with `cf d1 query`, so it needs the Cloudflare login. `pnpm e2e:prod` runs them against production
   with the test accounts in `e2e/.state/production.json` (git-ignored; the only copy of their
   passkeys, so keep a copy in the password manager). Create those once by copying
   production's token and running `OPERATOR_TOKEN="$(pbpaste)" pnpm e2e:prod:setup; pbcopy <
@@ -129,8 +132,8 @@ the same tools as the MCP servers: `cd apps/mr-web && pnpm exec iwsdk <domain> <
   work again without picking the room (`iwsdk dev status` → `browserCommandReady`). A change
   to the asset or component manifest makes IWSDK reload to `/?__iwsdk_preview_reload=…`,
   which drops `?room=`; pick the room again (`browser snapshot`, then `browser interact`).
-- The managed browser is one user. Checks with several users are end-to-end tests: on the
-  local target, `e2e/src/xr.ts` drives each page's emulator through IWER's remote control
+- The managed browser is one user. Checks with several users are end-to-end tests:
+  `e2e/src/xr.ts` drives each page's emulator through IWER's remote control
   (`IWER_DEVICE.remote.dispatch`, as the CLI does). Setting `IWER_DEVICE.position` directly
   does not stick: the emulator's DevUI rewrites it every frame.
 - The emulator renders in software, so two emulated sessions are heavy. Exit XR in the
