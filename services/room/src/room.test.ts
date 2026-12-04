@@ -1,16 +1,17 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
+import { FakeAgent } from '../test/fake-agent';
 import { FakeTranscriber } from '../test/fake-transcriber';
 import type { Room } from './room';
 
-async function connect(roomId: string): Promise<WebSocket> {
+async function connect(roomId: string, userId = 'u1', name = '上原拓也'): Promise<WebSocket> {
   const res = await exports.Room.getByName(roomId).fetch('https://room/connect', {
     headers: {
       Upgrade: 'websocket',
       'x-room-id': roomId,
-      'x-user-id': 'u1',
-      'x-user-name': encodeURIComponent('上原拓也'),
+      'x-user-id': userId,
+      'x-user-name': encodeURIComponent(name),
     },
   });
   expect(res.status).toBe(101);
@@ -228,8 +229,8 @@ describe('participants', () => {
 type Got = { type: string; [key: string]: unknown };
 
 /** Joins `id` and returns the socket, everything it receives, and its connection id. */
-async function join(id: string) {
-  const ws = await connect(id);
+async function join(id: string, userId = 'u1', name = '上原拓也') {
+  const ws = await connect(id, userId, name);
   const got = inbox(ws) as Got[];
   ws.send('{"type":"hello","protocol":4}');
   await settle();
@@ -529,5 +530,143 @@ describe('speech (spec 0005)', () => {
     await settle();
     expect(b.got.filter((m) => m.type === 'head')).toHaveLength(1);
     expect(item(b.got)).toMatchObject({ heldBy: a.connectionId });
+  });
+});
+
+/** A created room whose agents are one fake; u1 has two sockets and u2 has one. */
+async function agentRoom() {
+  const id = crypto.randomUUID();
+  const stub = exports.Room.getByName(id);
+  await stub.create({ id, createdBy: 'u1', createdAt: 1 });
+  const agent = new FakeAgent();
+  const asked: string[] = [];
+  await runInDurableObject(stub, (room) => {
+    room.agents = (userId) => {
+      asked.push(userId);
+      return agent;
+    };
+  });
+  const a1 = await join(id, 'u1', '上原');
+  const a2 = await join(id, 'u1', '上原');
+  const b = await join(id, 'u2', '瀬戸崎');
+  return { id, stub, agent, asked, a1, a2, b };
+}
+
+const R1_ID = crypto.randomUUID();
+const R2_ID = crypto.randomUUID();
+const outputs = (got: Got[]) => got.filter((m) => m.type === 'agent-output');
+const output = (text: string, status: 'streaming' | 'done' | 'error' = 'streaming') => ({
+  requestId: R1_ID,
+  kind: 'summary' as const,
+  status,
+  text,
+});
+
+describe('agent summary (spec 0009)', () => {
+  test('hello stores the speaker name, and the transcript names who said what', async () => {
+    const { id, stub } = await agentRoom();
+    await env.DB.batch(
+      [
+        ['x1', 'u1', 1000, 'こんにちは'],
+        ['x2', 'u2', 2000, 'どうも'],
+        ['x3', 'u3', 3000, 'ひとこと'],
+      ].map(([uid, user, at, text]) =>
+        env.DB.prepare(
+          'INSERT INTO utterances (id, room_id, user_id, started_at, ended_at, text) VALUES (?, ?, ?, ?, ?, ?)',
+        ).bind(`${id}${uid}`, id, user, at, Number(at) + 1, text),
+      ),
+    );
+    expect(await stub.transcript(id, 50)).toEqual([
+      { speaker: '上原', startedAt: 1000, text: 'こんにちは' },
+      { speaker: '瀬戸崎', startedAt: 2000, text: 'どうも' },
+      { speaker: '参加者', startedAt: 3000, text: 'ひとこと' },
+    ]);
+    expect(await stub.transcript(id, 1)).toEqual([
+      { speaker: '参加者', startedAt: 3000, text: 'ひとこと' },
+    ]);
+  });
+
+  test("a summary request calls that user's agent with the room and request ids", async () => {
+    const { id, agent, asked, a1 } = await agentRoom();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    expect(asked).toEqual(['u1']);
+    expect(agent.summaries).toEqual([{ roomId: id, userId: 'u1', requestId: R1_ID }]);
+  });
+
+  test('a second request from the same user before done is ignored', async () => {
+    const { agent, a1, a2 } = await agentRoom();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    send(a2.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID]);
+  });
+
+  test('after done a new request goes through', async () => {
+    const { stub, id, agent, a1 } = await agentRoom();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    await stub.deliver(id, 'u1', output('x', 'done'));
+    send(a1.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
+  });
+
+  test('done clears the mark even when the user has no open socket', async () => {
+    const { stub, id, agent, a1, a2 } = await agentRoom();
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    a1.ws.close(1000, 'bye');
+    a2.ws.close(1000, 'bye');
+    await settle();
+    await expect(stub.deliver(id, 'u1', output('x', 'done'))).resolves.toBeUndefined();
+    const again = await join(id, 'u1', '上原');
+    send(again.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
+  });
+
+  test("deliver reaches both of the user's sockets and not another user's", async () => {
+    const { stub, id, a1, a2, b } = await agentRoom();
+    await stub.deliver(id, 'u1', output('まとめ'));
+    await settle();
+    const expected = [{ type: 'agent-output', ...output('まとめ') }];
+    expect(outputs(a1.got)).toEqual(expected);
+    expect(outputs(a2.got)).toEqual(expected);
+    expect(outputs(b.got)).toEqual([]);
+  });
+
+  test('deliver to a user with no socket resolves without error', async () => {
+    const { stub, id } = await agentRoom();
+    await expect(stub.deliver(id, 'nobody', output('x'))).resolves.toBeUndefined();
+  });
+
+  test('a failing summarize sends that user an error and clears the mark', async () => {
+    const { agent, a1, a2, b } = await agentRoom();
+    agent.failWith = new Error('agent down');
+    send(a1.ws, { type: 'summary-request', requestId: R1_ID });
+    await settle();
+    const error = {
+      type: 'agent-output',
+      requestId: R1_ID,
+      kind: 'summary',
+      status: 'error',
+      text: '',
+    };
+    expect(outputs(a1.got)).toEqual([error]);
+    expect(outputs(a2.got)).toEqual([error]);
+    expect(outputs(b.got)).toEqual([]);
+    agent.failWith = null;
+    send(a1.ws, { type: 'summary-request', requestId: R2_ID });
+    await settle();
+    expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
+  });
+
+  test('a summary request before hello closes the socket with 1008', async () => {
+    const ws = await connect(crypto.randomUUID());
+    const reply = next(ws);
+    send(ws, { type: 'summary-request', requestId: R1_ID });
+    expect((await reply).closeCode).toBe(1008);
   });
 });

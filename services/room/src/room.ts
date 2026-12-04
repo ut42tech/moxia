@@ -13,6 +13,7 @@ import {
 } from '@moxia/protocol';
 import {
   readRoomUser,
+  type AgentRpc,
   type NewRoom,
   type RoomRpc,
   type TranscriptLine,
@@ -24,6 +25,7 @@ import { RoomRecord } from './room-record';
 import { speechTranscriber } from './speech-config';
 import { SpeechStream } from './speech-stream';
 import { TestObject } from './test-object';
+import { Speakers } from './speakers';
 import { agentStub } from './stubs';
 
 /**
@@ -47,6 +49,14 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   private readonly record = new RoomRecord(this.env.DB);
   private readonly testObject = new TestObject(this.ctx.storage);
   private readonly log = new RoomLog(this.env.DB);
+  private readonly speakers = new Speakers(this.ctx.storage);
+  /** A user's agent; tests replace it with a fake. */
+  agents: (userId: string) => AgentRpc = (userId) => agentStub(this.env, userId);
+  /**
+   * Users whose summary is being made. Only in memory: after an eviction a request is allowed
+   * again, which is harmless.
+   */
+  private readonly summarizing = new Set<string>();
   /** Speech to text; tests replace it with a fake. */
   transcriber: Transcriber = speechTranscriber(this.env.DEEPGRAM_API_KEY);
   /**
@@ -116,6 +126,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       }),
     );
     ws.serializeAttachment({ ...attachment, joined: true } satisfies Attachment);
+    await this.speakers.remember(attachment.userId, attachment.name);
     this.broadcastParticipants();
     this.broadcast([ws], { type: 'item', ...(await this.testObject.state()) });
   }
@@ -137,6 +148,9 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         return;
       case 'speech-end':
         this.streams.get(attachment.connectionId)?.speechEnd();
+        return;
+      case 'summary-request':
+        this.summarize(attachment, msg.requestId);
         return;
       case 'head': {
         // Poses are relayed, never stored (ADR 0010).
@@ -167,6 +181,29 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         return;
       }
     }
+  }
+
+  /**
+   * Asks the user's agent for a summary. One at a time per user: a request while one is being
+   * made is ignored. The summary is not awaited; the agent hands it back through `deliver`.
+   */
+  private summarize({ roomId, userId }: Attachment, requestId: string): void {
+    if (this.summarizing.has(userId)) return;
+    this.summarizing.add(userId);
+    Promise.resolve()
+      .then(() => this.agents(userId).summarize({ roomId, userId, requestId }))
+      .catch((error: unknown) => {
+        console.error('the agent could not start a summary', error);
+        return this.deliver(roomId, userId, {
+          requestId,
+          kind: 'summary',
+          status: 'error',
+          text: '',
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('could not tell the user the summary failed', error);
+      });
   }
 
   /** A binary frame: voiced audio from a joined connection whose microphone is on. */
@@ -277,11 +314,22 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     };
   }
 
-  async transcript(_roomId: string, _limit: number): Promise<TranscriptLine[]> {
-    throw new Error('not implemented');
+  async transcript(roomId: string, limit: number): Promise<TranscriptLine[]> {
+    const rows = await this.log.latest(roomId, limit);
+    return Promise.all(
+      rows.map(async (row) => ({
+        speaker: (await this.speakers.nameOf(row.userId)) ?? '参加者',
+        startedAt: row.startedAt,
+        text: row.text,
+      })),
+    );
   }
 
-  async deliver(_roomId: string, _userId: string, _output: AgentOutput): Promise<void> {
-    throw new Error('not implemented');
+  async deliver(_roomId: string, userId: string, output: AgentOutput): Promise<void> {
+    if (output.status !== 'streaming') this.summarizing.delete(userId);
+    const sockets = this.joined().filter(
+      (ws) => (ws.deserializeAttachment() as Attachment).userId === userId,
+    );
+    this.broadcast(sockets, { type: 'agent-output', ...output });
   }
 }

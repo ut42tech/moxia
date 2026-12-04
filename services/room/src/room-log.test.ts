@@ -33,4 +33,26 @@ describe('RoomLog', () => {
     };
     await expect(log.add(row)).rejects.toThrow();
   });
+
+  test('latest returns the last utterances of the room, oldest first', async () => {
+    const roomId = crypto.randomUUID();
+    await new RoomRecord(env.DB).create({ id: roomId, createdBy: 'u1', createdAt: 1 });
+    const other = crypto.randomUUID();
+    await new RoomRecord(env.DB).create({ id: other, createdBy: 'u1', createdAt: 1 });
+    const add = (room: string, startedAt: number, text: string) =>
+      log.add({
+        id: crypto.randomUUID(),
+        roomId: room,
+        userId: 'u1',
+        startedAt,
+        endedAt: startedAt + 1,
+        text,
+      });
+    // Written out of order: the latest is by start time, not by insertion.
+    await add(roomId, 2000, 'second');
+    await add(roomId, 1000, 'first');
+    await add(roomId, 3000, 'third');
+    await add(other, 4000, 'elsewhere');
+    expect((await log.latest(roomId, 2)).map((r) => r.text)).toEqual(['second', 'third']);
+  });
 });
