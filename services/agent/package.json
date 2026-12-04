@@ -6,11 +6,15 @@
     "build": "vp build",
     "test": "vp test run",
     "types": "cf workers types",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000a6e7 --local --mode development --persist-to ../api/.cloudflare/state",
+    "db:migrate:remote": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000"
   },
   "dependencies": {
+    "@ai-sdk/provider": "^4.0.40",
     "@moxia/protocol": "workspace:*",
-    "agents": "0.34.1"
+    "agents": "0.34.1",
+    "ai": "^7.1.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.6",

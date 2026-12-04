@@ -46,4 +46,8 @@ account pay for the model.
   last update recorded both in place: a plain call through `moxia` was billed to the credits
   on the Workers Free plan.
 - The model id is configuration (ADR 0020), in the catalog's spelling.
-- Streaming through the binding: to be confirmed when the agent is built (Task 4).
+- Streaming through the binding works (checked 2026-12-05 from a local dev server, binding
+  remote): `streamText` with `openai/gpt-6.2-sol` (the catalog's spelling) through
+  `createAI({ binding: env.AI, id: 'moxia' })` delivered a reply of 59 text chunks one by
+  one, the first about 3.9 s after the call. The call appears in the gateway `moxia`'s logs
+  (model `openai/gpt-6.2-sol`, status 200, authenticated, billed wholesale to the credits).

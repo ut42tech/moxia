@@ -100,6 +100,12 @@ names).
   inside api's dev server; run it before the first `pnpm dev` and after pulling a new room
   migration. Merging deploys `room` and `api` (Workers Builds), so apply a remote migration
   before merging code that needs it.
+- `pnpm --filter @moxia/agent db:migrate:local` / `db:migrate:remote` — the same for agent's
+  database `moxia-agent` (ADR 0028), which only the `UserAgent` DO writes. agent also runs
+  inside api's dev server, so the local one writes to api's dev state too; run it before the
+  first `pnpm dev` and after pulling a new agent migration, and apply a remote one before
+  merging code that needs it. agent's AI binding (its language model, ADR 0007) is remote
+  even in development, so it needs the Cloudflare login; asking for a summary costs a little.
 - Deploying by hand: `pnpm --filter <package> run deploy` (`pnpm deploy` is pnpm's own
   command). The login has several Cloudflare accounts; every Worker config sets the one that owns
   `moxia.dev` (ADR 0023) from `cloudflare-account.ts`, and `CLOUDFLARE_ACCOUNT_ID` overrides

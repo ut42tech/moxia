@@ -1,9 +1,23 @@
-import type { AgentRpc, SummaryRequest } from '@moxia/protocol/rpc';
+import { MAX_AGENT_OUTPUT_LENGTH, type AgentOutput } from '@moxia/protocol';
+import type { AgentRpc, RoomRpc, SummaryRequest } from '@moxia/protocol/rpc';
 import { Agent } from 'agents';
+import { streamText, type LanguageModel } from 'ai';
+import { DeltaBatcher } from './delta-batcher';
+import { MODELS, SUMMARY, thinkingModel } from './models';
+import { OutputStore } from './output-store';
 import { roomStub } from './stubs';
+import { summaryPrompt } from './summary-prompt';
 
-/** One agent per user (ADR 0010), on the Agents SDK. For now it only answers wiring checks. */
+/** The summary when the room has no utterances yet; the model is not called. */
+const NOTHING_SAID = 'まだ会話がありません。';
+
+/** One agent per user (ADR 0010), on the Agents SDK. */
 export class UserAgent extends Agent<Env> implements AgentRpc {
+  /** The room named `roomId`; tests replace it. */
+  rooms: (roomId: string) => RoomRpc = (roomId) => roomStub(this.env, roomId);
+  /** The model that writes summaries; tests replace it. */
+  model: () => LanguageModel = () => thinkingModel(this.env);
+
   async ping(): Promise<'pong'> {
     return 'pong';
   }
@@ -13,7 +27,78 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     return roomStub(this.env, roomName).pong();
   }
 
-  async summarize(_request: SummaryRequest): Promise<void> {
-    throw new Error('not implemented');
+  /**
+   * Starts a summary of the room for the user (spec 0009) and returns. The text reaches the
+   * user through the room's `deliver`: `streaming` while it grows, then one `done` or `error`.
+   */
+  async summarize(request: SummaryRequest): Promise<void> {
+    this.ctx.waitUntil(this.runSummary(request, Date.now()));
   }
+
+  /** Never throws: every path ends with one final delivery, then one row. */
+  private async runSummary(request: SummaryRequest, requestedAt: number): Promise<void> {
+    const { roomId, userId, requestId } = request;
+    const room = this.rooms(roomId);
+    const deliver = (status: AgentOutput['status'], text: string) =>
+      room.deliver(roomId, userId, { requestId, kind: 'summary', status, text });
+    let model: LanguageModel | null = null;
+    let text = '';
+    let status: 'done' | 'error' = 'done';
+
+    try {
+      model = this.model();
+      const lines = await room.transcript(roomId, SUMMARY.transcriptLimit);
+      if (lines.length === 0) {
+        text = NOTHING_SAID;
+      } else {
+        const batcher = new DeltaBatcher((t) => deliver('streaming', t), SUMMARY.batchMs);
+        try {
+          const result = streamText({ model, ...summaryPrompt(lines) });
+          for await (const part of result.fullStream) {
+            if (part.type === 'error') throw part.error;
+            if (part.type === 'abort') throw new Error('model stream aborted');
+            if (part.type !== 'text-delta') continue;
+            text = (text + part.text).slice(0, MAX_AGENT_OUTPUT_LENGTH);
+            batcher.push(text);
+            // The output is capped; reading on would only cost.
+            if (text.length >= MAX_AGENT_OUTPUT_LENGTH) break;
+          }
+        } finally {
+          // Nothing `streaming` may follow the final delivery.
+          await batcher.flush();
+        }
+      }
+    } catch (error) {
+      status = 'error';
+      console.error('summary failed', requestId, error);
+    }
+
+    try {
+      await deliver(status, text);
+    } catch (error) {
+      console.error('summary delivery failed', requestId, error);
+    }
+
+    try {
+      await new OutputStore(this.env.DB).write({
+        id: requestId,
+        userId,
+        roomId,
+        kind: 'summary',
+        status,
+        text,
+        model: modelId(model),
+        requestedAt,
+        completedAt: Date.now(),
+      });
+    } catch (error) {
+      console.error('summary row not written', requestId, error);
+    }
+  }
+}
+
+/** The id stored with an output: the model's own, or the configured one if none was made. */
+function modelId(model: LanguageModel | null): string {
+  if (model === null) return MODELS.think;
+  return typeof model === 'string' ? model : model.modelId;
 }
