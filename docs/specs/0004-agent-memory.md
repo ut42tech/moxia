@@ -47,3 +47,8 @@ The user stays in control of what is remembered.
 - Editing memory text by hand (delete and let the agent relearn).
 - Importing memories from other services, and exposing memory outside Moxia (e.g. MCP).
 - Managing memory in the console.
+
+## Open questions
+
+- When an operator removes a room, memories and outputs made from it are deleted (D1
+  first, then vectors with the same ids). Outputs are kept by the agent (ADR 0028).

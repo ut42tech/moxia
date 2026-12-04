@@ -11,9 +11,10 @@
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
   0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
-  0024 (one D1 per writing service), 0025 (end-to-end tests)
+  0024 (one D1 per writing service), 0025 (end-to-end tests), 0027 (HTML text panels),
+  0028 (what an agent makes)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory),
-  0005 (speech captions and the room log)
+  0005 (speech captions and the room log), 0009 (agent summary)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
@@ -69,8 +70,10 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
    Each side calls the other through a Durable Object binding; nothing stays connected
    (ADR 0017).
 3. **One owner per piece of data.** The room owns the room log. The agent
-   owns only its own memory (digests, notes). Nothing is stored in both. Each D1 table has
-   one writing service (ADR 0010).
+   owns only its own memory (digests, notes) and what it makes for its user (outputs).
+   Nothing is stored in both. Each D1 table has one writing service (ADR 0010). The room's
+   state and log are public; what an agent makes for its user is kept by the agent
+   (ADR 0028).
 4. **Durable Objects only for live coordination.** The Room DO and Agent DOs hold live
    state; everything kept goes to D1 and R2, so it can be listed and exported across rooms.
 5. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
@@ -79,6 +82,7 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
 6. **Public is synced, private is not.** The room owns and broadcasts public content.
    Private content lives only in its user's client; the room passes private intents to that
    client and nowhere else.
+   The room relays private messages and keeps none of them.
 7. **An agent makes nothing public on its own.** Its public intent is a proposal that goes
    to its user's client first; the room broadcasts it only after the user approves it. A
    user may turn on auto mode (off by default): the agent then shares without asking what
@@ -137,7 +141,7 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 moxia-auth (
    └────WebSocket─────▼
                  Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ Jev (decisions), OpenAI (language, images)
                   │  ▲ │   ◀─intents──    │
-                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent memory), R2 (images)
+                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent_outputs; agent memory later), R2 (images)
                   │  └──── state, captions, intents to clients
                   └──▶ Deepgram Nova-3 (one stream per open microphone)
 
