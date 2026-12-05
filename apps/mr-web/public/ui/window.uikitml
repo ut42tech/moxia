@@ -1,0 +1,284 @@
+<!--
+  The user's window (spec 0010). One UIKit unit is one CSS pixel of the drawn HTML:
+  src/scene/user-window.ts scales the window to PX_PER_M and sets the window's, the menu's
+  and the image's sizes, the image's texture, the page shown, the status texts, the scroll
+  marker, and which parts take which pointer. Nothing here clips (no overflow): the HTML
+  scrolls itself, and the image is its visible part. ASCII only (UIKit's font has no
+  Japanese glyphs); Japanese text is the HTML.
+
+  A menu on the left (Summary, Captions, Status, and the microphone at the bottom; labels
+  hide when the window is narrow), the page on the right. Under the window, as Horizon OS's
+  own windows, a bar to grab and move it. The resize handle is an arc just outside the
+  window's bottom-right corner (10 px out, concentric with it). Grab areas are larger than
+  their marks: a hand grabs from the palm, not the fingertips.
+-->
+<style>
+  .root {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .window {
+    position-type: relative;
+    flex-direction: row;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #d4d6dc;
+  }
+
+  .window:dark {
+    background-color: #1c1d20;
+    border-color: #3a3b40;
+  }
+
+  .nav {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .item {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-radius: 14px;
+    color: #3a3b40;
+  }
+
+  .item:dark {
+    color: #dddfe3;
+  }
+
+  .item:hover {
+    background-color: rgba(201, 203, 209, 0.35);
+  }
+
+  .label {
+    font-size: 18px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .icon {
+    pointer-events: none;
+  }
+
+  .fill {
+    flex-grow: 1;
+  }
+
+  .main {
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 8px;
+  }
+
+  .header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+  }
+
+  .title {
+    color: #3a3b40;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .title:dark {
+    color: #dddfe3;
+  }
+
+  .action {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding-left: 14px;
+    padding-right: 16px;
+    border-radius: 20px;
+    background-color: #eceef2;
+    color: #3a3b40;
+  }
+
+  .action:dark {
+    background-color: #2c2d31;
+    color: #dddfe3;
+  }
+
+  .action:hover {
+    background-color: #c9cbd1;
+  }
+
+  .body {
+    flex-grow: 1;
+  }
+
+  .status {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .state {
+    color: #1c1d20;
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  .state:dark {
+    color: #fafaf7;
+  }
+
+  .line {
+    color: #3a3b40;
+    font-size: 20px;
+  }
+
+  .line:dark {
+    color: #dddfe3;
+  }
+
+  .meter {
+    width: 300px;
+    height: 14px;
+    margin-top: 6px;
+    border-radius: 7px;
+    background-color: #c9cbd1;
+    flex-direction: row;
+  }
+
+  .meter:dark {
+    background-color: #3a3b40;
+  }
+
+  .level {
+    width: 0px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #2f9e44;
+  }
+
+  .threshold {
+    position-type: absolute;
+    width: 3px;
+    height: 22px;
+    margin-top: -4px;
+    background-color: #e8590c;
+  }
+
+  .note {
+    color: #e8590c;
+    font-size: 18px;
+  }
+
+  .thumb {
+    position-type: absolute;
+    position-right: 5px;
+    width: 6px;
+    border-radius: 3px;
+    background-color: rgba(128, 131, 140, 0.55);
+  }
+
+  .bar {
+    width: 160px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bar-mark {
+    width: 120px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: #c4c7ce;
+  }
+
+  .resize {
+    position-type: absolute;
+    position-right: -36px;
+    position-bottom: -36px;
+    width: 72px;
+    height: 72px;
+    border-radius: 36px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    background-color: rgba(236, 238, 242, 0.02);
+  }
+
+  .resize:hover {
+    background-color: rgba(201, 203, 209, 0.35);
+  }
+
+  .resize-mark {
+    width: 52px;
+    height: 52px;
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-bottom-right-radius: 40px;
+    border-color: #b4b7bf;
+  }
+</style>
+<div id="root" class="root">
+  <div id="window" class="window">
+    <div id="nav" class="nav">
+      <div id="nav-summary" class="item">
+        <FileText class="icon" width="24" height="24"></FileText>
+        <span id="nav-summary-label" class="label">Summary</span>
+      </div>
+      <div id="nav-captions" class="item">
+        <Captions class="icon" width="24" height="24"></Captions>
+        <span id="nav-captions-label" class="label">Captions</span>
+      </div>
+      <div id="nav-status" class="item">
+        <Activity class="icon" width="24" height="24"></Activity>
+        <span id="nav-status-label" class="label">Status</span>
+      </div>
+      <div class="fill"></div>
+      <div id="mic" class="item">
+        <Mic id="mic-on" class="icon" width="24" height="24"></Mic>
+        <MicOff id="mic-off" class="icon" width="24" height="24"></MicOff>
+        <span id="mic-label" class="label">Mic -</span>
+      </div>
+    </div>
+    <div class="main">
+      <div class="header">
+        <span id="title" class="title">Summary</span>
+        <div id="summarize" class="action">
+          <Sparkles class="icon" width="20" height="20"></Sparkles>
+          <span class="label">Summarize</span>
+        </div>
+      </div>
+      <span id="note" class="note">NEEDS THE WEBXR FLAG (HTML IN CANVAS)</span>
+      <div id="body" class="body">
+        <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+      </div>
+      <div id="status" class="status">
+        <span id="state" class="state">NOT IN MR</span>
+        <span id="uuid" class="line">space -</span>
+        <span id="depth" class="line">DEPTH -</span>
+        <span id="people" class="line">joining...</span>
+        <span id="mic-state" class="line">MIC -</span>
+        <div class="meter">
+          <div id="level" class="level"></div>
+          <div id="threshold" class="threshold"></div>
+        </div>
+      </div>
+    </div>
+    <div id="thumb" class="thumb"></div>
+    <div id="resize" class="resize">
+      <div class="resize-mark"></div>
+    </div>
+  </div>
+  <div id="bar" class="bar">
+    <div id="bar-mark" class="bar-mark"></div>
+  </div>
+</div>

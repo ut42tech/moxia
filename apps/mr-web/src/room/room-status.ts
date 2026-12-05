@@ -23,15 +23,16 @@ export type StatusInput = {
   captions: { name: string; text: string }[];
   /** The latest summary's status (spec 0009), `none` before the first output. */
   summary: AgentOutput['status'] | 'none';
-  /** The summary window's centre and size, or null while hidden; absent prints no line. */
-  summaryWindow?: SummaryWindowStatus | null;
+  /** The user's window: centre, size and page, or null while hidden; absent prints no line. */
+  window?: WindowStatus | null;
 };
 
-/** Where the summary window is and how big (design 2026-12-05). */
-export type SummaryWindowStatus = {
+/** Where the user's window is, how big, and which page it shows (spec 0010). */
+export type WindowStatus = {
   position: Vec3 | readonly number[];
   widthM: number;
   heightM: number;
+  page: string;
 };
 
 const LABELS: Record<Alignment, string> = {
@@ -72,12 +73,12 @@ export function statusLines(s: StatusInput): string[] {
     ...(s.mic === null ? [] : [`mic: ${s.mic}`]),
     ...s.captions.map((c) => `caption: ${c.name}: ${c.text}`),
     `summary: ${s.summary}`,
-    ...(s.summaryWindow === undefined
+    ...(s.window === undefined
       ? []
       : [
-          s.summaryWindow === null
-            ? 'summary window: hidden'
-            : `summary window: ${at(s.summaryWindow.position as Vec3)} ${s.summaryWindow.widthM.toFixed(2)}×${s.summaryWindow.heightM.toFixed(2)}`,
+          s.window === null
+            ? 'window: hidden'
+            : `window: ${at(s.window.position as Vec3)} ${s.window.widthM.toFixed(2)}×${s.window.heightM.toFixed(2)} ${s.window.page}`,
         ]),
   ];
 }
@@ -139,8 +140,9 @@ const PANEL_STATES: Record<Alignment, string> = {
 };
 
 /**
- * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
- * shows the state, the UUID and a head count; the names are on the page's status view.
+ * The user window's Status page text (spec 0010). ASCII only: UIKit's font has no Japanese
+ * glyphs, so it shows the state, the UUID and a head count; the names are on the page's
+ * status view.
  */
 export function panelText(s: StatusInput): {
   state: string;

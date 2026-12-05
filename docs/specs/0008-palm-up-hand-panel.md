@@ -1,6 +1,6 @@
 # 0008: The hand panel appears when the palm faces the user
 
-- Status: Draft
+- Status: Superseded by spec 0010 (the hand panel is gone; its contents are in the user window)
 - Related: spec 0001 (alignment status), spec 0005 (microphone and the user's own caption),
   spec 0007 (depth status), ADR 0029 (no rays)
 

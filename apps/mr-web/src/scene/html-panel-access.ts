@@ -12,7 +12,7 @@ import { granted } from './session-features';
  *   desktop and end-to-end browsers, which may not draw HTML into a canvas, keep the button
  *   (the panel's content is still in the DOM there).
  * - `supportedInSession`: whether panels are drawn now: the browser draws HTML into the
- *   canvas and the session was granted. The hand panel uses it, since in mixed reality the
+ *   canvas and the session was granted. The user window uses it, since in mixed reality the
  *   drawn panel is the only way to read a summary.
  */
 export interface HtmlPanels {

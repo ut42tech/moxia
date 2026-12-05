@@ -48,9 +48,9 @@ export class CaptionSprite {
     this.sprite.scale.set(widthMetres, (widthMetres * HEIGHT) / WIDTH, 1);
     this.sprite.renderOrder = 10;
     this.sprite.visible = false;
-    // A caption is never pressed. Pointers that reach it (the hand panel is interactable)
-    // must skip it: three's Sprite.raycast needs `raycaster.camera`, which the pointers do
-    // not set, and the exception it throws inside a frame stops the render loop.
+    // A caption is never pressed. Pointers that reach it must skip it: three's
+    // Sprite.raycast needs `raycaster.camera`, which the pointers do not set, and the
+    // exception it throws inside a frame stops the render loop.
     this.sprite.pointerEvents = 'none';
   }
 

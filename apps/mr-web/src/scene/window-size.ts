@@ -2,13 +2,13 @@
 export const PX_PER_M = 1200;
 
 /**
- * The summary window's limits in metres (design 2026-12-05). The minimum height keeps the
- * resize handle 20 cm below ▼, where IWSDK's touch hover (which wins over grab) lets go.
+ * The user window's limits in metres (spec 0010): never too small to read, never filling the
+ * room. (Touch near the resize arc no longer matters: `GrabFirst` lets a pinch there grab.)
  */
 export const WINDOW_LIMITS = { minWidthM: 0.3, maxWidthM: 0.8, minHeightM: 0.36, maxHeightM: 0.6 };
 
 /** The size a window first shows at. */
-export const WINDOW_START = { widthM: 0.4, heightM: 0.36 };
+export const WINDOW_START = { widthM: 0.56, heightM: 0.38 };
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 

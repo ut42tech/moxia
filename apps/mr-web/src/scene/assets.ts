@@ -22,5 +22,5 @@ export default defineAssets({
   stage: createStage(),
   'gallery-set': createGallerySet(),
   'sideboard-set': createSideboardSet(),
-  'status-panel': uikitml('status.uikitml', 'Status Panel'),
+  'user-window': uikitml('window.uikitml', 'User Window'),
 });

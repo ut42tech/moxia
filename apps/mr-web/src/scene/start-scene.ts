@@ -15,12 +15,11 @@ import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
 import { SummaryControl, type SceneControls } from './scene-controls';
-import { turnOffRays } from './pointers';
+import { hideCursors, turnOffRays } from './pointers';
 import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
 import { htmlPanelsOf } from './room-globals';
-import { StatusPanelSystem } from './status-panel';
-import { SummaryPanelSystem } from './summary-panel';
-import { SummaryWindowReport } from './summary-window-report';
+import { UserWindowSystem } from './user-window';
+import { WindowReport } from './window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
 
@@ -65,8 +64,8 @@ export async function startScene(
   const link = new RoomLink(connection);
   const mic = new MicController(new Microphone(), connection);
   let created: World | undefined;
-  const summaryWindow = new SummaryWindowReport();
-  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session), summaryWindow);
+  const windowReport = new WindowReport();
+  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session), windowReport);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
     () => {
       link.setHello(`welcome from room ${room.id}`);
@@ -84,7 +83,7 @@ export async function startScene(
   created = world;
   world.globals.room = link;
   world.globals.mic = mic;
-  world.globals.summaryWindow = summaryWindow;
+  world.globals.userWindow = windowReport;
   // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
   world.registerSystem(DepthSensingSystem, {
     configData: { enableDepthTexture: true, enableOcclusion: true, useFloat32: true },
@@ -94,15 +93,15 @@ export async function startScene(
   world.registerSystem(TestObjectSystem);
   // Before the systems that create drawn HTML.
   world.registerSystem(HtmlPanelSystem);
-  world.registerSystem(StatusPanelSystem);
-  world.registerSystem(SummaryPanelSystem);
+  world.registerSystem(UserWindowSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
     turnOffRays(world.input);
+    hideCursors(world.input);
     entry.setActive(true);
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);
-    // Spec 0005: on when the browser allows it here; otherwise the panel's button.
+    // Spec 0005: on when the browser allows it here; otherwise the window's button.
     void mic.start();
   });
   xr.addEventListener('sessionend', () => {

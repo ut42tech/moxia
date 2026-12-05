@@ -1,10 +1,10 @@
 import type { AgentOutput } from '@moxia/protocol';
 
 /**
- * The summary window's content (spec 0009): a status line while it is written or when it
- * failed, and the text as it streams, line breaks kept, at its natural height. It is drawn
- * only (ADR 0030): the window's UIKit scroll container clips and scrolls it, and its controls
- * are UIKit. `output` is null between the request and the agent's first output.
+ * The user window's Summary page (spec 0009, 0010): a status line while it is written or
+ * when it failed, and the text as it streams, line breaks kept, at its natural height. It is
+ * drawn only (ADR 0030): the HTML element it is in scrolls it, and the window's controls are
+ * UIKit. `output` is null between the request and the agent's first output.
  */
 export function SummaryView({ output }: { output: AgentOutput | null }) {
   const status =

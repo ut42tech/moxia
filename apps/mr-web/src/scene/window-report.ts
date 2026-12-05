@@ -1,20 +1,21 @@
-import type { SummaryWindowStatus } from '../room/room-status';
+import type { WindowStatus } from '../room/room-status';
 
 /**
- * Where the summary window is, for the page's status text (the end-to-end tests read it).
+ * Where the user's window is and which page it shows, for the page's status text (the end-to-end tests read it).
  * The window's system sets it every frame; listeners hear only of changes at the status's
  * precision (centimetres).
  */
-export class SummaryWindowReport {
-  value: SummaryWindowStatus | null = null;
+export class WindowReport {
+  value: WindowStatus | null = null;
   private key = 'hidden';
   private readonly listeners = new Set<() => void>();
 
-  set(value: SummaryWindowStatus | null): void {
+  set(value: WindowStatus | null): void {
     const key =
       value === null
         ? 'hidden'
-        : [...value.position, value.widthM, value.heightM].map((n) => n.toFixed(2)).join(' ');
+        : [...value.position, value.widthM, value.heightM].map((n) => n.toFixed(2)).join(' ') +
+          ` ${value.page}`;
     if (key === this.key) return;
     this.key = key;
     this.value = value;
