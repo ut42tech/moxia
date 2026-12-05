@@ -1,6 +1,5 @@
 import {
   createSystem,
-  Grabbed,
   Group,
   Object3D,
   OneHandGrabbable,
@@ -17,6 +16,7 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
+import { GrabFirst } from './pointers';
 import { htmlPanelsOf, roomLinkOf, summaryWindowReportOf } from './room-globals';
 import { SummaryContent } from './summary-content';
 import { facing, summaryPlacement } from './summary-placement';
@@ -26,17 +26,20 @@ import { PX_PER_M, WindowSize } from './window-size';
 
 /**
  * The window's chrome in UIKit units (= CSS px, see `SCALE`), as in `summary.uikitml`:
- * padding all round, the controls' column and the gap before it, the title row and its gap.
+ * padding all round, the title row and its gap.
  */
-const CHROME = { padding: 16, controls: 32, gap: 12, title: 32, titleGap: 8 };
+const CHROME = { padding: 16, title: 32, titleGap: 8 };
+/** The move bar's mark: its height at rest and with a hand near, in UIKit units. */
+const BAR = { rest: 10, near: 16 };
 /** UIKit's unit is 1 cm; this makes one unit one CSS px of the drawn HTML. */
 const SCALE = 100 / PX_PER_M;
 
 type Listener = (event: { stopPropagation(): void }) => void;
+type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
 type Element = {
   setProperties(props: Record<string, unknown>): void;
-  addEventListener(type: 'click' | 'pointerdown', listener: Listener): void;
-  removeEventListener(type: 'click' | 'pointerdown', listener: Listener): void;
+  addEventListener(type: EventType, listener: Listener): void;
+  removeEventListener(type: EventType, listener: Listener): void;
 };
 type Document = { getElementById(id: string): unknown };
 
@@ -44,9 +47,10 @@ type Document = { getElementById(id: string): unknown };
  * The user's summary window (spec 0009, design 2026-12-05): one UIKit panel shown in front
  * of the user when they ask for a summary. Its body shows the HTML content (drawn only, ADR
  * 0030) as an image of its visible part; the HTML scrolls itself (never clipped by UIKit:
- * see `HtmlContent`) and follows the text as it streams; ✕ hides it, ▲▼ scroll. It is moved by grabbing it up close (not near ✕▲▼, where a finger presses) and
- * turns to face the user on release; its bottom-right corner resizes it, which changes only
- * the content's width. Never synced: only this user sees it.
+ * see `HtmlContent`), follows the text as it streams, and scrolls when a finger drags it.
+ * As Horizon OS's windows: the bar under it is grabbed to move it (it turns to face the user
+ * on release), ✕ beside the bar hides it, and an arc outside its bottom-right corner is
+ * grabbed to resize it. The window itself is not grabbed. Never synced: only this user sees it.
  */
 export class SummaryPanelSystem extends createSystem({}) {
   private entity!: Entity;
@@ -54,19 +58,33 @@ export class SummaryPanelSystem extends createSystem({}) {
   private content!: HtmlContent;
   private view!: PanelRender;
   private resize!: HandleStore<unknown>;
+  private drag!: HandleStore<unknown>;
+  private move!: HandleStore<unknown>;
   /** Moved by the resize handle; its offset since the drag began sizes the window. */
   private readonly proxy = new Object3D();
+  /** Moved by a finger on the text; its offset since the drag began scrolls it. */
+  private readonly dragProxy = new Object3D();
+  /**
+   * Moved by a hand on the bar, in the world (not in the window, which it moves); its offset
+   * since the grab began moves the window's centre.
+   */
+  private readonly moveProxy = new Object3D();
+  private readonly moveFrom = new Vector3();
+  private readonly grabFirst = new GrabFirst();
   private readonly size = new WindowSize();
   private readonly scroll = new SummaryScroll();
   private readonly rendered = new SummaryContent();
   private shown = false;
   private wasBusy = false;
-  private wasGrabbed = false;
+  private moving = false;
   private resizing = false;
+  private dragging = false;
   private changed = true;
   private wired = false;
   /** What the window last laid out: `window w×h` and `content w×h`, to skip unchanged frames. */
   private laidOut = '';
+  /** The scroll marker as last set. */
+  private thumbShown = '';
   /** Where the HTML was last scrolled to, in CSS px. */
   private scrolledTo = -1;
   private readonly at = { head: new Vector3(), centre: new Vector3(), offset: new Vector3() };
@@ -77,22 +95,29 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.holder.name = 'Summary Window';
     this.holder.visible = false;
     this.holder.scale.setScalar(SCALE);
-    this.holder.add(this.proxy);
+    this.holder.add(this.proxy, this.dragProxy);
     this.entity = this.world.createTransformEntity(this.holder, { persistent: true });
     this.entity.addComponent(PanelUI, { config: `${import.meta.env.BASE_URL}ui/summary.uikitml` });
-    // The mouse outside mixed reality; in it, the finger presses ✕▲▼ and the hand grabs.
+    // The mouse outside mixed reality; in it, a finger presses ✕ and drags the text, and the
+    // hand grabs the bar and the resize arc. The grab component only lets the grab pointer
+    // find the window; the bar's own handle moves it, so it can turn while it moves.
     this.entity.addComponent(RayInteractable);
     this.entity.addComponent(PokeInteractable);
     this.entity.addComponent(OneHandGrabbable, { translate: true, rotate: false });
 
     this.content = htmlPanelsOf(this.world).create({ className: 'rounded-xl bg-card' });
     this.view = renderInto(this.content, null);
-    this.resize = new HandleStore(this.proxy, () => ({
-      rotate: false,
-      scale: false,
-      translate: true,
+    const proxyOptions = () => ({
+      rotate: false as const,
+      scale: false as const,
+      translate: true as const,
       multitouch: false,
-    }));
+    });
+    this.resize = new HandleStore(this.proxy, proxyOptions);
+    this.drag = new HandleStore(this.dragProxy, proxyOptions);
+    this.move = new HandleStore(this.moveProxy, proxyOptions);
+    this.world.scene.add(this.moveProxy);
+    this.cleanupFuncs.push(() => this.moveProxy.removeFromParent());
 
     const link = roomLinkOf(this.world);
     this.cleanupFuncs.push(link.onChange(() => (this.changed = true)));
@@ -110,10 +135,12 @@ export class SummaryPanelSystem extends createSystem({}) {
       this.refresh();
     }
     if (this.shown && document !== undefined) {
-      this.followGrab();
+      this.followMove(time);
       this.followResize(time);
+      this.followDrag(time);
       this.layout(document);
     }
+    if (this.world.renderer.xr.isPresenting) this.grabFirst.update(this.input);
     this.report();
   }
 
@@ -128,7 +155,7 @@ export class SummaryPanelSystem extends createSystem({}) {
     return element as T;
   }
 
-  /** Once the document exists: the texture, the buttons, the resize handle, who takes touch. */
+  /** Once the document exists: the texture, the controls, and which part takes which pointer. */
   private wire(document: Document): void {
     if (this.wired) return;
     this.wired = true;
@@ -136,33 +163,45 @@ export class SummaryPanelSystem extends createSystem({}) {
       src: this.content.texture as Texture,
       keepAspectRatio: false,
     });
-    // A finger near ✕▲▼ presses; anywhere else on the window it does nothing, so the hand
-    // grabs. The resize handle is grabbed too, never touched.
+    this.element(document, 'root').setProperties({ anchorX: 'left', anchorY: 'top' });
+    // Who takes what (inherited, own value first). The frame and title take neither touch
+    // nor grab, so the window is never grabbed by its face; the text takes a finger (to drag
+    // it); the bar and the resize arc take only a grab; ✕ takes both.
     this.element(document, 'window').setProperties({
-      anchorX: 'left',
-      anchorY: 'top',
-      pointerEventsType: { deny: 'touch' },
+      pointerEventsType: { deny: ['touch', 'grab'] },
     });
-    const controls = this.element(document, 'controls');
-    controls.setProperties({ pointerEventsType: 'all' });
-    // A press must not reach the window's grab handle (GrabSystem binds it to the window's
-    // object and takes any pointer but the ray): it would hold the window on the fingertip,
-    // which then never leaves the button, so the press never ends.
-    const keepPress: Listener = (event) => event.stopPropagation();
-    controls.addEventListener('pointerdown', keepPress);
-    this.cleanupFuncs.push(() => controls.removeEventListener('pointerdown', keepPress));
+    this.element(document, 'body').setProperties({ pointerEventsType: { deny: 'grab' } });
+    this.element(document, 'bar').setProperties({ pointerEventsType: { deny: 'touch' } });
+    this.element(document, 'resize').setProperties({ pointerEventsType: { deny: 'touch' } });
+    const close = this.element(document, 'close');
+    close.setProperties({ pointerEventsType: 'all' });
+    // A press on ✕ must not reach the window's grab handle (GrabSystem binds it to the
+    // window's object and takes any pointer but the ray): it would hold the window on the
+    // fingertip, which then never leaves ✕, so the press never ends.
+    this.listen(close, 'pointerdown', (event) => event.stopPropagation());
     this.on(document, 'close', () => this.hide());
-    this.on(document, 'up', () => this.scroll.up());
-    this.on(document, 'down', () => this.scroll.down());
-    const unbind = this.resize.bind(this.element<Object3D>(document, 'resize'));
-    this.cleanupFuncs.push(unbind);
+    // A hand near the bar: its mark thickens, as Horizon OS's does.
+    const mark = this.element(document, 'bar-mark');
+    const bar = this.element(document, 'bar');
+    this.listen(bar, 'pointerenter', () => mark.setProperties({ height: BAR.near }));
+    this.listen(bar, 'pointerleave', () => mark.setProperties({ height: BAR.rest }));
+    // Near the bar and the arc a pinch grabs, even though the text a finger takes is close.
+    for (const id of ['bar', 'resize']) {
+      this.cleanupFuncs.push(this.grabFirst.add(this.element<Object3D>(document, id)));
+    }
+    this.cleanupFuncs.push(this.resize.bind(this.element<Object3D>(document, 'resize')));
+    this.cleanupFuncs.push(this.drag.bind(this.element<Object3D>(document, 'body')));
+    this.cleanupFuncs.push(this.move.bind(this.element<Object3D>(document, 'bar')));
     this.setInteractive(document, this.shown);
   }
 
+  private listen(element: Element, type: EventType, listener: Listener): void {
+    element.addEventListener(type, listener);
+    this.cleanupFuncs.push(() => element.removeEventListener(type, listener));
+  }
+
   private on(document: Document, id: string, run: () => void): void {
-    const element = this.element(document, id);
-    element.addEventListener('click', run);
-    this.cleanupFuncs.push(() => element.removeEventListener('click', run));
+    this.listen(this.element(document, id), 'click', run);
   }
 
   /**
@@ -191,6 +230,7 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.shown = true;
     this.holder.visible = true;
     this.laidOut = '';
+    this.thumbShown = '';
     this.scrolledTo = -1;
     const document = this.document();
     if (document !== undefined) this.setInteractive(document, true);
@@ -198,6 +238,8 @@ export class SummaryPanelSystem extends createSystem({}) {
 
   private hide(): void {
     this.resize.cancel();
+    this.drag.cancel();
+    this.move.cancel();
     this.shown = false;
     this.holder.visible = false;
     const document = this.document();
@@ -208,21 +250,28 @@ export class SummaryPanelSystem extends createSystem({}) {
   /** A hidden window refuses every pointer (pointers reach hidden objects). */
   private setInteractive(document: Document, on: boolean): void {
     const value = on ? 'auto' : 'none';
-    for (const id of ['window', 'close', 'up', 'down', 'resize']) {
+    for (const id of ['window', 'body', 'bar', 'close', 'resize']) {
       this.element(document, id).setProperties({ pointerEvents: value });
     }
   }
 
-  /** Turns the window to face the user when the hand lets go of it. */
-  private followGrab(): void {
-    const grabbed = this.entity.hasComponent(Grabbed);
-    if (this.wasGrabbed && !grabbed) {
-      const centre = this.centre(this.at.centre);
+  /**
+   * The bar's movement since its grab began moves the window's centre, and the window keeps
+   * turning to face the user while it moves (not only when let go).
+   */
+  private followMove(time: number): void {
+    this.move.update(time);
+    const moving = this.move.inputState.size > 0;
+    if (!moving) {
+      this.moveProxy.position.set(0, 0, 0);
+    } else {
+      if (!this.moving) this.centre(this.moveFrom);
+      const centre = this.at.centre.copy(this.moveFrom).add(this.moveProxy.position);
       const head = this.world.camera.getWorldPosition(this.at.head).toArray() as Vec3;
       this.holder.quaternion.fromArray(facing(centre.toArray() as Vec3, head));
       this.placeCentre(centre);
     }
-    this.wasGrabbed = grabbed;
+    this.moving = moving;
   }
 
   /** The resize handle's movement since its drag began, in the window's plane, sizes it. */
@@ -239,15 +288,26 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.resizing = dragging;
   }
 
+  /** A finger's movement on the text since its drag began, up the window, scrolls it. */
+  private followDrag(time: number): void {
+    this.drag.update(time);
+    const dragging = this.drag.inputState.size > 0;
+    if (!dragging) {
+      this.dragProxy.position.set(0, 0, 0);
+    } else {
+      if (!this.dragging) this.scroll.beginDrag();
+      this.scroll.dragTo(this.dragProxy.position.y * SCALE * PX_PER_M);
+    }
+    this.dragging = dragging;
+  }
+
   /**
    * Sizes the window from `size`, the HTML's visible part to the window's body (the image
    * shows exactly that part, unclipped), and scrolls the HTML from its height, when any changed.
    */
   private layout(document: Document): void {
     const windowPx = { width: this.size.widthM * PX_PER_M, height: this.size.heightM * PX_PER_M };
-    const contentWidth = Math.round(
-      windowPx.width - CHROME.padding * 2 - CHROME.gap - CHROME.controls,
-    );
+    const contentWidth = Math.round(windowPx.width - CHROME.padding * 2);
     const viewHeight = Math.round(
       windowPx.height - CHROME.padding * 2 - CHROME.title - CHROME.titleGap,
     );
@@ -265,14 +325,21 @@ export class SummaryPanelSystem extends createSystem({}) {
       this.content.scrollTo(this.scroll.position);
       htmlPanelsOf(this.world).host.requestPaint();
     }
-    this.element(document, 'up').setProperties({
-      opacity: this.scroll.canUp ? 1 : 0.35,
-      pointerEvents: this.scroll.canUp ? 'auto' : 'none',
-    });
-    this.element(document, 'down').setProperties({
-      opacity: this.scroll.canDown ? 1 : 0.35,
-      pointerEvents: this.scroll.canDown ? 'auto' : 'none',
-    });
+    const thumb = this.scroll.thumb;
+    const shownThumb =
+      thumb === null
+        ? { display: 'none' }
+        : {
+            display: 'flex',
+            positionTop:
+              CHROME.padding + CHROME.title + CHROME.titleGap + thumb.start * laid.height,
+            height: Math.max(12, thumb.size * laid.height),
+          };
+    const thumbKey = JSON.stringify(shownThumb);
+    if (thumbKey !== this.thumbShown) {
+      this.thumbShown = thumbKey;
+      this.element(document, 'thumb').setProperties(shownThumb);
+    }
   }
 
   /** The window's centre in the world (the holder is its top-left corner). */

@@ -10,63 +10,73 @@ describe('SummaryScroll', () => {
     expect(scroll.position).toBe(500);
   });
 
-  test('up stops following; layout keeps the place', () => {
+  test('dragging the text down shows earlier text and stops following', () => {
     const scroll = new SummaryScroll();
     scroll.layout(800, 300);
-    scroll.up();
+    scroll.beginDrag();
+    scroll.dragTo(-120); // the finger moved 120 px down
     expect(scroll.position).toBe(380);
     scroll.layout(1000, 300);
     expect(scroll.position).toBe(380);
   });
 
-  test('down to the end resumes following', () => {
+  test('dragging back to the end resumes following', () => {
     const scroll = new SummaryScroll();
     scroll.layout(800, 300);
-    scroll.up();
-    scroll.down();
+    scroll.beginDrag();
+    scroll.dragTo(-120);
+    scroll.dragTo(0);
     expect(scroll.position).toBe(500);
     scroll.layout(1000, 300);
     expect(scroll.position).toBe(700);
   });
 
-  test('text that fits cannot scroll', () => {
-    const scroll = new SummaryScroll();
-    scroll.layout(200, 300);
-    expect(scroll.position).toBe(0);
-    expect(scroll.canUp).toBe(false);
-    expect(scroll.canDown).toBe(false);
-  });
-
-  test('up and down say whether they can move', () => {
+  test('a drag is measured from where it began, and stays within the text', () => {
     const scroll = new SummaryScroll();
     scroll.layout(800, 300);
-    expect(scroll.canUp).toBe(true);
-    expect(scroll.canDown).toBe(false);
-    scroll.up();
-    expect(scroll.canDown).toBe(true);
+    scroll.beginDrag();
+    scroll.dragTo(-1000);
+    expect(scroll.position).toBe(0);
+    scroll.dragTo(-450);
+    expect(scroll.position).toBe(50);
+    scroll.beginDrag();
+    scroll.dragTo(30);
+    expect(scroll.position).toBe(80);
+  });
+
+  test('text that fits cannot scroll and shows no marker', () => {
+    const scroll = new SummaryScroll();
+    scroll.layout(200, 300);
+    scroll.beginDrag();
+    scroll.dragTo(-50);
+    expect(scroll.position).toBe(0);
+    expect(scroll.thumb).toBeNull();
+  });
+
+  test('the marker shows which part of the text is visible, as fractions of the view', () => {
+    const scroll = new SummaryScroll();
+    scroll.layout(1200, 300);
+    expect(scroll.thumb).toEqual({ start: 0.75, size: 0.25 });
+    scroll.beginDrag();
+    scroll.dragTo(-900);
+    expect(scroll.thumb).toEqual({ start: 0, size: 0.25 });
   });
 
   test('narrowing keeps the position valid', () => {
     const scroll = new SummaryScroll();
     scroll.layout(800, 300);
-    scroll.up();
-    scroll.up();
+    scroll.beginDrag();
+    scroll.dragTo(-240);
     scroll.layout(400, 300);
     expect(scroll.position).toBeLessThanOrEqual(100);
     expect(scroll.position).toBeGreaterThanOrEqual(0);
   });
 
-  test('up never goes above the top', () => {
-    const scroll = new SummaryScroll();
-    scroll.layout(400, 300);
-    scroll.up();
-    expect(scroll.position).toBe(0);
-  });
-
   test('follow() after reading back jumps to the end', () => {
     const scroll = new SummaryScroll();
     scroll.layout(800, 300);
-    scroll.up();
+    scroll.beginDrag();
+    scroll.dragTo(-120);
     scroll.follow();
     scroll.layout(900, 300);
     expect(scroll.position).toBe(600);

@@ -170,7 +170,7 @@ export async function touchWithRightController(
   await page.waitForTimeout(50);
   // Back out in steps, as a finger does: something that follows the tip (as a grab would)
   // keeps up and is never left. The first step already leaves the surface, so a press ends
-  // within pointer-events' 300 ms from press to release for a click.
+  // within IWSDK's 800 ms from press to release for a touch click (emulator commands are slow).
   const steps = 4;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
