@@ -117,7 +117,9 @@ describe('ScenePage', () => {
       missing = true;
       changed();
     });
-    expect(screen.getByText(notice)).toBeDefined();
+    // The store subscribes in an effect, which may run after the button appears; when it
+    // subscribes late, React re-reads the store and renders the notice a moment later.
+    expect(await screen.findByText(notice)).toBeDefined();
     expect(button.disabled).toBe(true);
   });
 });
