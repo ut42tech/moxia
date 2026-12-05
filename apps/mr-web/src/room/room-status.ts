@@ -140,8 +140,9 @@ const PANEL_STATES: Record<Alignment, string> = {
 };
 
 /**
- * The left-hand panel's text. ASCII only: the panel's font has no Japanese glyphs, so it
- * shows the state, the UUID and a head count; the names are on the page's status view.
+ * The user window's Status page text (spec 0010). ASCII only: UIKit's font has no Japanese
+ * glyphs, so it shows the state, the UUID and a head count; the names are on the page's
+ * status view.
  */
 export function panelText(s: StatusInput): {
   state: string;

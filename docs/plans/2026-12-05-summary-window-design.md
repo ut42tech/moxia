@@ -1,7 +1,9 @@
 # The summary window, hand input, and UIKit or HTML: design
 
 - Date: 2026-12-05
-- Status: Draft (design, before the ADRs, the spec changes and the implementation plan)
+- Status: Partly superseded by spec 0010 (one user window, always there: a bar under it to
+  move it, no ✕, finger scrolling, lazy follow). The findings below (pointers, grab, no
+  UIKit clipping) still hold.
 - Related: spec 0008 (hand panel), spec 0009 (agent summary), ADR 0001 (IWSDK), ADR 0027
   (HTML panels), `docs/plans/2026-12-04-agent-summary-design.md`
 

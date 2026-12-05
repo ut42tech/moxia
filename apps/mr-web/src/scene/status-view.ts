@@ -6,7 +6,7 @@ import type { WindowReport } from './window-report';
 /**
  * The status as text over the page (spec 0001): for the desktop and the XR emulator, where
  * the page stays visible, and for the end-to-end tests that read it. The headset shows the
- * same lines on the left-hand panel.
+ * same lines on the user window's Status page.
  */
 export function showStatus(
   link: RoomLink,

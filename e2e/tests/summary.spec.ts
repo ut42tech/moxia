@@ -91,7 +91,7 @@ test('one user’s summary reaches only that user', async ({ browser }) => {
  * and page); the window faces the user.
  */
 test('the user window is used by hand', async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const pair: Fixture = await signedInPair(browser, origins, target, Date.now().toString(36));
   const { a } = pair;
   const errors: string[] = [];

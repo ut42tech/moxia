@@ -37,7 +37,7 @@ describe('SummaryButton', () => {
     button.next({ ...ready, shown: false });
     // Requested from the 2D page: still hidden, so it stays unpressable, but it dims now.
     expect(button.next({ ...ready, shown: false, idle: false })?.opacity).toBe(0.4);
-    // The palm turns: it shows dimmed and unpressable, with nothing new to apply.
+    // The window shows: dimmed and unpressable, with nothing new to apply.
     expect(button.next({ ...ready, idle: false })).toBeNull();
   });
 });

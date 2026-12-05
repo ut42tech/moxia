@@ -25,7 +25,7 @@ export function htmlPanelsOf(world: World): HtmlPanels {
   return panels;
 }
 
-/** Where the summary window is, for the page's status text (`startScene` sets it). */
+/** Where the user window is and its page, for the page's status text (`startScene` sets it). */
 export function windowReportOf(world: World): WindowReport {
   const report = world.globals.userWindow as WindowReport | undefined;
   if (report === undefined) throw new Error('startScene did not set world.globals.userWindow');

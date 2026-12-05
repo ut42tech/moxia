@@ -89,7 +89,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
   });
 });
 
-test('the hand panel uses ASCII only: the state, the uuid and how many are in the room', () => {
+test('the window’s Status page uses ASCII only: the state, the uuid and how many are in the room', () => {
   expect(panelText({ ...base, alignment: 'pending', uuid: 'U1' })).toEqual({
     mic: 'MIC -',
     state: 'ALIGNING',

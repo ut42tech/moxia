@@ -16,7 +16,8 @@ later read to summarise, answer and draw from the conversation.
    browser has no answer yet (Quest Browser cannot show its prompt in mixed reality; it
    leaves the session to show it). Entering mixed reality turns the microphone on when it
    is allowed; it never asks there. If the browser still needs a press, the microphone
-   starts off and one press of the panel's button turns it on. The left-hand panel shows
+   starts off and one press of the window's button turns it on. The user's window (spec 0010,
+   which replaced the left-hand panel) shows
    whether the microphone is on, off or unavailable, with a button to turn it on and off,
    and a level meter that shows the voice level against the threshold below.
 2. Each headset sends only its wearer's voice: sound below a loudness threshold (other
@@ -25,7 +26,7 @@ later read to summarise, answer and draw from the conversation.
    the user whose headset sent it.
 3. While someone speaks, everyone else in the room sees a caption above that person's head,
    facing them, updated as the words are recognised. The speaker sees their own caption on
-   their left-hand panel.
+   their window's Captions page (spec 0010).
 4. When the person stops speaking, the caption shows the final text, then disappears after
    about five seconds or when that person speaks again.
 5. Each final utterance is kept in the room's log: who said it, when it started and ended,
@@ -37,7 +38,7 @@ later read to summarise, answer and draw from the conversation.
 
 - [ ] On two headsets in one room, when one user speaks, the other sees a caption above the
       speaker's head that updates while they speak, and the speaker sees it on their
-      left-hand panel.
+      window's Captions page.
 - [ ] The caption shows the final text after the speaker stops and disappears about five
       seconds later.
 - [ ] After a session, the room's log holds each utterance with its speaker, start and end
