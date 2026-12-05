@@ -179,8 +179,9 @@ src/html-panel/               HTML drawn into the scene; knows nothing of summar
                               (see "Input" below)
   react.tsx                   renders React into the content element
 src/scene/summary-panel.ts    IWSDK system: placement, the bar, close, one panel per user
-src/scene/html-feature.ts     adds 'html-in-canvas' to every session (as shared-feature.ts
-                              does for 'shared'); reports whether it was granted
+src/scene/html-feature.ts     (built as session-features.ts, with 'shared') adds
+                              'html-in-canvas' to every session; reports whether it was
+                              granted
 ```
 
 - **Texture**: a small uploader of our own, `ElementTexture` (designer's call, revised while
