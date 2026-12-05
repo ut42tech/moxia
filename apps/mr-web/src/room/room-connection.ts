@@ -2,6 +2,7 @@ import {
   encodeClientMessage,
   parseServerMessage,
   PROTOCOL_VERSION,
+  type AgentOutputMessage,
   type CaptionMessage,
   type ClientMessage,
   type HeadMessage,
@@ -33,6 +34,7 @@ export class RoomConnection {
   private readonly participantListeners = new Set<(participants: Participant[]) => void>();
   private readonly closedListeners = new Set<(code: number) => void>();
   private readonly captionListeners = new Set<(msg: CaptionMessage) => void>();
+  private readonly agentOutputListeners = new Set<(msg: AgentOutputMessage) => void>();
 
   constructor(private readonly opts: Options) {}
 
@@ -84,6 +86,8 @@ export class RoomConnection {
           for (const listener of this.itemListeners) listener(msg);
         } else if (msg?.type === 'caption') {
           for (const listener of this.captionListeners) listener(msg);
+        } else if (msg?.type === 'agent-output') {
+          for (const listener of this.agentOutputListeners) listener(msg);
         }
       };
     });
@@ -111,6 +115,12 @@ export class RoomConnection {
   onCaption(listener: (msg: CaptionMessage) => void): () => void {
     this.captionListeners.add(listener);
     return () => this.captionListeners.delete(listener);
+  }
+
+  /** Called with the agent's output for this user (spec 0009). Returns an unsubscribe. */
+  onAgentOutput(listener: (msg: AgentOutputMessage) => void): () => void {
+    this.agentOutputListeners.add(listener);
+    return () => this.agentOutputListeners.delete(listener);
   }
 
   /** Called with another participant's head pose. Returns an unsubscribe. */

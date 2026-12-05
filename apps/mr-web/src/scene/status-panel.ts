@@ -13,7 +13,8 @@ import { GATE } from '../speech/voice-gate';
 import { sessionDepth } from './depth';
 import { CaptionSprite } from './caption-sprite';
 import { PalmRule } from './palm-rule';
-import { micOf, roomLinkOf } from './room-globals';
+import { htmlPanelsOf, micOf, roomLinkOf } from './room-globals';
+import { SummaryButton } from './summary-button';
 
 /** The panel is 400 UIKit units (4 m) wide; this makes it 12 cm. */
 const SCALE = 0.03;
@@ -37,7 +38,7 @@ type Document = { getElementById(id: string): Element | undefined };
 /**
  * A small status panel on the left controller or hand (spec 0001: each headset shows its
  * UUID and alignment state; spec 0005: the microphone, its level against the threshold, and
- * the user's own caption). It is the user's own UI: never synced, in every room state, also
+ * the user's own caption; spec 0009: the summary request). It is the user's own UI: never synced, in every room state, also
  * while the shared space is pending. It shows only while the left palm faces the user and
  * they look at it (spec 0008).
  */
@@ -53,6 +54,7 @@ export class StatusPanelSystem extends createSystem({
   /** Whether the panel shows now, and whether its button was last set to take presses. */
   private shown = false;
   private pressable: boolean | null = null;
+  private readonly summary = new SummaryButton();
   private readonly at = { hand: new Vector3(), head: new Vector3(), dir: new Vector3() };
   private readonly turn = new Quaternion();
 
@@ -95,6 +97,7 @@ export class StatusPanelSystem extends createSystem({
       button?.setProperties({ pointerEvents: this.shown ? 'auto' : 'none' });
       if (button !== undefined) this.pressable = this.shown;
     }
+    this.summaryButton(document, !link.outputs.busy);
     this.meter(document, mic.state === 'on' ? levelFraction(mic.level) : 0);
     if (!this.dirty) return;
     this.dirty = false;
@@ -135,15 +138,31 @@ export class StatusPanelSystem extends createSystem({
     return this.panel.getValue(PanelDocument, 'document') as Document | undefined;
   }
 
-  /** The microphone button, once the document exists. */
+  /** The summary button and the note under it (spec 0009), when what they show changes. */
+  private summaryButton(document: Document, idle: boolean): void {
+    const button = document.getElementById('summary-request');
+    const note = document.getElementById('summary-note');
+    if (button === undefined || note === undefined) return;
+    const supported = htmlPanelsOf(this.world).supportedInSession();
+    const look = this.summary.next({ shown: this.shown, idle, supported });
+    if (look === null) return;
+    button.setProperties({ pointerEvents: look.pointerEvents, opacity: look.opacity });
+    note.setProperties({ display: look.note ? 'flex' : 'none' });
+  }
+
+  /** The microphone and summary buttons, once the document exists. */
   private wire(document: Document): void {
     if (this.wired) return;
     const button = document.getElementById('mic-toggle');
-    if (button === undefined) return;
+    const summary = document.getElementById('summary-request');
+    if (button === undefined || summary === undefined) return;
     this.wired = true;
     const toggle = () => void micOf(this.world).toggle();
     button.addEventListener('click', toggle);
     this.cleanupFuncs.push(() => button.removeEventListener('click', toggle));
+    const request = () => void roomLinkOf(this.world).requestSummary();
+    summary.addEventListener('click', request);
+    this.cleanupFuncs.push(() => summary.removeEventListener('click', request));
     document.getElementById('threshold')?.setProperties({
       positionLeft: Math.round(levelFraction(GATE.thresholdDbfs) * METER_WIDTH),
     });

@@ -12,9 +12,13 @@ import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
 import { sessionDepth } from './depth';
 import { HeadSyncSystem } from './head-sync';
+import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
-import { requestSharedFeature } from './shared-feature';
+import { SummaryControl, type SceneControls } from './scene-controls';
+import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
+import { htmlPanelsOf } from './room-globals';
 import { StatusPanelSystem } from './status-panel';
+import { SummaryPanelSystem } from './summary-panel';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
 
@@ -45,14 +49,14 @@ async function mixedRealitySupported(): Promise<boolean> {
 
 /**
  * Joins `room`, creates the IWSDK World in the container and registers the systems. Call
- * once. `token` returns the session's bearer token. Resolves with the page's way into mixed
- * reality (spec 0006).
+ * once. `token` returns the session's bearer token. Resolves with what the page can do with
+ * the scene: enter mixed reality (spec 0006) and ask for a summary (spec 0009).
  */
 export async function startScene(
   container: HTMLDivElement,
   token: () => string | null,
   room: RoomSummary,
-): Promise<MixedRealityEntry> {
+): Promise<SceneControls> {
   const urls = serviceUrls(location, import.meta.env);
   const value = token();
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
@@ -72,7 +76,7 @@ export async function startScene(
 
   // Before mixed reality: its session cannot show the browser's microphone prompt.
   void askBeforeMixedReality();
-  if (navigator.xr) requestSharedFeature(navigator.xr);
+  if (navigator.xr) requestSessionFeatures(navigator.xr, SESSION_FEATURES);
   const world = await World.create(container, sharedSpaceOptions());
   created = world;
   world.globals.room = link;
@@ -84,7 +88,10 @@ export async function startScene(
   world.registerSystem(HeadSyncSystem);
   world.registerSystem(CaptionViewSystem);
   world.registerSystem(TestObjectSystem);
+  // Before the systems that create panels; priority 1 places panels after they moved them.
+  world.registerSystem(HtmlPanelSystem, { priority: 1 });
   world.registerSystem(StatusPanelSystem);
+  world.registerSystem(SummaryPanelSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
@@ -98,5 +105,8 @@ export async function startScene(
     mic.stop();
     link.endSession();
   });
-  return entry;
+  // The page keys on the session's grant only (see HtmlPanels), so desktop browsers keep it.
+  const panels = htmlPanelsOf(world);
+  const summary = new SummaryControl(link, () => !panels.sessionGranted());
+  return { entry, summary };
 }

@@ -2,6 +2,8 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 import { MixedRealityEntry } from '../scene/mixed-reality-entry';
+import { SummaryControl } from '../scene/scene-controls';
+import { AgentOutputs } from '../room/agent-outputs';
 import type { DeviceCode } from '../session/auth-api';
 import type { SignInState } from '../session/device-session';
 import { App, type AppSession } from './app';
@@ -48,9 +50,13 @@ const rooms: RoomsApi = {
 
 function renderApp(state: SignInState, roomId: string | null = null, api: RoomsApi = rooms) {
   const session = fakeSession(state);
-  const startScene = vi.fn(
-    async (_container: HTMLDivElement, _room: unknown) => new MixedRealityEntry(true, () => {}),
-  );
+  const startScene = vi.fn(async (_container: HTMLDivElement, _room: unknown) => ({
+    entry: new MixedRealityEntry(true, () => {}),
+    summary: new SummaryControl(
+      { outputs: new AgentOutputs(), requestSummary: () => false, onChange: () => () => {} },
+      () => false,
+    ),
+  }));
   const onRoomChange = vi.fn((_id: string | null) => {});
   render(
     <App

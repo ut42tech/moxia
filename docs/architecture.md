@@ -2,18 +2,20 @@
 
 - Status: Accepted. The layout below exists, and every part runs and is wired. Sign-in
   (spec 0003) and the room list (spec 0002) work, co-located headsets share one space
-  (spec 0001), and speech becomes captions and the room log (spec 0005); other features
-  are being added.
-- Date: 2026-11-27
+  (spec 0001), speech becomes captions and the room log (spec 0005), and a user's agent
+  summarizes the conversation for that user on request (spec 0009); other features are
+  being added.
+- Date: 2026-12-05
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
   0013 (Workflows for long jobs), 0014 (realtime transport), 0015 (agent memory),
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
   0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
-  0024 (one D1 per writing service), 0025 (end-to-end tests)
+  0024 (one D1 per writing service), 0025 (end-to-end tests), 0026 (speech from Deepgram's API), 0027 (HTML text panels),
+  0028 (what an agent makes)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory),
-  0005 (speech captions and the room log)
+  0005 (speech captions and the room log), 0009 (agent summary)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
@@ -31,7 +33,7 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
 | **Room**        | its participants, the session's shared objects, the room log                | admits and drops participants, broadcasts state, decides who holds which object, records utterances, titles itself | `services/room`, one Durable Object per room                |
 | **Participant** | head and hand poses, the object it holds, its connection, its speech stream | streams its poses and audio, grabs and moves shared objects                                                        | a class inside its Room DO                                  |
 | **User**        | id, display name, passkeys and sessions; profile, a reference to its agent  | signs in (ADR 0012, 0018)                                                                                          | identity in `services/auth`'s D1; profile in D1 via `api`   |
-| **Agent**       | the user's profile and long-term memories                                   | reads the conversation, decides whether and what to show, returns presentation intents, remembers after a room     | `services/agent`, one Durable Object per agent (Agents SDK) |
+| **Agent**       | its profile, long-term memories, outputs                                    | reads the conversation, decides whether and what to show, returns presentation intents, remembers after a room     | `services/agent`, one Durable Object per agent (Agents SDK) |
 
 - A **User** joins a **Room** and becomes a **Participant** there. Poses only make sense
   in the room's coordinates, so they belong to the Room, not to the User.
@@ -69,16 +71,19 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
    Each side calls the other through a Durable Object binding; nothing stays connected
    (ADR 0017).
 3. **One owner per piece of data.** The room owns the room log. The agent
-   owns only its own memory (digests, notes). Nothing is stored in both. Each D1 table has
-   one writing service (ADR 0010).
+   owns only its own memory (digests, notes) and what it makes for its user (outputs).
+   Nothing is stored in both. Each D1 table has one writing service (ADR 0010). The room's
+   state and log are public; what an agent makes for its user is kept by the agent
+   (ADR 0028).
 4. **Durable Objects only for live coordination.** The Room DO and Agent DOs hold live
    state; everything kept goes to D1 and R2, so it can be listed and exported across rooms.
 5. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
    as room coordinates (ADR 0003); a future remote VR client places its user into the same
    room coordinates.
 6. **Public is synced, private is not.** The room owns and broadcasts public content.
-   Private content lives only in its user's client; the room passes private intents to that
-   client and nowhere else.
+   Private content is never in the room's state or log; it lives in its user's client and
+   in what that user's agent keeps (ADR 0028). The room relays private messages to that
+   user's clients and nowhere else, and keeps none of them.
 7. **An agent makes nothing public on its own.** Its public intent is a proposal that goes
    to its user's client first; the room broadcasts it only after the user approves it. A
    user may turn on auto mode (off by default): the agent then shares without asking what
@@ -137,7 +142,7 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 moxia-auth (
    └────WebSocket─────▼
                  Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ Jev (decisions), OpenAI (language, images)
                   │  ▲ │   ◀─intents──    │
-                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent memory), R2 (images)
+                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent_outputs; agent memory later), R2 (images)
                   │  └──── state, captions, intents to clients
                   └──▶ Deepgram Nova-3 (one stream per open microphone)
 

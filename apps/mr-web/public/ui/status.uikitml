@@ -1,9 +1,9 @@
 <!--
-  The status panel on the left hand (spec 0001, 0005, 0007): alignment state, shared-space UUID,
-  whether the headset gives depth,
-  how many are in the room, and the microphone with its level against the gate's threshold.
-  ASCII only; src/scene/status-panel.ts sets the texts, the level width, the threshold mark
-  and handles the button. The user's own caption is a sprite under the panel.
+  The status panel on the left hand (spec 0001, 0005, 0007, 0009): alignment state, shared-space
+  UUID, whether the headset gives depth,
+  how many are in the room, the microphone with its level against the gate's threshold, and the
+  summary request. ASCII only; src/scene/status-panel.ts sets the texts, the level width, the
+  threshold mark and handles the buttons. The user's own caption is a sprite under the panel.
 -->
 <style>
   .root {
@@ -73,8 +73,17 @@
     background-color: #e8590c;
   }
 
-  .button {
-    justify-content: flex-start;
+  .buttons {
+    flex-direction: row;
+    gap: 12px;
+    margin-left: 20px;
+    margin-right: 20px;
+    margin-bottom: 20px;
+  }
+
+  .note {
+    color: #e8590c;
+    font-size: 20px;
     margin-left: 20px;
     margin-right: 20px;
     margin-bottom: 20px;
@@ -93,10 +102,19 @@
       <div id="threshold" class="threshold"></div>
     </div>
   </div>
-  <Button id="mic-toggle" class="button">
-    <ButtonIcon>
-      <Mic></Mic>
-    </ButtonIcon>
-    <ButtonLabel>Mic on / off</ButtonLabel>
-  </Button>
+  <div class="buttons">
+    <Button id="mic-toggle">
+      <ButtonIcon>
+        <Mic></Mic>
+      </ButtonIcon>
+      <ButtonLabel>Mic on / off</ButtonLabel>
+    </Button>
+    <Button id="summary-request">
+      <ButtonIcon>
+        <FileText></FileText>
+      </ButtonIcon>
+      <ButtonLabel>Summary</ButtonLabel>
+    </Button>
+  </div>
+  <span id="summary-note" class="note">SUMMARY NEEDS WEBXR FLAG</span>
 </Panel>

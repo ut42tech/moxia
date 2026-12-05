@@ -12,6 +12,7 @@ const base: StatusInput = {
   mic: null,
   depth: null,
   captions: [],
+  summary: 'none',
 };
 
 test('before mixed reality it keeps the lines the end-to-end tests read', () => {
@@ -20,6 +21,7 @@ test('before mixed reality it keeps the lines the end-to-end tests read', () => 
     '✓ room hello: welcome from room r1',
     'participants: A, B',
     'space: not in mixed reality',
+    'summary: none',
   ]);
 });
 
@@ -48,11 +50,11 @@ test('heads and the object, rounded to centimetres', () => {
     heads: [{ name: 'B', position: [1, 1.5049, -0.5] }],
     item: { position: [0.3, 1.2, -0.8], holderName: 'B' },
   });
-  expect(lines.slice(4)).toEqual([
+  expect(lines.slice(4, 6)).toEqual([
     'head: B (1.00, 1.50, -0.50)',
     'object: (0.30, 1.20, -0.80) held by B',
   ]);
-  expect(statusLines({ ...base, item: { position: [0, 1, -1], holderName: null } }).at(-1)).toBe(
+  expect(statusLines({ ...base, item: { position: [0, 1, -1], holderName: null } }).at(-2)).toBe(
     'object: (0.00, 1.00, -1.00) free',
   );
 });
@@ -70,6 +72,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     item: { itemId: 'test-object', position: [0, 1, -1], quaternion: [0, 0, 0, 1], heldBy: 'b' },
     nameOf: (id: string) => (id === 'b' ? 'B' : id),
     captions: { all: () => [{ connectionId: 'b', text: 'こんにちは', final: false }] },
+    outputs: { latest: { requestId: 'q', kind: 'summary', status: 'streaming', text: '' } },
   } as unknown as Parameters<typeof linkStatus>[0];
   expect(linkStatus(link, '研究室', 'on', true)).toEqual({
     roomLabel: '研究室',
@@ -82,6 +85,7 @@ test('linkStatus names heads and the holder, and leaves out its own connection',
     mic: 'on',
     depth: true,
     captions: [{ name: 'B', text: 'こんにちは' }],
+    summary: 'streaming',
   });
 });
 
@@ -108,7 +112,7 @@ test('the microphone and captions get their own lines', () => {
     mic: 'on',
     captions: [{ name: 'A', text: 'こんにちは' }],
   });
-  expect(lines.slice(-2)).toEqual(['mic: on', 'caption: A: こんにちは']);
+  expect(lines.slice(-3, -1)).toEqual(['mic: on', 'caption: A: こんにちは']);
 });
 
 test.each([
@@ -133,4 +137,28 @@ test('in mixed reality the status says whether depth is on, after the space (spe
   expect(lines[4]).toBe('depth: off');
   expect(statusLines({ ...base, alignment: 'local', depth: true })[4]).toBe('depth: on');
   expect(statusLines(base).some((line) => line.startsWith('depth:'))).toBe(false);
+});
+
+test.each(['none', 'streaming', 'done', 'error'] as const)(
+  'the last line is the latest summary’s status: %s (spec 0009)',
+  (summary) => {
+    expect(statusLines({ ...base, summary }).at(-1)).toBe(`summary: ${summary}`);
+  },
+);
+
+test('linkStatus reports no summary before the first output', () => {
+  const link = {
+    hello: null,
+    participants: null,
+    alignment: null,
+    uuid: null,
+    heads: new Map(),
+    item: null,
+    nameOf: (id: string) => id,
+    captions: { all: () => [] },
+    outputs: { latest: null },
+  } as unknown as Parameters<typeof linkStatus>[0];
+  expect(linkStatus(link, 'r').summary).toBe('none');
+  const done = { ...link, outputs: { latest: { status: 'done' } } } as typeof link;
+  expect(linkStatus(done, 'r').summary).toBe('done');
 });

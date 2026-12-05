@@ -1,21 +1,32 @@
-import type {
-  CaptionMessage,
-  HeadMessage,
-  ItemMessage,
-  ItemState,
-  Participant,
-  Pose,
+import {
+  SUMMARY_CLIENT_WAIT_MS,
+  type AgentOutputMessage,
+  type CaptionMessage,
+  type HeadMessage,
+  type ItemMessage,
+  type ItemState,
+  type Participant,
+  type Pose,
 } from '@moxia/protocol';
+import { AgentOutputs } from './agent-outputs';
 import { Captions, FINAL_CAPTION_MS } from './captions';
 import type { RoomConnection } from './room-connection';
 import { SharedSpace, type Alignment, type SpaceSource } from './shared-space';
 
 const STALE_MS = 2500;
 
+/** Runs `run` after `ms` milliseconds; the returned function cancels it. */
+export type Schedule = (run: () => void, ms: number) => () => void;
+
+const later: Schedule = (run, ms) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
+
 /** The parts of `RoomConnection` the link uses; tests pass a stand-in. */
 export type LinkConnection = Pick<
   RoomConnection,
-  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption'
+  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption' | 'onAgentOutput'
 >;
 
 /**
@@ -31,19 +42,25 @@ export class RoomLink {
   item: ItemState | null = null;
   /** Everyone's current caption, the user's own included (spec 0005). */
   readonly captions: Captions;
+  /** The agent's latest output for this user (spec 0009). */
+  readonly outputs = new AgentOutputs();
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
   private space: SharedSpace | null = null;
   private stopSpace: (() => void) | null = null;
+  /** Cancels the wait for the summary in flight. */
+  private stopWaiting: () => void = () => {};
   private readonly listeners = new Set<() => void>();
 
   constructor(
     readonly connection: LinkConnection,
     private readonly now: () => number = () => performance.now(),
+    private readonly schedule: Schedule = later,
   ) {
     this.captions = new Captions(now);
     connection.onParticipants((list) => this.participantsChanged(list));
     connection.onCaption((msg) => this.captionChanged(msg));
+    connection.onAgentOutput((msg) => this.agentOutputChanged(msg));
     connection.onHead((msg) => this.headChanged(msg));
     connection.onItem((msg) => this.itemChanged(msg));
   }
@@ -88,6 +105,24 @@ export class RoomLink {
     this.changed();
   }
 
+  /**
+   * Asks the agent for a summary of the conversation. False, and nothing sent, while one is
+   * in flight or before joining. With no final output within `SUMMARY_CLIENT_WAIT_MS` (a lost
+   * message, an agent that died), the request ends here as failed, so it can be asked again.
+   */
+  requestSummary(): boolean {
+    if (this.outputs.busy || typeof this.hello !== 'string') return false;
+    const requestId = crypto.randomUUID();
+    this.outputs.begin(requestId);
+    this.stopWaiting();
+    this.stopWaiting = this.schedule(() => {
+      if (this.outputs.expire(requestId)) this.changed();
+    }, SUMMARY_CLIENT_WAIT_MS);
+    this.connection.send({ type: 'summary-request', requestId });
+    this.changed();
+    return true;
+  }
+
   /** An XR session started with `source` as its reference space. */
   startSession(source: SpaceSource | null): void {
     this.endSession();
@@ -130,7 +165,13 @@ export class RoomLink {
     this.captions.apply(msg);
     this.changed();
     // The page's status view redraws on changes only; tell it when a final caption is gone.
-    if (msg.final) setTimeout(() => this.changed(), FINAL_CAPTION_MS);
+    if (msg.final) this.schedule(() => this.changed(), FINAL_CAPTION_MS);
+  }
+
+  private agentOutputChanged(msg: AgentOutputMessage): void {
+    this.outputs.apply(msg);
+    if (!this.outputs.busy) this.stopWaiting();
+    this.changed();
   }
 
   private headChanged({ connectionId, position, quaternion }: HeadMessage): void {

@@ -1,5 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import type {
+  AgentOutputMessage,
   CaptionMessage,
   ClientMessage,
   HeadMessage,
@@ -7,7 +8,8 @@ import type {
   Participant,
   Pose,
 } from '@moxia/protocol';
-import { RoomLink, type LinkConnection } from './room-link';
+import { SUMMARY_CLIENT_WAIT_MS } from '@moxia/protocol';
+import { RoomLink, type LinkConnection, type Schedule } from './room-link';
 import type { SpaceSource } from './shared-space';
 
 /** A connection stand-in: the test plays the room. */
@@ -18,6 +20,7 @@ function fakeConnection() {
     head: new Set<(m: HeadMessage) => void>(),
     item: new Set<(m: ItemMessage) => void>(),
     caption: new Set<(m: CaptionMessage) => void>(),
+    agentOutput: new Set<(m: AgentOutputMessage) => void>(),
   };
   const connection: LinkConnection & {
     sent: ClientMessage[];
@@ -25,6 +28,7 @@ function fakeConnection() {
     head(m: HeadMessage): void;
     item(m: ItemMessage): void;
     caption(m: CaptionMessage): void;
+    agentOutput(m: AgentOutputMessage): void;
   } = {
     connectionId: 'self',
     sent,
@@ -33,12 +37,31 @@ function fakeConnection() {
     onHead: (l) => (listeners.head.add(l), () => listeners.head.delete(l)),
     onItem: (l) => (listeners.item.add(l), () => listeners.item.delete(l)),
     onCaption: (l) => (listeners.caption.add(l), () => listeners.caption.delete(l)),
+    onAgentOutput: (l) => (listeners.agentOutput.add(l), () => listeners.agentOutput.delete(l)),
     list: (p) => listeners.participants.forEach((l) => l(p)),
     head: (m) => listeners.head.forEach((l) => l(m)),
     item: (m) => listeners.item.forEach((l) => l(m)),
     caption: (m) => listeners.caption.forEach((l) => l(m)),
+    agentOutput: (m) => listeners.agentOutput.forEach((l) => l(m)),
   };
   return connection;
+}
+
+/** A scheduler the test runs by hand: each task with its delay, and whether it was cancelled. */
+function fakeSchedule() {
+  const tasks: { run: () => void; ms: number; cancelled: boolean }[] = [];
+  const schedule: Schedule = (run, ms) => {
+    const task = { run, ms, cancelled: false };
+    tasks.push(task);
+    return () => void (task.cancelled = true);
+  };
+  return { tasks, schedule };
+}
+
+/** The request id of the last summary request sent. */
+function lastRequestId(sent: ClientMessage[]): string {
+  const request = sent.filter((m) => m.type === 'summary-request').at(-1);
+  return request?.type === 'summary-request' ? request.requestId : '';
 }
 
 const person = (connectionId: string, space: string | null = null): Participant => ({
@@ -167,4 +190,97 @@ test('captions are kept per connection and forgotten when their connection leave
   expect(link.captions.current('b')).toEqual({ text: 'やあ', final: false });
   connection.list([person('self')]);
   expect(link.captions.current('b')).toBeNull();
+});
+
+test('a summary request is sent once while one is in flight', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.setHello('Welcome');
+  expect(link.requestSummary()).toBe(true);
+  expect(link.requestSummary()).toBe(false);
+  const requests = connection.sent.filter((m) => m.type === 'summary-request');
+  expect(requests).toHaveLength(1);
+  expect(link.outputs.busy).toBe(true);
+});
+
+test('a summary request is not sent before joining', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  expect(link.requestSummary()).toBe(false);
+  link.setHello(new Error('no'));
+  expect(link.requestSummary()).toBe(false);
+  expect(connection.sent).toEqual([]);
+});
+
+test('agent output reaches the outputs and listeners, and a done request can be repeated', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.setHello('Welcome');
+  let changes = 0;
+  link.onChange(() => changes++);
+  link.requestSummary();
+  const sent = connection.sent.find((m) => m.type === 'summary-request');
+  const requestId = sent?.type === 'summary-request' ? sent.requestId : '';
+  const before = changes;
+  connection.agentOutput({
+    type: 'agent-output',
+    requestId,
+    kind: 'summary',
+    status: 'done',
+    text: 'Summary',
+  });
+  expect(link.outputs.latest?.text).toBe('Summary');
+  expect(changes).toBeGreaterThan(before);
+  expect(link.requestSummary()).toBe(true);
+});
+
+test('a summary with no final output in time fails here, keeping its text, and can be asked again', () => {
+  const connection = fakeConnection();
+  const { tasks, schedule } = fakeSchedule();
+  const link = new RoomLink(connection, () => 0, schedule);
+  link.setHello('Welcome');
+  link.requestSummary();
+  const requestId = lastRequestId(connection.sent);
+  connection.agentOutput({
+    type: 'agent-output',
+    requestId,
+    kind: 'summary',
+    status: 'streaming',
+    text: '途中',
+  });
+  let changes = 0;
+  link.onChange(() => changes++);
+  expect(tasks.map((t) => t.ms)).toEqual([SUMMARY_CLIENT_WAIT_MS]);
+  tasks[0]?.run();
+  expect(link.outputs.latest).toEqual({
+    requestId,
+    kind: 'summary',
+    status: 'error',
+    text: '途中',
+  });
+  expect(link.outputs.busy).toBe(false);
+  expect(changes).toBe(1);
+  expect(link.requestSummary()).toBe(true);
+});
+
+test('a final output in time cancels the wait', () => {
+  const connection = fakeConnection();
+  const { tasks, schedule } = fakeSchedule();
+  const link = new RoomLink(connection, () => 0, schedule);
+  link.setHello('Welcome');
+  link.requestSummary();
+  connection.agentOutput({
+    type: 'agent-output',
+    requestId: lastRequestId(connection.sent),
+    kind: 'summary',
+    status: 'done',
+    text: 'まとめ',
+  });
+  expect(tasks.map((t) => t.cancelled)).toEqual([true]);
+  // A wait that fires anyway (already queued) changes nothing.
+  let changes = 0;
+  link.onChange(() => changes++);
+  tasks[0]?.run();
+  expect(link.outputs.latest?.status).toBe('done');
+  expect(changes).toBe(0);
 });

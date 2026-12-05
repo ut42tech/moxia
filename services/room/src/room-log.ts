@@ -21,4 +21,31 @@ export class RoomLog {
       .bind(row.id, row.roomId, row.userId, row.startedAt, row.endedAt, row.text)
       .run();
   }
+
+  /** The latest `limit` utterances of the room, oldest first. */
+  async latest(roomId: string, limit: number): Promise<UtteranceRow[]> {
+    const { results } = await this.db
+      .prepare(
+        'SELECT id, room_id, user_id, started_at, ended_at, text FROM utterances WHERE room_id = ? ORDER BY started_at DESC, id DESC LIMIT ?',
+      )
+      .bind(roomId, limit)
+      .all<{
+        id: string;
+        room_id: string;
+        user_id: string;
+        started_at: number;
+        ended_at: number;
+        text: string;
+      }>();
+    return results
+      .map((r) => ({
+        id: r.id,
+        roomId: r.room_id,
+        userId: r.user_id,
+        startedAt: r.started_at,
+        endedAt: r.ended_at,
+        text: r.text,
+      }))
+      .reverse();
+  }
 }

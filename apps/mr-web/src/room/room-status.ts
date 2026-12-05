@@ -1,4 +1,4 @@
-import type { Vec3 } from '@moxia/protocol';
+import type { AgentOutput, Vec3 } from '@moxia/protocol';
 import type { MicState } from '../speech/mic-controller';
 import type { RoomLink } from './room-link';
 import type { Alignment } from './shared-space';
@@ -21,6 +21,8 @@ export type StatusInput = {
   depth: boolean | null;
   /** Captions shown now, the user's own included (spec 0005). */
   captions: { name: string; text: string }[];
+  /** The latest summary's status (spec 0009), `none` before the first output. */
+  summary: AgentOutput['status'] | 'none';
 };
 
 const LABELS: Record<Alignment, string> = {
@@ -60,6 +62,7 @@ export function statusLines(s: StatusInput): string[] {
         ]),
     ...(s.mic === null ? [] : [`mic: ${s.mic}`]),
     ...s.captions.map((c) => `caption: ${c.name}: ${c.text}`),
+    `summary: ${s.summary}`,
   ];
 }
 
@@ -67,7 +70,15 @@ export function statusLines(s: StatusInput): string[] {
 export function linkStatus(
   link: Pick<
     RoomLink,
-    'hello' | 'participants' | 'alignment' | 'uuid' | 'heads' | 'item' | 'nameOf' | 'captions'
+    | 'hello'
+    | 'participants'
+    | 'alignment'
+    | 'uuid'
+    | 'heads'
+    | 'item'
+    | 'nameOf'
+    | 'captions'
+    | 'outputs'
   >,
   roomLabel: string,
   mic: MicState | null = null,
@@ -95,6 +106,7 @@ export function linkStatus(
     captions: link.captions
       .all()
       .map(({ connectionId, text }) => ({ name: link.nameOf(connectionId), text })),
+    summary: link.outputs.latest?.status ?? 'none',
   };
 }
 

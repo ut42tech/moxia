@@ -1,6 +1,6 @@
 import type { RoomSummary } from '@moxia/protocol';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { MixedRealityEntry } from '../scene/mixed-reality-entry';
+import type { SceneControls } from '../scene/scene-controls';
 import type { DeviceSession } from '../session/device-session';
 import { ScenePage } from './scene-page';
 import { SignInPage } from './sign-in-page';
@@ -29,7 +29,7 @@ export function App({
   /** The room named in the address when the page loaded. */
   roomId: string | null;
   onRoomChange: (id: string | null) => void;
-  startScene: (container: HTMLDivElement, room: RoomSummary) => Promise<MixedRealityEntry>;
+  startScene: (container: HTMLDivElement, room: RoomSummary) => Promise<SceneControls>;
   onLeave: () => void;
 }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);

@@ -25,7 +25,7 @@ tagged `exp/NN-name`, and that tag name is how research records refer to a build
 
 ## Layout
 
-See `docs/architecture.md` (ADR 0003–0025). Every
+See `docs/architecture.md` (ADR 0003–0028). Every
 part exists and is wired; features are being added.
 
 - `apps/mr-web/` — co-located MR client. Static files only (ADR 0022): `src/pages/` are the
@@ -33,6 +33,8 @@ part exists and is wired; features are being added.
   `src/room/` is the room connection and its state (shared space, heads, the shared item;
   no DOM, no IWSDK), and `src/session/` is the device sign-in flow and the stored token (no
   DOM). Its own `AGENTS.md` covers IWSDK.
+- `apps/mr-web/src/html-panel/` — HTML drawn into the scene (ADR 0027): no IWSDK, room or
+  scene imports. Its own `AGENTS.md` covers the parts and the browser API.
 - `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey;
   `/device`: approve a headset's code).
 - `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
@@ -100,6 +102,12 @@ names).
   inside api's dev server; run it before the first `pnpm dev` and after pulling a new room
   migration. Merging deploys `room` and `api` (Workers Builds), so apply a remote migration
   before merging code that needs it.
+- `pnpm --filter @moxia/agent db:migrate:local` / `db:migrate:remote` — the same for agent's
+  database `moxia-agent` (ADR 0028), which only the `UserAgent` DO writes. agent also runs
+  inside api's dev server, so the local one writes to api's dev state too; run it before the
+  first `pnpm dev` and after pulling a new agent migration, and apply a remote one before
+  merging code that needs it. agent's AI binding (its language model, ADR 0007) is remote
+  even in development, so it needs the Cloudflare login; asking for a summary costs a little.
 - Deploying by hand: `pnpm --filter <package> run deploy` (`pnpm deploy` is pnpm's own
   command). The login has several Cloudflare accounts; every Worker config sets the one that owns
   `moxia.dev` (ADR 0023) from `cloudflare-account.ts`, and `CLOUDFLARE_ACCOUNT_ID` overrides
