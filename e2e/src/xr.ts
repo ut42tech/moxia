@@ -108,3 +108,17 @@ export async function releaseRightController(page: Page): Promise<void> {
     buttons: [{ index: 1, value: 0 }],
   });
 }
+
+/**
+ * Holds the left controller below and in front of the head with its palm side toward the
+ * head, so the hand panel shows (spec 0008). The right controller's ray, pointing ahead,
+ * then crosses the panel. A turn of -90° about +Y points the grip's +X (out of the palm) at
+ * the head.
+ */
+export async function showLeftPalm(page: Page): Promise<void> {
+  await dispatch(page, 'set_transform', {
+    device: 'controller-left',
+    position: { x: 0, y: 1.4, z: -0.35 },
+    orientation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+  });
+}
