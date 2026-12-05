@@ -28,7 +28,10 @@ export function SummaryView({
         </Button>
       </div>
       {status !== null && <p className="text-sm text-muted-foreground">{status}</p>}
-      <div className="h-[360px] overflow-y-auto text-base leading-relaxed whitespace-pre-wrap">
+      <div
+        data-summary-text
+        className="h-[360px] overflow-y-auto text-base leading-relaxed whitespace-pre-wrap"
+      >
         {output?.text ?? ''}
       </div>
     </div>

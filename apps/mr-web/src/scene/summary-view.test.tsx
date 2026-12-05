@@ -27,6 +27,7 @@ describe('SummaryView', () => {
     expect(text.textContent).toBe('一行目\n二行目');
     expect(text.className).toContain('whitespace-pre-wrap');
     expect(text.className).toContain('overflow-y-auto');
+    expect(text.hasAttribute('data-summary-text')).toBe(true);
     expect(screen.queryByText('まとめています…')).toBeNull();
     expect(screen.queryByText('要約できませんでした')).toBeNull();
   });
