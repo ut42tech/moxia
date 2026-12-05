@@ -19,6 +19,8 @@ import { hideCursors, turnOffRays } from './pointers';
 import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
 import { htmlPanelsOf } from './room-globals';
 import { UserWindowSystem } from './user-window';
+import { PalmButtonSystem } from './palm-button';
+import { WindowRecall } from './window-recall';
 import { WindowReport } from './window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
@@ -84,6 +86,7 @@ export async function startScene(
   world.globals.room = link;
   world.globals.mic = mic;
   world.globals.userWindow = windowReport;
+  world.globals.windowRecall = new WindowRecall();
   // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
   world.registerSystem(DepthSensingSystem, {
     configData: { enableDepthTexture: true, enableOcclusion: true, useFloat32: true },
@@ -94,6 +97,7 @@ export async function startScene(
   // Before the systems that create drawn HTML.
   world.registerSystem(HtmlPanelSystem);
   world.registerSystem(UserWindowSystem);
+  world.registerSystem(PalmButtonSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {

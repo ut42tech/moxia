@@ -145,6 +145,29 @@ export async function userWindow(
   return { position: { x, y, z }, widthM: w, heightM: h, page: match[6]! };
 }
 
+/** The palm's button's centre from the page's status text (spec 0010), or null while hidden. */
+export async function palmButton(page: Page): Promise<Vec3 | null> {
+  const text = (await statusBox(page).textContent()) ?? '';
+  if (/^palm button: hidden/m.test(text)) return null;
+  const match = /^palm button: \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)/m.exec(text);
+  if (match === null) throw new Error('no palm button line in the status');
+  const [x, y, z] = match.slice(1, 4).map(Number) as [number, number, number];
+  return { x, y, z };
+}
+
+/**
+ * Puts the left controller at `at`, turned `yawDeg` about the vertical. Its grip's +X is out
+ * of the palm: at -90° the palm faces +Z (toward a head looking down -Z), at 90° away.
+ */
+export async function setLeftController(page: Page, at: Vec3, yawDeg: number): Promise<void> {
+  const half = (yawDeg * Math.PI) / 360;
+  await dispatch(page, 'set_transform', {
+    device: 'controller-left',
+    position: at,
+    orientation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+  });
+}
+
 /**
  * Presses a window's part with the right controller's tip (the touch pointer): from `front`
  * (in front of the part, toward the user) to `behind` (just past its surface), then back.

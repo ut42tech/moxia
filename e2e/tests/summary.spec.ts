@@ -9,7 +9,9 @@ import {
   rightControllerForGrip,
   setHeadPosition,
   moveRightController,
+  palmButton,
   releaseRightController,
+  setLeftController,
   touchWithRightController,
   userWindow,
 } from '../src/xr';
@@ -87,8 +89,9 @@ test('one user’s summary reaches only that user', async ({ browser }) => {
  * front of the user; a controller's tip presses the menu, a squeeze on the bar under the
  * window moves it (the window's face does not), a squeeze on the arc outside its bottom-right
  * corner resizes it, which changes the HTML content's width, a tip on the text or the title
- * moves nothing, and the window catches up with a user who moved and stopped. Positions come from the page's status line (the window's centre, size
- * and page); the window faces the user.
+ * moves nothing. Walking away leaves the window where it is; the button on the left palm
+ * brings it back in front of the user's chest. Positions come from the page's status line
+ * (the window's centre, size and page, and the palm's button); the window faces the user.
  */
 test('the user window is used by hand', async ({ browser }) => {
   test.setTimeout(180_000);
@@ -168,14 +171,44 @@ test('the user window is used by hand', async ({ browser }) => {
       await expect.poll(async () => (await userWindow(a.page))?.page).toBe('summary');
     });
 
-    await test.step('it catches up once the user has moved and stopped', async () => {
-      // The head moved 1 m back after the window was placed: it comes to 0.55 m ahead again.
-      await expect.poll(distanceToHead, { timeout: 10_000 }).toBeLessThan(0.7);
-      await setHeadPosition(a.page, { x: 0.8, y: 1.6, z: 1 });
-      await expect.poll(distanceToHead, { timeout: 10_000 }).toBeLessThan(0.7);
-      // Settled: it stays while the user stays.
+    await test.step('walking away leaves it where it is', async () => {
       const before = await shown();
+      await setHeadPosition(a.page, { x: 0.8, y: 1.6, z: 1 });
+      await a.page.waitForTimeout(1500);
       await stays(before);
+      expect(await distanceToHead()).toBeGreaterThan(0.7);
+    });
+
+    await test.step('the palm button brings it in front of the chest', async () => {
+      const before = await shown();
+      const head = await headPosition(a.page);
+      // The left hand 40 cm ahead and 20 cm down, palm toward the face: the button shows.
+      await setLeftController(a.page, { x: head.x, y: head.y - 0.2, z: head.z - 0.4 }, -90);
+      await expect.poll(() => palmButton(a.page)).not.toBeNull();
+      const button = (await palmButton(a.page))!;
+      const toHead = {
+        x: head.x - button.x,
+        y: head.y - button.y,
+        z: head.z - button.z,
+      };
+      const length = Math.hypot(toHead.x, toHead.y, toHead.z);
+      const along = (d: number) => ({
+        x: button.x + (toHead.x / length) * d,
+        y: button.y + (toHead.y / length) * d,
+        z: button.z + (toHead.z / length) * d,
+      });
+      await expect(async () => {
+        await touchWithRightController(a.page, along(0.05), along(-0.01));
+        await expect.poll(distanceToHead, { timeout: 2000 }).toBeLessThan(0.7);
+      }).toPass({ timeout: 30_000 });
+      const after = await shown();
+      // Below the eye line (its top edge 10 cm under the eyes), with size and page kept.
+      expect(after.position.y + after.heightM / 2).toBeLessThan(head.y - 0.05);
+      expect(after.widthM).toBeCloseTo(before.widthM, 2);
+      expect(after.page).toBe(before.page);
+      // The palm turned away hides the button.
+      await setLeftController(a.page, { x: head.x, y: head.y - 0.2, z: head.z - 0.4 }, 90);
+      await expect.poll(() => palmButton(a.page)).toBeNull();
     });
 
     await test.step('the menu shows a page', async () => {

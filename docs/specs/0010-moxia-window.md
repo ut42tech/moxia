@@ -10,19 +10,23 @@
 Everything that is the user's own (their agent's summary, captions, the microphone, the
 room's status) is in one window that is always there in mixed reality and moves like a
 Horizon OS window. The hand panel's small buttons were hard to press, and the summary had a
-window of its own that could not be opened again once closed. The palm is left free, for
-talking to the agent in a later feature.
+window of its own that could not be opened again once closed. The window is a companion,
+like a tablet the user carries: it never moves on its own into their view, where it would
+cover the face of the person they are talking to. The palm holds only one control, to bring
+the window back; it is otherwise left for talking to the agent in a later feature.
 
 ## Behavior
 
-1. On entering mixed reality, the user's window appears 0.5 to 0.6 m in front of them,
-   slightly below eye level, facing them, and stays for the whole session: it has no close
-   button. Only that user sees it; nothing is synced.
-2. It lazily follows the user. Once they have walked more than about 0.4 m or turned more
-   than about 35° from where it was, and then stood still for half a second, it glides back
-   (easing in and out, under a second) to the same place relative to them: in front, or
-   where they last moved it with the bar. While they are on the move, or a hand is using
-   it, it stays.
+1. On entering mixed reality, the user's window appears 0.5 to 0.6 m in front of them at
+   chest height, its top edge about 10 cm below eye level, facing them, and stays for the
+   whole session: it has no close button. Only that user sees it; nothing is synced.
+2. It stays where it is: walking or turning never moves it. When the user turns the left
+   palm toward their face and looks at it (within about 45° and 35°; it hides past about
+   65° and 50°, so it does not flicker), one large button, "Bring here", appears beside the
+   hand on the little-finger side, facing them. Pressing it with the other hand's fingertip
+   (or a controller's tip) puts the window in front of their chest again, as on entering,
+   at once; its size and page stay. The button shows nothing else and hides when the palm
+   turns away or they look elsewhere.
 3. On its left is a vertical menu: Summary, Captions, Status, each an icon with a short
    label, and the microphone button at the bottom (it shows whether the microphone is on).
    The chosen page is highlighted and fills the rest of the window. When the window is
@@ -47,7 +51,7 @@ talking to the agent in a later feature.
 7. Asking for a summary (the window's button, or 「要約」 on the room's 2D page) shows the
    Summary page; it does not move the window.
 8. The window's buttons are pressed by a fingertip or a controller's tip (ADR 0029).
-9. Turning the palm up shows nothing. The room's 2D page and its status view are unchanged;
+9. The room's 2D page and its status view are unchanged;
    outside mixed reality the window appears in the page's scene when a summary is asked.
 
 ## Acceptance criteria
@@ -55,8 +59,10 @@ talking to the agent in a later feature.
 - [ ] Entering mixed reality shows the window in front of the user, on the Summary page.
 - [ ] Pressing Captions or Status in the menu shows that page; pressing the microphone
       button turns the microphone on or off, and Status shows it.
-- [ ] After walking or turning away and stopping, the window glides back to its place
-      relative to the user; it does not move while they walk, nor while a hand uses it.
+- [ ] Walking away or turning the head leaves the window where it is.
+- [ ] Turning the left palm toward the face and looking at it shows the "Bring here" button;
+      pressing it puts the window in front of the user's chest, below their eye line, with
+      its size and page unchanged. Looking away or turning the palm away hides the button.
 - [ ] Grabbing the bar moves the window, which keeps facing the user while it moves;
       grabbing the window's face does not move it.
 - [ ] A finger dragging long text scrolls it without moving the window.
@@ -65,13 +71,15 @@ talking to the agent in a later feature.
 - [ ] Asking for a summary shows the Summary page without moving the window.
 - [ ] A finger anywhere on the window but its buttons and text (frame, title, around the
       bar) neither presses nor moves anything.
-- [ ] With the left palm up, no panel appears.
 - [ ] Text and window sit on the same surface in both eyes (nothing is clipped by the
       renderer; see `apps/mr-web/src/html-panel/AGENTS.md`).
 
 ## Out of scope
 
-- Talking to the agent (with the palm or otherwise); this spec only frees the palm for it.
+- Talking to the agent (with the palm or otherwise); the palm holds only the "Bring here"
+  button until then.
+- Moving the window on its own (following the user), or remembering where the user put it
+  relative to them.
 - Captions history beyond each person's latest caption.
 - Several windows, or windows other users can see.
 - Remembering the window's place between sessions.

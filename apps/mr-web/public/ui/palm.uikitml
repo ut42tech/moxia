@@ -1,0 +1,51 @@
+<!--
+  The palm's button (spec 0010): one large "Bring here" button beside the left hand that puts
+  the user window back in front of the user. src/scene/palm-button.ts shows it while the
+  palm faces the user and handles the press. ASCII only (UIKit's font has no Japanese
+  glyphs). 300 × 120 units, which the system scales to 9 × 3.6 cm.
+-->
+<style>
+  .root {
+    width: 300px;
+    height: 120px;
+  }
+
+  .button {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    border-radius: 60px;
+    background-color: #eceef2;
+    border-width: 3px;
+    border-color: #c4c7ce;
+    color: #1c1d20;
+  }
+
+  .button:dark {
+    background-color: #2c2d31;
+    border-color: #4a4b50;
+    color: #fafaf7;
+  }
+
+  .button:hover {
+    background-color: #c9cbd1;
+  }
+
+  .label {
+    font-size: 34px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+
+  .icon {
+    pointer-events: none;
+  }
+</style>
+<div id="root" class="root">
+  <div id="bring" class="button">
+    <AppWindow class="icon" width="40" height="40"></AppWindow>
+    <span class="label">Bring here</span>
+  </div>
+</div>

@@ -1,6 +1,5 @@
 import {
   createSystem,
-  Euler,
   Group,
   Object3D,
   OneHandGrabbable,
@@ -22,15 +21,14 @@ import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
 import { sessionDepth } from './depth';
-import { type HeadPose, LazyFollow } from './lazy-follow';
 import { GrabFirst } from './pointers';
-import { htmlPanelsOf, micOf, roomLinkOf, windowReportOf } from './room-globals';
+import { htmlPanelsOf, micOf, roomLinkOf, windowRecallOf, windowReportOf } from './room-globals';
 import { SummaryButton } from './summary-button';
-import { facing, summaryPlacement } from './summary-placement';
 import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
 import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
+import { facing, windowPlacement } from './window-placement';
 import { PX_PER_M, WindowSize } from './window-size';
 
 /**
@@ -66,9 +64,9 @@ type Document = { getElementById(id: string): unknown };
  * part; the HTML scrolls itself (never clipped by UIKit: see `HtmlContent`), follows the text
  * as it streams, and scrolls when a finger drags it. As Horizon OS's windows: the bar under
  * it is grabbed to move it (it keeps facing the user while it moves), and an arc outside its
- * bottom-right corner is grabbed to resize it. In mixed reality it lazily follows the user
- * (`LazyFollow`), keeping the place they gave it relative to them. Nothing else on it takes a grab or a press but
- * its buttons. Never synced: only this user sees it.
+ * bottom-right corner is grabbed to resize it. It never moves on its own; the palm's button
+ * (`PalmButtonSystem`) brings it back in front of the user. Nothing else on it takes a grab
+ * or a press but its buttons. Never synced: only this user sees it.
  */
 export class UserWindowSystem extends createSystem({}) {
   private entity!: Entity;
@@ -89,8 +87,6 @@ export class UserWindowSystem extends createSystem({}) {
   private readonly moveProxy = new Object3D();
   private readonly moveFrom = new Vector3();
   private readonly grabFirst = new GrabFirst();
-  private readonly follow = new LazyFollow();
-  private now = 0;
   private readonly size = new WindowSize();
   private readonly scroll = new TextScroll();
   private readonly rendered = new WindowContent();
@@ -115,7 +111,6 @@ export class UserWindowSystem extends createSystem({}) {
   private shownLevel = -1;
   private readonly at = { head: new Vector3(), centre: new Vector3(), offset: new Vector3() };
   private readonly turn = new Quaternion();
-  private readonly heading = new Euler();
 
   init(): void {
     this.holder = new Group();
@@ -155,7 +150,6 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   update(_delta: number, time: number): void {
-    this.now = time * 1000;
     const document = this.document();
     if (document !== undefined) this.wire(document);
     this.followSession();
@@ -168,7 +162,7 @@ export class UserWindowSystem extends createSystem({}) {
       this.followMove(time);
       this.followResize(time);
       this.followDrag(time);
-      this.followUser();
+      this.recall();
       this.layout(document);
     }
     if (this.world.renderer.xr.isPresenting) this.grabFirst.update(this.input);
@@ -343,14 +337,18 @@ export class UserWindowSystem extends createSystem({}) {
     });
   }
 
-  private show(): void {
+  /** Puts the window in front of the user's chest, facing them (spec 0010). */
+  private placeInFront(): void {
     const camera = this.world.camera;
     const head = camera.getWorldPosition(this.at.head).toArray() as Vec3;
     const quaternion = camera.getWorldQuaternion(this.turn).toArray() as Quat;
-    const placed = summaryPlacement({ position: head, quaternion });
+    const placed = windowPlacement({ position: head, quaternion }, this.size.heightM);
     this.holder.quaternion.fromArray(placed.quaternion);
-    this.placeCentre(new Vector3(...placed.position));
-    this.follow.anchor(this.headPose(), placed.position, this.now);
+    this.placeCentre(this.at.centre.fromArray(placed.position));
+  }
+
+  private show(): void {
+    this.placeInFront();
     this.scroll.follow();
     this.shown = true;
     this.holder.visible = true;
@@ -401,30 +399,16 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   /**
-   * In mixed reality, the window catches up with the user once they have walked or turned
-   * away and stopped (spec 0010). While a hand uses it, it stays, and where the hand leaves
-   * it becomes its place relative to the user.
+   * The palm's button asked for the window (spec 0010): whatever a hand was doing with it
+   * stops, and it is put in front of the user again, keeping its size and page.
    */
-  private followUser(): void {
-    if (!this.world.renderer.xr.isPresenting) return;
-    const head = this.headPose();
-    const centre = this.centre(this.at.centre).toArray() as Vec3;
-    if (this.moving || this.resizing || this.dragging) {
-      this.follow.anchor(head, centre, this.now);
-      return;
-    }
-    const next = this.follow.update(head, centre, this.now);
-    if (next === null) return;
-    this.holder.quaternion.fromArray(facing(next, head.position));
-    this.placeCentre(this.at.centre.fromArray(next));
-  }
-
-  /** The head's place and heading (its turn about the vertical). */
-  private headPose(): HeadPose {
-    const camera = this.world.camera;
-    const position = camera.getWorldPosition(this.at.head).toArray() as Vec3;
-    const yaw = this.heading.setFromQuaternion(camera.getWorldQuaternion(this.turn), 'YXZ').y;
-    return { position, yaw };
+  private recall(): void {
+    if (!windowRecallOf(this.world).take()) return;
+    this.resize.cancel();
+    this.drag.cancel();
+    this.move.cancel();
+    this.moving = this.resizing = this.dragging = false;
+    this.placeInFront();
   }
 
   /** The resize handle's movement since its drag began, in the window's plane, sizes it. */
