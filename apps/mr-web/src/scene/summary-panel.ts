@@ -228,7 +228,8 @@ export class SummaryPanelSystem extends createSystem({}) {
     const dx = this.proxy.position.x - this.lastProxy.x;
     const dy = this.proxy.position.y - this.lastProxy.y;
     this.lastProxy.copy(this.proxy.position);
-    if (dx !== 0 || dy !== 0) this.size.resizeBy(dx / PX_PER_M, dy / PX_PER_M);
+    // The proxy is a child of the scaled holder: one of its units is SCALE metres.
+    if (dx !== 0 || dy !== 0) this.size.resizeBy(dx * SCALE, dy * SCALE);
   }
 
   /**

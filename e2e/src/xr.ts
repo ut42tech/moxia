@@ -87,6 +87,22 @@ export async function headPosition(page: Page): Promise<Vec3> {
   return position;
 }
 
+/**
+ * Where IWSDK's grab pointer sits relative to the controller's pose that `set_transform`
+ * places (IWER's Quest 3 right controller, `gripOffsetMatrix`): about 5 cm back, 1.6 cm down.
+ * Subtract it to put the grab on a point; the controller here keeps its default orientation.
+ */
+export const RIGHT_GRIP_OFFSET = { x: 0.004, y: -0.016, z: 0.05 };
+
+/** The controller pose that puts the right controller's grip at `grip`. */
+export function rightControllerForGrip(grip: Vec3): Vec3 {
+  return {
+    x: grip.x - RIGHT_GRIP_OFFSET.x,
+    y: grip.y - RIGHT_GRIP_OFFSET.y,
+    z: grip.z - RIGHT_GRIP_OFFSET.z,
+  };
+}
+
 /** Moves the right controller to `at` and holds its squeeze button (a proximity grab). */
 export async function grabWithRightController(page: Page, at: Vec3): Promise<void> {
   await dispatch(page, 'set_transform', { device: 'controller-right', position: at });
@@ -121,4 +137,36 @@ export async function showLeftPalm(page: Page): Promise<void> {
     position: { x: 0, y: 1.4, z: -0.35 },
     orientation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   });
+}
+
+/** The summary window's centre and size from the page's status text, or null while hidden. */
+export async function summaryWindow(
+  page: Page,
+): Promise<{ position: Vec3; widthM: number; heightM: number } | null> {
+  const text = (await statusBox(page).textContent()) ?? '';
+  if (/summary window: hidden/.test(text)) return null;
+  const match = /summary window: \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) ([\d.]+)×([\d.]+)/.exec(
+    text,
+  );
+  if (match === null) throw new Error('no summary window line in the status');
+  const [x, y, z, w, h] = match.slice(1).map(Number) as [number, number, number, number, number];
+  return { position: { x, y, z }, widthM: w, heightM: h };
+}
+
+/**
+ * Presses a window's part with the right controller's tip (the touch pointer): from `front`
+ * (in front of the part, toward the user) to `behind` (just past its surface), then back.
+ */
+export async function touchWithRightController(
+  page: Page,
+  front: Vec3,
+  behind: Vec3,
+): Promise<void> {
+  const move = (position: Vec3) =>
+    dispatch(page, 'set_transform', { device: 'controller-right', position });
+  await move(front);
+  await page.waitForTimeout(200);
+  await move(behind);
+  await page.waitForTimeout(200);
+  await move(front);
 }

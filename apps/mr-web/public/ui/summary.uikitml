@@ -5,7 +5,8 @@
   parts take touch. ASCII only (UIKit's font has no Japanese glyphs); the text is the HTML.
 
   ✕ (close), ▲ and ▼ are together at the top right; the resize handle is at the bottom right,
-  far from them, because a finger near a pressable part is a press, never a grab.
+  far from them, because a finger near a pressable part is a press, never a grab. Its grab
+  area (64 px) is larger than its mark: a hand grabs from the palm, not the fingertips.
 -->
 <style>
   .window {
@@ -49,6 +50,7 @@
 
   .controls {
     flex-direction: column;
+    align-self: flex-start;
     gap: 4px;
     width: 32px;
   }
@@ -72,35 +74,41 @@
     background-color: #c9cbd1;
   }
 
-  .control:dark:hover {
-    background-color: #4a4b50;
-  }
-
   .close {
     margin-bottom: 4px;
   }
 
   .resize {
     position-type: absolute;
-    position-right: 6px;
-    position-bottom: 6px;
-    width: 40px;
-    height: 40px;
-    border-right-width: 6px;
-    border-bottom-width: 6px;
-    border-bottom-right-radius: 18px;
-    border-color: #b4b7bf;
+    position-right: -8px;
+    position-bottom: -8px;
+    width: 64px;
+    height: 64px;
+    border-radius: 24px;
+    padding: 14px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    background-color: rgba(236, 238, 242, 0.02);
   }
 
   .resize:hover {
-    border-color: #6b6e76;
+    background-color: rgba(201, 203, 209, 0.35);
+  }
+
+  .resize-mark {
+    width: 32px;
+    height: 32px;
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-bottom-right-radius: 16px;
+    border-color: #b4b7bf;
   }
 </style>
 <div id="window" class="window">
   <div class="main">
     <span class="title">Summary</span>
     <div id="body" class="body">
-      <img id="image" />
+      <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
     </div>
   </div>
   <div id="controls" class="controls">
@@ -114,5 +122,7 @@
       <ChevronDown width="20" height="20"></ChevronDown>
     </div>
   </div>
-  <div id="resize" class="resize"></div>
+  <div id="resize" class="resize">
+    <div class="resize-mark"></div>
+  </div>
 </div>
