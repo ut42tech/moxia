@@ -9,7 +9,6 @@ const access = (supported: boolean, current: XRSession | null) =>
   htmlPanelAccess(
     { supported } as HtmlCanvasHost,
     { xr: { getSession: () => current } } as unknown as Renderer,
-    () => {},
   );
 
 describe('sessionGranted', () => {

@@ -1,10 +1,12 @@
 import {
   createSystem,
-  DoubleSide,
+  Grabbed,
   Group,
-  Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
+  Object3D,
+  OneHandGrabbable,
+  PanelDocument,
+  PanelUI,
+  PokeInteractable,
   Quaternion,
   RayInteractable,
   Vector3,
@@ -13,106 +15,160 @@ import {
 import type { Quat, Vec3 } from '@moxia/protocol';
 import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
-import { type HtmlPanel, type PanelRender, renderInto } from '../html-panel';
-import { htmlPanelsOf, roomLinkOf } from './room-globals';
+import type { Texture } from 'three';
+import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
+import { htmlPanelsOf, roomLinkOf, summaryWindowReportOf } from './room-globals';
 import { SummaryContent } from './summary-content';
 import { facing, summaryPlacement } from './summary-placement';
+import { SummaryScroll } from './summary-scroll';
 import { SummaryView } from './summary-view';
-
-const PANEL_WIDTH_M = 0.4;
-const BAR = { widthM: 0.12, heightM: 0.012, gapM: 0.03 };
+import { PX_PER_M, WindowSize } from './window-size';
 
 /**
- * The user's summary panel (spec 0009): one HTML panel and a bar under it, shown in front of
- * the user when they ask for a summary, filled as it streams. The bar moves the panel (translate
- * only) and turns it toward the user on release. Closing hides it; the output stays in the
- * room link. Never synced: only this user sees it.
+ * The window's chrome in UIKit units (= CSS px, see `SCALE`), as in `summary.uikitml`:
+ * padding all round, the controls' column and the gap before it, the title row and its gap.
+ */
+const CHROME = { padding: 16, controls: 32, gap: 12, title: 32, titleGap: 8 };
+/** UIKit's unit is 1 cm; this makes one unit one CSS px of the drawn HTML. */
+const SCALE = 100 / PX_PER_M;
+
+type Element = {
+  setProperties(props: Record<string, unknown>): void;
+  addEventListener(type: 'click', listener: () => void): void;
+  removeEventListener(type: 'click', listener: () => void): void;
+};
+type ScrollElement = Element & { scrollPosition: { value: [number, number] } };
+type Document = { getElementById(id: string): unknown };
+
+/**
+ * The user's summary window (spec 0009, design 2026-12-05): one UIKit panel shown in front
+ * of the user when they ask for a summary. Its body shows the HTML content (drawn only, ADR
+ * 0030) as an image in a scroll container that follows the text as it streams; ✕ hides it,
+ * ▲▼ scroll. It is moved by grabbing it up close (not near ✕▲▼, where a finger presses) and
+ * turns to face the user on release; its bottom-right corner resizes it, which changes only
+ * the content's width. Never synced: only this user sees it.
  */
 export class SummaryPanelSystem extends createSystem({}) {
   private entity!: Entity;
-  private group!: Group;
-  private panel!: HtmlPanel;
-  private bar!: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private holder!: Group;
+  private content!: HtmlContent;
   private view!: PanelRender;
-  private handle!: HandleStore<unknown>;
+  private resize!: HandleStore<unknown>;
+  /** Moved by the resize handle; its offset since the last frame resizes the window. */
+  private readonly proxy = new Object3D();
+  private readonly lastProxy = new Vector3();
+  private readonly size = new WindowSize();
+  private readonly scroll = new SummaryScroll();
+  private readonly rendered = new SummaryContent();
   private shown = false;
   private wasBusy = false;
-  private dragging = false;
+  private wasGrabbed = false;
   private changed = true;
-  private readonly content = new SummaryContent();
-  private readonly at = { head: new Vector3(), panel: new Vector3() };
+  private wired = false;
+  /** What the window last laid out: `window w×h` and `content w×h`, to skip unchanged frames. */
+  private laidOut = '';
+  private readonly at = { head: new Vector3(), centre: new Vector3(), offset: new Vector3() };
   private readonly turn = new Quaternion();
 
   init(): void {
-    this.group = new Group();
-    this.group.name = 'Summary Panel';
-    this.group.visible = false;
-    this.panel = htmlPanelsOf(this.world).create({
-      widthM: PANEL_WIDTH_M,
-      className: 'w-[480px] overflow-hidden rounded-xl',
-    });
-    this.bar = new Mesh(
-      new PlaneGeometry(BAR.widthM, BAR.heightM),
-      new MeshBasicMaterial({ color: 0xc9cbd1, side: DoubleSide, toneMapped: false }),
-    );
-    this.bar.name = 'Summary Panel Bar';
-    this.group.add(this.panel.object, this.bar);
-    this.entity = this.world.createTransformEntity(this.group, { persistent: true });
-    // Rays stop at the panel and the bar, and do not grab what is behind them.
+    this.holder = new Group();
+    this.holder.name = 'Summary Window';
+    this.holder.visible = false;
+    this.holder.scale.setScalar(SCALE);
+    this.holder.add(this.proxy);
+    this.entity = this.world.createTransformEntity(this.holder, { persistent: true });
+    this.entity.addComponent(PanelUI, { config: `${import.meta.env.BASE_URL}ui/summary.uikitml` });
+    // The mouse outside mixed reality; in it, the finger presses ✕▲▼ and the hand grabs.
     this.entity.addComponent(RayInteractable);
-    this.setPointerEvents(false);
+    this.entity.addComponent(PokeInteractable);
+    this.entity.addComponent(OneHandGrabbable, { translate: true, rotate: false });
 
-    this.handle = new HandleStore(this.group, () => ({
+    this.content = htmlPanelsOf(this.world).create({ className: 'rounded-xl' });
+    this.view = renderInto(this.content, null);
+    this.resize = new HandleStore(this.proxy, () => ({
       rotate: false,
       scale: false,
       translate: true,
       multitouch: false,
     }));
-    const unbind = this.handle.bind(this.bar);
-    this.view = renderInto(this.panel, null);
 
     const link = roomLinkOf(this.world);
     this.cleanupFuncs.push(link.onChange(() => (this.changed = true)));
     this.cleanupFuncs.push(() => {
-      unbind();
       this.view.unmount();
-      this.panel.dispose();
-      this.bar.geometry.dispose();
-      this.bar.material.dispose();
+      this.content.dispose();
     });
   }
 
   update(_delta: number, time: number): void {
+    const document = this.document();
+    if (document !== undefined) this.wire(document);
     if (this.changed) {
       this.changed = false;
       this.refresh();
     }
-    if (!this.shown) return;
-    // The plane's height follows the drawn content; the bar stays just under it.
-    const height = this.panel.object.geometry.parameters.height;
-    this.bar.position.set(0, -height / 2 - BAR.gapM, 0);
-    this.handle.update(time);
-    const dragging = this.handle.inputState.size > 0;
-    if (this.dragging && !dragging) this.faceHead();
-    this.dragging = dragging;
+    if (this.shown && document !== undefined) {
+      this.followGrab();
+      this.followResize(time);
+      this.layout(document);
+    }
+    this.report();
+  }
+
+  private document(): Document | undefined {
+    if (!this.entity.hasComponent(PanelDocument)) return undefined;
+    return this.entity.getValue(PanelDocument, 'document') as Document | undefined;
+  }
+
+  private element<T = Element>(document: Document, id: string): T {
+    const element = document.getElementById(id);
+    if (element === undefined || element === null) throw new Error(`summary.uikitml: no #${id}`);
+    return element as T;
+  }
+
+  /** Once the document exists: the texture, the buttons, the resize handle, who takes touch. */
+  private wire(document: Document): void {
+    if (this.wired) return;
+    this.wired = true;
+    this.element(document, 'image').setProperties({
+      src: this.content.texture as Texture,
+      keepAspectRatio: false,
+    });
+    // UIKit's scroll container would drag-scroll on a pinch and swallow the grab.
+    this.element(document, 'body').setProperties({ pointerEvents: 'none' });
+    // A finger near ✕▲▼ presses; anywhere else on the window it does nothing, so the hand
+    // grabs. The resize handle is grabbed too, never touched.
+    this.element(document, 'window').setProperties({
+      anchorX: 'left',
+      anchorY: 'top',
+      pointerEventsType: { deny: 'touch' },
+    });
+    this.element(document, 'controls').setProperties({ pointerEventsType: 'all' });
+    this.on(document, 'close', () => this.hide());
+    this.on(document, 'up', () => this.scroll.up());
+    this.on(document, 'down', () => this.scroll.down());
+    const unbind = this.resize.bind(this.element<Object3D>(document, 'resize'));
+    this.cleanupFuncs.push(unbind);
+    this.setInteractive(document, this.shown);
+  }
+
+  private on(document: Document, id: string, run: () => void): void {
+    const element = this.element(document, id);
+    element.addEventListener('click', run);
+    this.cleanupFuncs.push(() => element.removeEventListener('click', run));
   }
 
   /**
-   * Shows the panel in front of the user on a new request, and renders the latest output while
-   * it shows, only when that changed. A hidden panel holds no content, so nothing hidden is in
-   * the page's DOM.
+   * Shows the window on a new request, and renders the latest output while it shows, only
+   * when that changed. A hidden window holds no content, so nothing hidden is in the DOM.
    */
   private refresh(): void {
     const { outputs } = roomLinkOf(this.world);
     if (outputs.busy && !this.wasBusy) this.show();
     this.wasBusy = outputs.busy;
-    const content = this.content.next({ shown: this.shown, output: outputs.latest });
-    if (content === null) return;
-    this.view.update(
-      content.shown
-        ? createElement(SummaryView, { output: content.output, onClose: () => this.hide() })
-        : null,
-    );
+    const next = this.rendered.next({ shown: this.shown, output: outputs.latest });
+    if (next === null) return;
+    this.view.update(next.shown ? createElement(SummaryView, { output: next.output }) : null);
     // The browser repaints changed drawables; asking costs nothing where it already will.
     htmlPanelsOf(this.world).host.requestPaint();
   }
@@ -122,38 +178,118 @@ export class SummaryPanelSystem extends createSystem({}) {
     const head = camera.getWorldPosition(this.at.head).toArray() as Vec3;
     const quaternion = camera.getWorldQuaternion(this.turn).toArray() as Quat;
     const placed = summaryPlacement({ position: head, quaternion });
-    this.group.position.fromArray(placed.position);
-    this.group.quaternion.fromArray(placed.quaternion);
+    this.holder.quaternion.fromArray(placed.quaternion);
+    this.placeCentre(new Vector3(...placed.position));
+    this.scroll.follow();
     this.shown = true;
-    this.group.visible = true;
-    this.panel.setInteractive(true);
-    this.setPointerEvents(true);
+    this.holder.visible = true;
+    this.laidOut = '';
+    const document = this.document();
+    if (document !== undefined) this.setInteractive(document, true);
   }
 
   private hide(): void {
-    this.handle.cancel();
-    this.dragging = false;
+    this.resize.cancel();
     this.shown = false;
-    this.group.visible = false;
-    this.panel.setInteractive(false);
-    this.setPointerEvents(false);
+    this.holder.visible = false;
+    const document = this.document();
+    if (document !== undefined) this.setInteractive(document, false);
     this.changed = true;
   }
 
-  /** Turns the panel about the vertical to face the user (after a drag). */
-  private faceHead(): void {
-    const head = this.world.camera.getWorldPosition(this.at.head).toArray() as Vec3;
-    const from = this.group.getWorldPosition(this.at.panel).toArray() as Vec3;
-    this.group.quaternion.fromArray(facing(from, head));
+  /** A hidden window refuses every pointer (pointers reach hidden objects). */
+  private setInteractive(document: Document, on: boolean): void {
+    const value = on ? 'auto' : 'none';
+    for (const id of ['window', 'close', 'up', 'down', 'resize']) {
+      this.element(document, id).setProperties({ pointerEvents: value });
+    }
+  }
+
+  /** Turns the window to face the user when the hand lets go of it. */
+  private followGrab(): void {
+    const grabbed = this.entity.hasComponent(Grabbed);
+    if (this.wasGrabbed && !grabbed) {
+      const centre = this.centre(this.at.centre);
+      const head = this.world.camera.getWorldPosition(this.at.head).toArray() as Vec3;
+      this.holder.quaternion.fromArray(facing(centre.toArray() as Vec3, head));
+      this.placeCentre(centre);
+    }
+    this.wasGrabbed = grabbed;
+  }
+
+  /** The resize handle's movement since the last frame, in the window's plane, resizes it. */
+  private followResize(time: number): void {
+    this.resize.update(time);
+    if (this.resize.inputState.size === 0) {
+      this.proxy.position.set(0, 0, 0);
+      this.lastProxy.set(0, 0, 0);
+      return;
+    }
+    const dx = this.proxy.position.x - this.lastProxy.x;
+    const dy = this.proxy.position.y - this.lastProxy.y;
+    this.lastProxy.copy(this.proxy.position);
+    if (dx !== 0 || dy !== 0) this.size.resizeBy(dx / PX_PER_M, dy / PX_PER_M);
   }
 
   /**
-   * Rays reach hidden objects, so a hidden panel refuses them. Set on the children: the
-   * input system sets `auto` on the entity's object, and a child's own value wins.
+   * Sizes the window and the content from `size` (only the width reaches the HTML), the
+   * image from the content's layout, and the scroll position from both, when any changed.
    */
-  private setPointerEvents(on: boolean): void {
-    const value = on ? 'auto' : 'none';
-    this.panel.object.pointerEvents = value;
-    this.bar.pointerEvents = value;
+  private layout(document: Document): void {
+    const windowPx = { width: this.size.widthM * PX_PER_M, height: this.size.heightM * PX_PER_M };
+    const contentWidth = Math.round(
+      windowPx.width - CHROME.padding * 2 - CHROME.gap - CHROME.controls,
+    );
+    const viewHeight = windowPx.height - CHROME.padding * 2 - CHROME.title - CHROME.titleGap;
+    this.content.setWidth(contentWidth);
+    const laid = this.content.layoutSize();
+    const key = `${windowPx.width}x${windowPx.height} ${laid.width}x${laid.height}`;
+    const before = this.scroll.position;
+    this.scroll.layout(laid.height, viewHeight);
+    if (key !== this.laidOut) {
+      this.laidOut = key;
+      this.element(document, 'window').setProperties(windowPx);
+      this.element(document, 'image').setProperties({ width: laid.width, height: laid.height });
+    }
+    const body = this.element<ScrollElement>(document, 'body');
+    if (body.scrollPosition.value[1] !== this.scroll.position || before !== this.scroll.position) {
+      body.scrollPosition.value = [0, this.scroll.position];
+    }
+    this.element(document, 'up').setProperties({
+      opacity: this.scroll.canUp ? 1 : 0.35,
+      pointerEvents: this.scroll.canUp ? 'auto' : 'none',
+    });
+    this.element(document, 'down').setProperties({
+      opacity: this.scroll.canDown ? 1 : 0.35,
+      pointerEvents: this.scroll.canDown ? 'auto' : 'none',
+    });
+  }
+
+  /** The window's centre in the world (the holder is its top-left corner). */
+  private centre(target: Vector3): Vector3 {
+    this.holder.updateWorldMatrix(true, false);
+    const offset = this.at.offset.set(this.size.widthM / 2, -this.size.heightM / 2, 0);
+    return target.copy(offset.applyQuaternion(this.holder.quaternion)).add(this.holder.position);
+  }
+
+  /** Puts the window's centre at `centre`, keeping its turn. */
+  private placeCentre(centre: Vector3): void {
+    const offset = this.at.offset.set(-this.size.widthM / 2, this.size.heightM / 2, 0);
+    this.holder.position.copy(offset.applyQuaternion(this.holder.quaternion)).add(centre);
+  }
+
+  /** Where the window is, for the page's status text. */
+  private report(): void {
+    const report = summaryWindowReportOf(this.world);
+    if (!this.shown) {
+      report.set(null);
+      return;
+    }
+    const centre = this.centre(this.at.centre);
+    report.set({
+      position: centre.toArray() as Vec3,
+      widthM: this.size.widthM,
+      heightM: this.size.heightM,
+    });
   }
 }

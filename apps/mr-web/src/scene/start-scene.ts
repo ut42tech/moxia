@@ -20,6 +20,7 @@ import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
 import { htmlPanelsOf } from './room-globals';
 import { StatusPanelSystem } from './status-panel';
 import { SummaryPanelSystem } from './summary-panel';
+import { SummaryWindowReport } from './summary-window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
 
@@ -64,7 +65,8 @@ export async function startScene(
   const link = new RoomLink(connection);
   const mic = new MicController(new Microphone(), connection);
   let created: World | undefined;
-  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session));
+  const summaryWindow = new SummaryWindowReport();
+  showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session), summaryWindow);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
     () => {
       link.setHello(`welcome from room ${room.id}`);
@@ -82,6 +84,7 @@ export async function startScene(
   created = world;
   world.globals.room = link;
   world.globals.mic = mic;
+  world.globals.summaryWindow = summaryWindow;
   // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
   world.registerSystem(DepthSensingSystem, {
     configData: { enableDepthTexture: true, enableOcclusion: true, useFloat32: true },
@@ -89,8 +92,8 @@ export async function startScene(
   world.registerSystem(HeadSyncSystem);
   world.registerSystem(CaptionViewSystem);
   world.registerSystem(TestObjectSystem);
-  // Before the systems that create panels; priority 1 places panels after they moved them.
-  world.registerSystem(HtmlPanelSystem, { priority: 1 });
+  // Before the systems that create drawn HTML.
+  world.registerSystem(HtmlPanelSystem);
   world.registerSystem(StatusPanelSystem);
   world.registerSystem(SummaryPanelSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());

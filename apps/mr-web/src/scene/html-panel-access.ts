@@ -1,5 +1,5 @@
 import type { WebGLRenderer } from 'three';
-import { type HtmlCanvasHost, HtmlPanel, type HtmlPanelOptions } from '../html-panel';
+import { type HtmlCanvasHost, HtmlContent, type HtmlContentOptions } from '../html-panel';
 import { granted } from './session-features';
 
 /**
@@ -17,31 +17,23 @@ import { granted } from './session-features';
  */
 export interface HtmlPanels {
   readonly host: HtmlCanvasHost;
-  /** A new panel on the renderer's canvas, placed for XR input each frame until disposed. */
-  create(options: HtmlPanelOptions): HtmlPanel;
+  /** New drawn HTML on the renderer's canvas (display only, ADR 0030). */
+  create(options?: HtmlContentOptions): HtmlContent;
   /** True outside a session; in one, whether it was granted `html-in-canvas`. */
   sessionGranted(): boolean;
   /** `host.supported && sessionGranted()`. */
   supportedInSession(): boolean;
 }
 
-/** The `HtmlPanels` of `host` on `renderer`; `created` hears of every new panel. */
-export function htmlPanelAccess(
-  host: HtmlCanvasHost,
-  renderer: WebGLRenderer,
-  created: (panel: HtmlPanel) => void,
-): HtmlPanels {
+/** The `HtmlPanels` of `host` on `renderer`. */
+export function htmlPanelAccess(host: HtmlCanvasHost, renderer: WebGLRenderer): HtmlPanels {
   const sessionGranted = () => {
     const session = renderer.xr.getSession();
     return session === null || granted(session, 'html-in-canvas');
   };
   return {
     host,
-    create: (options) => {
-      const panel = new HtmlPanel(host, renderer, options);
-      created(panel);
-      return panel;
-    },
+    create: (options) => new HtmlContent(host, renderer, options),
     sessionGranted,
     supportedInSession: () => host.supported && sessionGranted(),
   };
