@@ -161,7 +161,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <header class="head">
     <div>
-      <div class="kicker">moxia / architecture / 2026-11</div>
+      <div class="kicker">moxia / architecture / 2026-12</div>
       <h1>moxia architecture</h1>
     </div>
     <p class="lede">Co-located MR with a personal AI agent per user. Rooms and agents are Durable Objects; long jobs are Workflows; everything kept lives in D1, R2 and Vectorize.</p>
@@ -186,13 +186,13 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     <div class="group ga-nested" style="left:834px; top:268px; width:320px; height:190px;">
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO · one per agent</div>
     </div>
-    <div class="group gb" style="left:24px; top:756px; width:546px; height:160px;">
+    <div class="group gb" style="left:24px; top:756px; width:648px; height:160px;">
       <div class="g-label"><img class="lt" src="%%ICON_threejs%%" alt=""><img class="dk" src="%%ICON_threejs_dark%%" alt="">MR client</div>
     </div>
-    <div class="group gb" style="left:594px; top:756px; width:546px; height:160px;">
+    <div class="group gb" style="left:696px; top:756px; width:495px; height:160px;">
       <div class="g-label"><img class="lt" src="%%ICON_react%%" alt=""><img class="dk" src="%%ICON_react_dark%%" alt="">Web UI</div>
     </div>
-    <div class="group gb" style="left:1164px; top:756px; width:546px; height:160px;">
+    <div class="group gb" style="left:1215px; top:756px; width:495px; height:160px;">
       <div class="g-label"><img class="lt" src="%%ICON_github%%" alt=""><img class="dk" src="%%ICON_github_dark%%" alt="">CI/CD</div>
     </div>
     <div class="group gb" style="left:24px; top:932px; width:831px; height:160px;">
@@ -267,12 +267,12 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <text class="el a" x="1574" y="350" text-anchor="middle">decide</text>
       <path class="e" d="M1460 370 H1540 V558 H1608" marker-end="url(#ar)"/>
       <text class="el a" x="1574" y="550" text-anchor="middle">draw</text>
-      <path class="n dash" d="M1401 830 H1290" marker-end="url(#ar)"/>
-      <text class="el" x="1345" y="822" text-anchor="middle">push</text>
-      <path class="n dash" d="M1473 830 H1584" marker-end="url(#ar)"/>
-      <text class="el" x="1528" y="822" text-anchor="middle">checks</text>
-      <path class="n dash" d="M1254 794 V682" marker-end="url(#ar)"/>
-      <text class="el" x="1264" y="726" text-anchor="start">cf deploy</text>
+      <path class="n dash" d="M1425 830 H1341" marker-end="url(#ar)"/>
+      <text class="el" x="1383" y="822" text-anchor="middle">push</text>
+      <path class="n dash" d="M1497 830 H1581" marker-end="url(#ar)"/>
+      <text class="el" x="1539" y="822" text-anchor="middle">checks</text>
+      <path class="n dash" d="M1305 794 V682" marker-end="url(#ar)"/>
+      <text class="el" x="1315" y="726" text-anchor="start">cf deploy</text>
     </svg>
 
     <!-- NODES ============================================================= -->
@@ -329,9 +329,9 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
       <div class="name"><span>AI SDK</span></div><div class="role"><span>model per job</span></div>
     </div>
-    <div class="node" style="left:638px;top:528px">
+    <div class="node" style="left:618px;top:528px;width:172px">
       <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
-      <div class="name"><span>D1</span></div><div class="role"><span>users · rooms · log</span></div>
+      <div class="name"><span>D1</span></div><div class="role"><span>rooms · log · outputs</span></div>
     </div>
     <div class="node" style="left:858px;top:528px">
       <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
@@ -373,35 +373,39 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_iwsdk%%" alt=""></div>
       <div class="name"><span>IWSDK</span></div><div class="role"><span>scene · ECS · editor</span></div>
     </div>
-    <div class="node" style="left:231px;top:800px">
+    <div class="node" style="left:204px;top:800px">
       <div class="tile"><img src="%%ICON_threejs%%" alt=""></div>
       <div class="name"><span>Three.js</span></div><div class="role"><span>rendering</span></div>
     </div>
-    <div class="node" style="left:414px;top:800px">
+    <div class="node" style="left:360px;top:800px">
       <div class="tile"><img src="%%ICON_uikit%%" alt=""></div>
-      <div class="name"><span>UIKit</span></div><div class="role"><span>spatial UI</span></div>
+      <div class="name"><span>UIKit</span></div><div class="role"><span>controls</span></div>
     </div>
-    <div class="node" style="left:618px;top:800px">
+    <div class="node" style="left:516px;top:800px">
+      <div class="tile"><img src="%%ICON_htmlpanel%%" alt=""></div>
+      <div class="name"><span>HTML in Canvas</span></div><div class="role"><span>text panels</span></div>
+    </div>
+    <div class="node" style="left:720px;top:800px">
       <div class="tile"><img src="%%ICON_react%%" alt=""></div>
       <div class="name"><span>React</span></div><div class="role"><span>web apps</span></div>
     </div>
-    <div class="node" style="left:801px;top:800px">
+    <div class="node" style="left:876px;top:800px">
       <div class="tile"><img src="%%ICON_tailwind%%" alt=""></div>
       <div class="name"><span>Tailwind CSS</span></div><div class="role"><span>styling</span></div>
     </div>
-    <div class="node" style="left:984px;top:800px">
+    <div class="node" style="left:1032px;top:800px">
       <div class="tile"><img src="%%ICON_shadcn%%" alt=""></div>
       <div class="name"><span>shadcn/ui</span></div><div class="role"><span>components</span></div>
     </div>
-    <div class="node" style="left:1188px;top:800px">
+    <div class="node" style="left:1239px;top:800px">
       <div class="tile"><img src="%%ICON_cfworkers%%" alt=""></div>
       <div class="name"><span>Workers Builds</span></div><div class="role"><span>deploy · previews</span></div>
     </div>
-    <div class="node" style="left:1371px;top:800px">
+    <div class="node" style="left:1395px;top:800px">
       <div class="tile"><img src="%%ICON_github%%" alt=""></div>
       <div class="name"><span>GitHub</span></div><div class="role"><span>repository</span></div>
     </div>
-    <div class="node" style="left:1554px;top:800px">
+    <div class="node" style="left:1551px;top:800px">
       <div class="tile"><img src="%%ICON_actions%%" alt=""></div>
       <div class="name"><span>GitHub Actions</span></div><div class="role"><span>check · test</span></div>
     </div>
