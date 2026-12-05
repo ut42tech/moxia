@@ -64,3 +64,10 @@ out as 「目者」.
 - `deepgramLive` relies on the SDK's session passing Deepgram's own parameter names; its
   tests pin the query it builds.
 - Keyterms are now possible; whether "Moxia" needs another spelling to be heard is open.
+
+## Update 2026-12-05: where the development key goes
+
+`services/room/.dev.vars` is never read. room and agent run inside api's dev server, and the
+Cloudflare Vite plugin reads `.dev.vars` only from that server's directory, so the development
+key goes in `services/api/.dev.vars`. With the key only in room's file, every speech stream was
+refused with 401.

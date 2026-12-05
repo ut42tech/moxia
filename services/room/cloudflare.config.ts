@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
         name: ROOM_DATABASE.name,
         id: mode === 'development' ? ROOM_DATABASE.localId : ROOM_DATABASE.productionId,
       }),
-      // Speech to text (ADR 0026): a Deepgram API key. Locally from services/room/.dev.vars.
+      // Speech to text (ADR 0026): a Deepgram API key. Locally from services/api/.dev.vars (room runs inside api's dev server).
       DEEPGRAM_API_KEY: bindings.secret(),
       ...(mode === 'bootstrap'
         ? {}
