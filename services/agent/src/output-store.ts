@@ -2,7 +2,7 @@ import type { AgentOutput } from '@moxia/protocol';
 
 /** One finished request in `agent_outputs` (ADR 0028). Times are Unix ms. */
 export type OutputRow = {
-  /** The request id. */
+  /** The request id; the key is (userId, id), since the client picks it. */
   id: string;
   userId: string;
   roomId: string;
