@@ -8,6 +8,9 @@ import {
   MAX_AGENT_OUTPUT_LENGTH,
   MAX_AUDIO_FRAME_BYTES,
   PROTOCOL_VERSION,
+  SUMMARY_CLIENT_WAIT_MS,
+  SUMMARY_IN_FLIGHT_MS,
+  SUMMARY_TIMEOUT_MS,
   TEST_OBJECT_ID,
   type ClientMessage,
 } from './index';
@@ -182,6 +185,11 @@ describe('agent summary (spec 0009)', () => {
     expect(MAX_AGENT_OUTPUT_LENGTH).toBe(8000);
     expect(parseServerMessage(json({ ...msg, text: 'a'.repeat(8000) }))).not.toBeNull();
     expect(parseServerMessage(json({ ...msg, text: 'a'.repeat(8001) }))).toBeNull();
+  });
+
+  test('a summary ends at the agent first, then the room, then the client', () => {
+    expect(SUMMARY_TIMEOUT_MS).toBeLessThan(SUMMARY_IN_FLIGHT_MS);
+    expect(SUMMARY_IN_FLIGHT_MS).toBeLessThan(SUMMARY_CLIENT_WAIT_MS);
   });
 
   test('an agent output of another kind is refused', () => {

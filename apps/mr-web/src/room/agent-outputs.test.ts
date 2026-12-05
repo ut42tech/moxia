@@ -62,3 +62,48 @@ test('a new request replaces the latest one', () => {
   expect(outputs.latest).toBeNull();
   expect(outputs.busy).toBe(true);
 });
+
+test('expire ends the request in flight as an error, keeping its text so far', () => {
+  const outputs = new AgentOutputs();
+  outputs.begin('r1');
+  outputs.apply(output({ text: 'so far' }));
+  expect(outputs.expire('r1')).toBe(true);
+  expect(outputs.latest).toEqual({
+    requestId: 'r1',
+    kind: 'summary',
+    status: 'error',
+    text: 'so far',
+  });
+  expect(outputs.busy).toBe(false);
+});
+
+test('expire before any output fails the request with no text', () => {
+  const outputs = new AgentOutputs();
+  outputs.begin('r1');
+  expect(outputs.expire('r1')).toBe(true);
+  expect(outputs.latest).toEqual({ requestId: 'r1', kind: 'summary', status: 'error', text: '' });
+});
+
+test('expire does nothing for a request that ended or was replaced', () => {
+  const outputs = new AgentOutputs();
+  outputs.begin('r1');
+  outputs.apply(output({ status: 'done', text: 'whole' }));
+  expect(outputs.expire('r1')).toBe(false);
+  expect(outputs.latest?.status).toBe('done');
+  outputs.begin('r2');
+  expect(outputs.expire('r1')).toBe(false);
+  expect(outputs.busy).toBe(true);
+});
+
+test('an output after the request ended is ignored, so it cannot make it busy again', () => {
+  const outputs = new AgentOutputs();
+  outputs.begin('r1');
+  outputs.apply(output({ status: 'done', text: 'whole' }));
+  outputs.apply(output({ status: 'streaming', text: 'late' }));
+  expect(outputs.latest?.text).toBe('whole');
+  expect(outputs.busy).toBe(false);
+  outputs.begin('r2');
+  outputs.expire('r2');
+  outputs.apply(output({ requestId: 'r2', status: 'done', text: 'too late' }));
+  expect(outputs.latest).toMatchObject({ status: 'error', text: '' });
+});

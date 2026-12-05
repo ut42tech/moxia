@@ -51,7 +51,9 @@ in, so reading starts within a second or two.
 - [ ] After a summary, one record exists in the agent's scope with its room, the requested
       and completed times and its text.
 - [ ] A second request from the same user in the same room, while the first is streaming, is
-      ignored.
+      refused: the first carries on, and only the device that asked is told it failed.
+- [ ] A request that gets no final answer (a lost connection, a stopped agent) ends as failed
+      on the device after about two minutes, and the buttons are enabled again.
 - [ ] On the room's 2D page, 「要約」 fills the panel's text as it streams, ending done.
 
 ## Out of scope

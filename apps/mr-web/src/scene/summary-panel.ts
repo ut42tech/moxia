@@ -15,6 +15,7 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import { type HtmlPanel, type PanelRender, renderInto } from '../html-panel';
 import { htmlPanelsOf, roomLinkOf } from './room-globals';
+import { SummaryContent } from './summary-content';
 import { facing, summaryPlacement } from './summary-placement';
 import { SummaryView } from './summary-view';
 
@@ -38,6 +39,7 @@ export class SummaryPanelSystem extends createSystem({}) {
   private wasBusy = false;
   private dragging = false;
   private changed = true;
+  private readonly content = new SummaryContent();
   private readonly at = { head: new Vector3(), panel: new Vector3() };
   private readonly turn = new Quaternion();
 
@@ -97,15 +99,18 @@ export class SummaryPanelSystem extends createSystem({}) {
 
   /**
    * Shows the panel in front of the user on a new request, and renders the latest output while
-   * it shows. A hidden panel holds no content, so nothing hidden is in the page's DOM.
+   * it shows, only when that changed. A hidden panel holds no content, so nothing hidden is in
+   * the page's DOM.
    */
   private refresh(): void {
     const { outputs } = roomLinkOf(this.world);
     if (outputs.busy && !this.wasBusy) this.show();
     this.wasBusy = outputs.busy;
+    const content = this.content.next({ shown: this.shown, output: outputs.latest });
+    if (content === null) return;
     this.view.update(
-      this.shown
-        ? createElement(SummaryView, { output: outputs.latest, onClose: () => this.hide() })
+      content.shown
+        ? createElement(SummaryView, { output: content.output, onClose: () => this.hide() })
         : null,
     );
     // The browser repaints changed drawables; asking costs nothing where it already will.

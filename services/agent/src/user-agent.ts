@@ -1,4 +1,4 @@
-import { MAX_AGENT_OUTPUT_LENGTH, type AgentOutput } from '@moxia/protocol';
+import { MAX_AGENT_OUTPUT_LENGTH, SUMMARY_TIMEOUT_MS, type AgentOutput } from '@moxia/protocol';
 import type { AgentRpc, RoomRpc, SummaryRequest } from '@moxia/protocol/rpc';
 import { Agent } from 'agents';
 import { streamText, type LanguageModel } from 'ai';
@@ -20,7 +20,7 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   /** The configured id of `model`, in the catalog's spelling, stored with each output. */
   modelId: string = MODELS.think;
   /** A summary that has not finished by then ends as `error`; tests shorten it. */
-  summaryTimeoutMs: number = SUMMARY.timeoutMs;
+  summaryTimeoutMs: number = SUMMARY_TIMEOUT_MS;
 
   async ping(): Promise<'pong'> {
     return 'pong';

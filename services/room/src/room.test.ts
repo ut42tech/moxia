@@ -596,13 +596,18 @@ describe('agent summary (spec 0009)', () => {
     expect(agent.summaries).toEqual([{ roomId: id, userId: 'u1', requestId: R1_ID }]);
   });
 
-  test('a second request from the same user before done is ignored', async () => {
-    const { agent, a1, a2 } = await agentRoom();
+  test('a second request from the same user before done is refused, told only to the asker', async () => {
+    const { agent, a1, a2, b } = await agentRoom();
     send(a1.ws, { type: 'summary-request', requestId: R1_ID });
     await settle();
     send(a2.ws, { type: 'summary-request', requestId: R2_ID });
     await settle();
     expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID]);
+    expect(outputs(a2.got)).toEqual([
+      { type: 'agent-output', requestId: R2_ID, kind: 'summary', status: 'error', text: '' },
+    ]);
+    expect(outputs(a1.got)).toEqual([]);
+    expect(outputs(b.got)).toEqual([]);
   });
 
   test('after done a new request goes through', async () => {
@@ -698,6 +703,9 @@ describe('agent summary (spec 0009)', () => {
     send(a1.ws, { type: 'summary-request', requestId: R3_ID });
     await settle();
     expect(agent.summaries.map((s) => s.requestId)).toEqual([R1_ID, R2_ID]);
-    expect(outputs(a1.got)).toHaveLength(1);
+    expect(outputs(a1.got).map((m) => [m.requestId, m.status])).toEqual([
+      [R1_ID, 'done'],
+      [R3_ID, 'error'],
+    ]);
   });
 });

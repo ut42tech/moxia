@@ -5,6 +5,7 @@ import {
   MAX_AUDIO_FRAME_BYTES,
   parseClientMessage,
   PROTOCOL_VERSION,
+  SUMMARY_IN_FLIGHT_MS,
   type AgentOutput,
   type ClientMessage,
   type ItemState,
@@ -40,9 +41,6 @@ type Attachment = RoomUser & {
   space: string | null;
   mic: boolean;
 };
-
-/** How long a summary request blocks the same user's next one. */
-export const SUMMARY_IN_FLIGHT_MS = 120_000;
 
 /**
  * One Durable Object per room (ADR 0010), named by the room's id. It is the only writer of
@@ -156,7 +154,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         this.streams.get(attachment.connectionId)?.speechEnd();
         return;
       case 'summary-request':
-        this.summarize(attachment, msg.requestId);
+        this.summarize(ws, attachment, msg.requestId);
         return;
       case 'head': {
         // Poses are relayed, never stored (ADR 0010).
@@ -191,12 +189,23 @@ export class Room extends DurableObject<Env> implements RoomRpc {
 
   /**
    * Asks the user's agent for a summary. One at a time per user: a request while one is being
-   * made is ignored. The summary is not awaited; the agent hands it back through `deliver`.
+   * made is refused, and only the socket that asked is told, as an `error` for its request (the
+   * user's other device may be the one waiting). The summary is not awaited; the agent hands
+   * it back through `deliver`.
    */
-  private summarize({ roomId, userId }: Attachment, requestId: string): void {
+  private summarize(ws: WebSocket, { roomId, userId }: Attachment, requestId: string): void {
     const now = this.now();
     const current = this.summarizing.get(userId);
-    if (current !== undefined && now - current.since < SUMMARY_IN_FLIGHT_MS) return;
+    if (current !== undefined && now - current.since < SUMMARY_IN_FLIGHT_MS) {
+      this.broadcast([ws], {
+        type: 'agent-output',
+        requestId,
+        kind: 'summary',
+        status: 'error',
+        text: '',
+      });
+      return;
+    }
     this.summarizing.set(userId, { requestId, since: now });
     Promise.resolve()
       .then(() => this.agents(userId).summarize({ roomId, userId, requestId }))

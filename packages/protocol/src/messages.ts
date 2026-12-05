@@ -19,6 +19,19 @@ export const MAX_CAPTION_LENGTH = 2000;
 /** The longest agent output text, in characters (spec 0009). */
 export const MAX_AGENT_OUTPUT_LENGTH = 8000;
 
+/**
+ * How long a summary may take (spec 0009), one limit per side, each longer than the one
+ * before so a request always ends at the innermost side that is still working:
+ * - the agent ends a model stream still running after `SUMMARY_TIMEOUT_MS` as `error`;
+ * - the room takes the user's next request after `SUMMARY_IN_FLIGHT_MS` even without a final
+ *   output, in case the agent died without delivering one;
+ * - the client stops waiting after `SUMMARY_CLIENT_WAIT_MS`, once the room would take a new
+ *   request, and shows the request as failed.
+ */
+export const SUMMARY_TIMEOUT_MS = 90_000;
+export const SUMMARY_IN_FLIGHT_MS = 120_000;
+export const SUMMARY_CLIENT_WAIT_MS = 125_000;
+
 /** The one shared item for now: a cube anyone in the room can grab (spec 0001). */
 export const TEST_OBJECT_ID = 'test-object';
 

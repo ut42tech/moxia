@@ -7,8 +7,6 @@ export const SUMMARY = {
   transcriptLimit: 200,
   /** At most one streaming delivery per this many milliseconds. */
   batchMs: 150,
-  /** A summary still streaming after this many milliseconds ends as `error`. */
-  timeoutMs: 90_000,
 } as const;
 
 /**
