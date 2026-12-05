@@ -44,11 +44,4 @@ describe('SummaryButton', () => {
     // The palm turns: it shows dimmed and unpressable, with nothing new to apply.
     expect(button.next({ ...ready, idle: false })).toBeNull();
   });
-
-  test('forget makes the next state apply again (a new document)', () => {
-    const button = new SummaryButton();
-    button.next(ready);
-    button.forget();
-    expect(button.next(ready)).not.toBeNull();
-  });
 });

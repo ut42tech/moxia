@@ -35,9 +35,4 @@ export class SummaryButton {
     this.applied = look;
     return look;
   }
-
-  /** Forgets what was applied, so the next state applies in full. */
-  forget(): void {
-    this.applied = null;
-  }
 }
