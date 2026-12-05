@@ -33,7 +33,7 @@ function fakeGl() {
 }
 
 /** A renderer whose initTexture "allocates" a GL texture of the texture's image size. */
-function fakeRenderer(gl = fakeGl()) {
+function fakeRenderer(gl = fakeGl(), maxTextureSize = 16384) {
   const properties = new WeakMap<object, Record<string, unknown>>();
   const get = (o: object) => {
     let p = properties.get(o);
@@ -49,6 +49,7 @@ function fakeRenderer(gl = fakeGl()) {
       get(texture).__webglTexture = { allocation: allocations.length };
     }),
     resetState: vi.fn(),
+    capabilities: { maxTextureSize },
   };
   return { renderer, gl, allocations, asRenderer: renderer as unknown as WebGLRenderer };
 }
@@ -210,4 +211,18 @@ test('a resize keeps the texture registered with the host', () => {
   onpaint({ changedElements: [element] });
   onpaint({ changedElements: [element] });
   expect(gl.texElementSubImage2D).toHaveBeenCalledTimes(3);
+});
+
+test('an image taller than the GPU can hold is not uploaded; the element is capped to fit', () => {
+  // In an immersive session the canvas's pixel scale grows: 500 CSS px draw as 2000 px.
+  const { host } = hostWithSnapshot({ width: 600, height: 2000 });
+  const { gl, allocations, asRenderer } = fakeRenderer(fakeGl(), 1000);
+  const element = document.createElement('div');
+  Object.defineProperty(element, 'offsetHeight', { get: () => 500 });
+  const texture = new ElementTexture(host, element, asRenderer);
+  texture.paint();
+  expect(allocations).toEqual([]);
+  expect(gl.texElementSubImage2D).not.toHaveBeenCalled();
+  // 1000 device px at 4 device px per CSS px.
+  expect(element.style.maxHeight).toBe('250px');
 });

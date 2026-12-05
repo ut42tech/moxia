@@ -2,6 +2,7 @@ import type { World } from '@iwsdk/core';
 import type { RoomLink } from '../room/room-link';
 import type { HtmlPanels } from './html-panel-access';
 import type { MicController } from '../speech/mic-controller';
+import type { SummaryWindowReport } from './summary-window-report';
 
 /** The room link `startScene` puts on the world, for systems (they are built by IWSDK). */
 export function roomLinkOf(world: World): RoomLink {
@@ -22,4 +23,11 @@ export function htmlPanelsOf(world: World): HtmlPanels {
   const panels = world.globals.htmlPanels as HtmlPanels | undefined;
   if (panels === undefined) throw new Error('HtmlPanelSystem is not registered');
   return panels;
+}
+
+/** Where the summary window is, for the page's status text (`startScene` sets it). */
+export function summaryWindowReportOf(world: World): SummaryWindowReport {
+  const report = world.globals.summaryWindow as SummaryWindowReport | undefined;
+  if (report === undefined) throw new Error('startScene did not set world.globals.summaryWindow');
+  return report;
 }

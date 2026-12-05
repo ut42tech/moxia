@@ -1,0 +1,128 @@
+<!--
+  The summary window (spec 0009, design 2026-12-05). One UIKit unit is one CSS pixel of the
+  drawn HTML: src/scene/summary-panel.ts scales the window to PX_PER_M and sets the window's
+  and the body's sizes, the image's texture and size, the body's scroll position, and which
+  parts take touch. ASCII only (UIKit's font has no Japanese glyphs); the text is the HTML.
+
+  ✕ (close), ▲ and ▼ are together at the top right; the resize handle is at the bottom right,
+  far from them, because a finger near a pressable part is a press, never a grab. Its grab
+  area (64 px) is larger than its mark: a hand grabs from the palm, not the fingertips.
+-->
+<style>
+  .window {
+    position-type: relative;
+    flex-direction: row;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #d4d6dc;
+  }
+
+  .window:dark {
+    background-color: #1c1d20;
+    border-color: #3a3b40;
+  }
+
+  .main {
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 8px;
+  }
+
+  .title {
+    height: 32px;
+    color: #3a3b40;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .title:dark {
+    color: #dddfe3;
+  }
+
+  .body {
+    flex-grow: 1;
+    overflow: scroll;
+    border-radius: 12px;
+  }
+
+  .controls {
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 4px;
+    width: 32px;
+  }
+
+  .control {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    align-items: center;
+    justify-content: center;
+    background-color: #eceef2;
+    color: #3a3b40;
+  }
+
+  .control:dark {
+    background-color: #2c2d31;
+    color: #dddfe3;
+  }
+
+  .control:hover {
+    background-color: #c9cbd1;
+  }
+
+  .close {
+    margin-bottom: 4px;
+  }
+
+  .resize {
+    position-type: absolute;
+    position-right: -8px;
+    position-bottom: -8px;
+    width: 64px;
+    height: 64px;
+    border-radius: 24px;
+    padding: 14px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    background-color: rgba(236, 238, 242, 0.02);
+  }
+
+  .resize:hover {
+    background-color: rgba(201, 203, 209, 0.35);
+  }
+
+  .resize-mark {
+    width: 32px;
+    height: 32px;
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-bottom-right-radius: 16px;
+    border-color: #b4b7bf;
+  }
+</style>
+<div id="window" class="window">
+  <div class="main">
+    <span class="title">Summary</span>
+    <div id="body" class="body">
+      <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+    </div>
+  </div>
+  <div id="controls" class="controls">
+    <div id="close" class="control close">
+      <X width="20" height="20"></X>
+    </div>
+    <div id="up" class="control">
+      <ChevronUp width="20" height="20"></ChevronUp>
+    </div>
+    <div id="down" class="control">
+      <ChevronDown width="20" height="20"></ChevronDown>
+    </div>
+  </div>
+  <div id="resize" class="resize">
+    <div class="resize-mark"></div>
+  </div>
+</div>

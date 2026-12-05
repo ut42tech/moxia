@@ -1,6 +1,7 @@
 # 0027: Text panels are HTML drawn with HTML-in-Canvas
 
-- Status: Accepted
+- Status: Accepted; amended by ADR 0030 (HTML only draws: the input-routing parts below are
+  superseded)
 - Date: 2026-12-05
 
 ## Context

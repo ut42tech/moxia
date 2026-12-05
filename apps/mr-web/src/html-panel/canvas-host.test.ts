@@ -29,14 +29,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('sets content="drawable" and layoutsubtree once, one host per canvas', () => {
+test('sets content="drawable" once (no layoutsubtree), one host per canvas', () => {
   const canvas = drawableCanvas();
   const setAttribute = vi.spyOn(canvas, 'setAttribute');
   const host = HtmlCanvasHost.for(canvas);
   expect(HtmlCanvasHost.for(canvas)).toBe(host);
   expect(canvas.getAttribute('content')).toBe('drawable');
-  expect(canvas.hasAttribute('layoutsubtree')).toBe(true);
-  expect(setAttribute).toHaveBeenCalledTimes(2);
+  expect(canvas.hasAttribute('layoutsubtree')).toBe(false);
+  expect(setAttribute).toHaveBeenCalledTimes(1);
   expect(host.canvas).toBe(canvas);
 });
 

@@ -53,10 +53,9 @@ export class HtmlCanvasHost {
       'requestPaint' in canvas &&
       typeof WebGL2RenderingContext !== 'undefined' &&
       'texElementSubImage2D' in WebGL2RenderingContext.prototype;
-    // `content="drawable"` is the current opt-in. Quest Browser's XR input routing still
-    // reads the older `layoutsubtree` (ADR 0027): drop it once routing reads `content`.
+    // `content="drawable"` is the opt-in. Panels take no input (ADR 0030), so the older
+    // `layoutsubtree`, which only Quest Browser's XR input routing read, is not set.
     canvas.setAttribute('content', 'drawable');
-    canvas.setAttribute('layoutsubtree', '');
     canvas.onpaint = (event) => this.paint(event);
   }
 

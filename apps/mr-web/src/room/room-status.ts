@@ -23,6 +23,15 @@ export type StatusInput = {
   captions: { name: string; text: string }[];
   /** The latest summary's status (spec 0009), `none` before the first output. */
   summary: AgentOutput['status'] | 'none';
+  /** The summary window's centre and size, or null while hidden; absent prints no line. */
+  summaryWindow?: SummaryWindowStatus | null;
+};
+
+/** Where the summary window is and how big (design 2026-12-05). */
+export type SummaryWindowStatus = {
+  position: Vec3 | readonly number[];
+  widthM: number;
+  heightM: number;
 };
 
 const LABELS: Record<Alignment, string> = {
@@ -63,6 +72,13 @@ export function statusLines(s: StatusInput): string[] {
     ...(s.mic === null ? [] : [`mic: ${s.mic}`]),
     ...s.captions.map((c) => `caption: ${c.name}: ${c.text}`),
     `summary: ${s.summary}`,
+    ...(s.summaryWindow === undefined
+      ? []
+      : [
+          s.summaryWindow === null
+            ? 'summary window: hidden'
+            : `summary window: ${at(s.summaryWindow.position as Vec3)} ${s.summaryWindow.widthM.toFixed(2)}×${s.summaryWindow.heightM.toFixed(2)}`,
+        ]),
   ];
 }
 
