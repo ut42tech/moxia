@@ -106,6 +106,9 @@ export function rightControllerForGrip(grip: Vec3): Vec3 {
 /** Moves the right controller to `at` and holds its squeeze button (a proximity grab). */
 export async function grabWithRightController(page: Page, at: Vec3): Promise<void> {
   await dispatch(page, 'set_transform', { device: 'controller-right', position: at });
+  // A hand reaches a part before it squeezes: a few frames for the pointers to settle on it
+  // (a part next to touchable text turns touch off only once the grab pointer is on it).
+  await page.waitForTimeout(200);
   await dispatch(page, 'set_gamepad_state', {
     device: 'controller-right',
     buttons: [{ index: 1, value: 1 }],

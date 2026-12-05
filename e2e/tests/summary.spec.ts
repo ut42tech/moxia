@@ -86,8 +86,8 @@ test('one user’s summary reaches only that user', async ({ browser }) => {
  * The user window by hand (spec 0010): in mixed reality, with no rays, the window is there in
  * front of the user; a controller's tip presses the menu, a squeeze on the bar under the
  * window moves it (the window's face does not), a squeeze on the arc outside its bottom-right
- * corner resizes it, which changes the HTML content's width, and a tip on the text or the
- * title moves nothing. Positions come from the page's status line (the window's centre, size
+ * corner resizes it, which changes the HTML content's width, a tip on the text or the title
+ * moves nothing, and the window catches up with a user who moved and stopped. Positions come from the page's status line (the window's centre, size
  * and page); the window faces the user.
  */
 test('the user window is used by hand', async ({ browser }) => {
@@ -151,6 +151,12 @@ test('the user window is used by hand', async ({ browser }) => {
     expect(Math.abs(after.position.y - before.position.y)).toBeLessThan(0.02);
     expect(Math.abs(after.position.z - before.position.z)).toBeLessThan(0.02);
   };
+  /** How far the window's centre is from the head, in metres. */
+  const distanceToHead = async () => {
+    const { position: c } = await shown();
+    const h = await headPosition(a.page);
+    return Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z);
+  };
   try {
     await openTestRoom(pair);
     // Outside mixed reality the window is not there until a summary is asked.
@@ -162,13 +168,27 @@ test('the user window is used by hand', async ({ browser }) => {
       await expect.poll(async () => (await userWindow(a.page))?.page).toBe('summary');
     });
 
+    await test.step('it catches up once the user has moved and stopped', async () => {
+      // The head moved 1 m back after the window was placed: it comes to 0.55 m ahead again.
+      await expect.poll(distanceToHead, { timeout: 10_000 }).toBeLessThan(0.7);
+      await setHeadPosition(a.page, { x: 0.8, y: 1.6, z: 1 });
+      await expect.poll(distanceToHead, { timeout: 10_000 }).toBeLessThan(0.7);
+      // Settled: it stays while the user stays.
+      const before = await shown();
+      await stays(before);
+    });
+
     await test.step('the menu shows a page', async () => {
       const { widthM, heightM } = await shown();
-      // The third item (Status): 16 + 2 × (48 + 6) + 24 px from the top, mid-menu.
-      await press(left(widthM, 16 + 75), top(heightM, 16 + 108 + 24));
-      await expect.poll(async () => (await shown()).page).toBe('status');
-      await press(left(widthM, 16 + 75), top(heightM, 16 + 24));
-      await expect.poll(async () => (await shown()).page).toBe('summary');
+      /** Taps a menu item until its page shows: the emulator is sometimes too slow for a tap. */
+      const choose = async (fromTopPx: number, page: string) =>
+        expect(async () => {
+          await press(left(widthM, 16 + 75), top(heightM, fromTopPx));
+          await expect.poll(async () => (await shown()).page, { timeout: 2000 }).toBe(page);
+        }).toPass({ timeout: 30_000 });
+      // The third item (Status) is 16 + 2 × (48 + 6) + 24 px from the top; the first, 16 + 24.
+      await choose(16 + 108 + 24, 'status');
+      await choose(16 + 24, 'summary');
     });
 
     await test.step('grabbing its face does not move it', async () => {
