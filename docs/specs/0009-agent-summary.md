@@ -26,7 +26,7 @@ in, so reading starts within a second or two.
 3. Only the requesting user sees the panel and its text. Nothing changes for anyone else.
 4. The user moves the window by grabbing it up close (a pinch with a hand, a squeeze with a
    controller), anywhere except near ✕ ▲ ▼, where a finger presses; on release it turns to
-   face them. Grabbing its bottom-right corner and pulling resizes it: the text keeps its
+   face them. Grabbing the handle just outside its bottom-right corner and pulling resizes it: the text keeps its
    size and reflows to the new width; the height sets how much shows. ✕ (top right)
    closes it. Closing only hides it; the summary is still finished and kept.
 5. While a summary is being written, the request buttons are disabled. A new request after

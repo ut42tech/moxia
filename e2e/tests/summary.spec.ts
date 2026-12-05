@@ -104,8 +104,8 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
     expect(window).not.toBeNull();
     return window!;
   };
-  // One UIKit unit is 1/1200 m; ✕ is 32 px in from the top-right corner, the handle 20 px in
-  // from the bottom-right one.
+  // One UIKit unit is 1/1200 m; ✕ is 32 px in from the top-right corner, the handle's arc 13 px
+  // out from the bottom-right one (diagonally, beyond the rounded corner).
   const px = (n: number) => n / 1200;
   /**
    * A point on the window, `right` and `up` metres from its centre and `out` toward the user:
@@ -146,7 +146,7 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
       const content = a.page.locator('[data-html-panel-content]');
       const widthBefore = await content.evaluate((e) => (e as HTMLElement).offsetWidth);
       const at = rightControllerForGrip(
-        await pointOn(before.widthM / 2 - px(20), -before.heightM / 2 + px(20), 0.01),
+        await pointOn(before.widthM / 2 + px(13), -before.heightM / 2 - px(13), 0.01),
       );
       await grabWithRightController(a.page, at);
       await moveRightController(a.page, { ...at, x: at.x + 0.1 });
