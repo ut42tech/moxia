@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Related: spec 0001 (alignment status), spec 0005 (microphone and the user's own caption),
-  spec 0007 (depth status)
+  spec 0007 (depth status), ADR 0029 (no rays)
 
 ## Goal
 
@@ -20,8 +20,8 @@ always on, partly inside the left wrist, and hard to read.
    hand itself would cover it.
 3. It follows the hand while shown, and hides when the palm turns away or the user looks
    away. Thresholds for showing and hiding differ, so it does not flicker at the edge.
-4. While shown, the right hand or controller presses its button as before. While hidden it
-   cannot be pressed.
+4. While shown, the right index finger or the right controller's tip presses its buttons
+   (no rays in mixed reality, ADR 0029). While hidden they cannot be pressed.
 5. The user's own caption (spec 0005) is part of the panel, so it shows and hides with it.
    Others still see the user's caption above their head.
 6. The page's status view (desktop, emulator, end-to-end tests) is unchanged.
@@ -32,8 +32,8 @@ always on, partly inside the left wrist, and hard to read.
       the panel beside the hand; lowering or turning the hand hides it.
 - [ ] The same with the left controller, turning its inner side toward the face.
 - [ ] The whole panel is readable: no part is inside the hand, the wrist or the controller.
-- [ ] The right index finger or controller ray presses the microphone button while the
-      panel is shown.
+- [ ] The right index finger or the right controller's tip presses the microphone button
+      while the panel is shown.
 - [ ] Looking away with the palm still up hides it; it does not flicker near the edges.
 - [ ] The show and hide thresholds are settings in one place in the client.
 

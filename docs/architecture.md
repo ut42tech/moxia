@@ -13,7 +13,8 @@
   0016 (service hosts), 0017 (room ↔ agent bindings), 0018 (sign-in pages),
   0019 (web apps), 0020 (models per job), 0021 (`cf` CLI), 0022 (`mr-web`'s flat pages), 0023 (`moxia.dev` hosts),
   0024 (one D1 per writing service), 0025 (end-to-end tests), 0026 (speech from Deepgram's API), 0027 (HTML text panels),
-  0028 (what an agent makes)
+  0028 (what an agent makes), 0029 (no rays in immersive sessions), 0030 (UIKit operates,
+  HTML draws)
 - Specs: 0001 (shared space), 0002 (rooms), 0003 (users and sign-in), 0004 (agent memory),
   0005 (speech captions and the room log), 0009 (agent summary)
 
