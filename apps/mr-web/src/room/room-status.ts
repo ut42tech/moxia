@@ -25,6 +25,8 @@ export type StatusInput = {
   summary: AgentOutput['status'] | 'none';
   /** The user's window: centre, size and page, or null while hidden; absent prints no line. */
   window?: WindowStatus | null;
+  /** The palm's button's centre, or null while hidden (spec 0010); absent prints no line. */
+  palm?: Vec3 | readonly number[] | null;
 };
 
 /** Where the user's window is, how big, and which page it shows (spec 0010). */
@@ -80,6 +82,9 @@ export function statusLines(s: StatusInput): string[] {
             ? 'window: hidden'
             : `window: ${at(s.window.position as Vec3)} ${s.window.widthM.toFixed(2)}×${s.window.heightM.toFixed(2)} ${s.window.page}`,
         ]),
+    ...(s.palm === undefined
+      ? []
+      : [s.palm === null ? 'palm button: hidden' : `palm button: ${at(s.palm as Vec3)}`]),
   ];
 }
 

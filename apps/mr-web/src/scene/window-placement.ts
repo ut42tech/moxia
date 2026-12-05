@@ -1,9 +1,13 @@
 import type { Pose, Quat, Vec3 } from '@moxia/protocol';
 import { Quaternion, Vector3 } from 'three';
 
-/** How far ahead of the eyes, on the horizontal, and how far below them (spec 0009). */
+/**
+ * How far ahead of the eyes the window's centre is, on the horizontal, and how far below the
+ * eyes its top edge is, so it sits at the chest, clear of the faces the user looks at
+ * (spec 0010).
+ */
 const AHEAD_M = 0.55;
-const BELOW_M = 0.15;
+const TOP_BELOW_M = 0.1;
 
 /**
  * The turn about the vertical that points a panel's front (+Z) at `target`, from `from`.
@@ -18,10 +22,10 @@ export function facing(from: Vec3, target: Vec3): Quat {
 }
 
 /**
- * Where the summary panel appears for a head pose (spec 0009): 0.55 m ahead along the gaze's
- * heading, 0.15 m below eye height, upright and facing the head.
+ * Where the user window of height `heightM` goes for a head pose (spec 0010): 0.55 m ahead
+ * along the gaze's heading, its top edge 0.1 m below eye height, upright and facing the head.
  */
-export function summaryPlacement(head: Pose): Pose {
+export function windowPlacement(head: Pose, heightM: number): Pose {
   const turn = new Quaternion(...head.quaternion);
   const ahead = new Vector3(0, 0, -1).applyQuaternion(turn);
   const lookingDown = ahead.y < 0;
@@ -36,6 +40,7 @@ export function summaryPlacement(head: Pose): Pose {
   }
   ahead.normalize();
   const [x, y, z] = head.position;
-  const position: Vec3 = [x + ahead.x * AHEAD_M, y - BELOW_M, z + ahead.z * AHEAD_M];
+  const below = TOP_BELOW_M + heightM / 2;
+  const position: Vec3 = [x + ahead.x * AHEAD_M, y - below, z + ahead.z * AHEAD_M];
   return { position, quaternion: facing(position, head.position) };
 }

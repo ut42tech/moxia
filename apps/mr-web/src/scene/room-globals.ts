@@ -2,6 +2,7 @@ import type { World } from '@iwsdk/core';
 import type { RoomLink } from '../room/room-link';
 import type { HtmlPanels } from './html-panel-access';
 import type { MicController } from '../speech/mic-controller';
+import type { WindowRecall } from './window-recall';
 import type { WindowReport } from './window-report';
 
 /** The room link `startScene` puts on the world, for systems (they are built by IWSDK). */
@@ -30,4 +31,11 @@ export function windowReportOf(world: World): WindowReport {
   const report = world.globals.userWindow as WindowReport | undefined;
   if (report === undefined) throw new Error('startScene did not set world.globals.userWindow');
   return report;
+}
+
+/** The palm button's request to bring the user window back (spec 0010; `startScene` sets it). */
+export function windowRecallOf(world: World): WindowRecall {
+  const recall = world.globals.windowRecall as WindowRecall | undefined;
+  if (recall === undefined) throw new Error('startScene did not set world.globals.windowRecall');
+  return recall;
 }

@@ -21,7 +21,11 @@ export function showStatus(
   document.body.append(box);
   const render = () => {
     const status = linkStatus(link, roomLabel, mic.state, depth());
-    box.textContent = statusLines({ ...status, window: windowReport.value }).join('\n');
+    box.textContent = statusLines({
+      ...status,
+      window: windowReport.value,
+      palm: windowReport.palm,
+    }).join('\n');
   };
   link.onChange(render);
   mic.onChange(render);
