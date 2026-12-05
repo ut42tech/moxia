@@ -6,6 +6,6 @@ export const AGENT_DATABASE = {
   name: 'moxia-agent',
   /** Development only: `cf d1 migrations apply` needs an ID in UUID form. Never a real database. */
   localId: '00000000-0000-4000-8000-00000000a6e7',
-  /** Not created yet: replace with the production database's ID when it is created. */
-  productionId: '00000000-0000-4000-8000-000000000000',
+  /** Created on 2026-12-05 in the account that owns moxia.dev. */
+  productionId: 'fda54b37-f2c1-4b86-a2a8-49b2936ebf69',
 } as const;

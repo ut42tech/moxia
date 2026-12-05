@@ -8,7 +8,7 @@
     "types": "cf workers types",
     "deploy": "cf deploy",
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000a6e7 --local --mode development --persist-to ../api/.cloudflare/state",
-    "db:migrate:remote": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000"
+    "db:migrate:remote": "cf d1 migrations apply fda54b37-f2c1-4b86-a2a8-49b2936ebf69"
   },
   "dependencies": {
     "@ai-sdk/provider": "^4.0.40",
