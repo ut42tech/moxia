@@ -75,6 +75,7 @@ export class ElementTexture
   paint(): void {
     const size = this.imageSize();
     if (size.width === 0 || size.height === 0) return; // not laid out yet; nothing to draw
+    if (this.capToFit(size)) return; // the browser redraws it smaller
     const resized = size.width !== this.size.width || size.height !== this.size.height;
     if (resized) this.allocate(size);
     // three keeps its GL texture in the renderer's properties under this (internal) name.
@@ -98,6 +99,21 @@ export class ElementTexture
       this.renderer.resetState();
     }
     if (resized) this.dispatchEvent({ type: 'resize', ...size });
+  }
+
+  /**
+   * Whether the image is taller than the GPU's largest texture. Then the element is capped to
+   * the CSS height that fits (in an immersive session a CSS pixel can be several device
+   * pixels), and nothing is uploaded until it is drawn again.
+   */
+  private capToFit(size: PixelSize): boolean {
+    const max = this.renderer.capabilities.maxTextureSize;
+    if (size.width <= max && size.height <= max) return false;
+    const cssHeight = this.element.offsetHeight;
+    const perCss = cssHeight > 0 ? size.height / cssHeight : 1;
+    this.element.style.maxHeight = `${Math.floor(max / perCss)}px`;
+    this.element.style.overflow = 'hidden';
+    return true;
   }
 
   /** Stops painting and frees the GL texture. */

@@ -54,15 +54,15 @@ export class SummaryPanelSystem extends createSystem({}) {
   private content!: HtmlContent;
   private view!: PanelRender;
   private resize!: HandleStore<unknown>;
-  /** Moved by the resize handle; its offset since the last frame resizes the window. */
+  /** Moved by the resize handle; its offset since the drag began sizes the window. */
   private readonly proxy = new Object3D();
-  private readonly lastProxy = new Vector3();
   private readonly size = new WindowSize();
   private readonly scroll = new SummaryScroll();
   private readonly rendered = new SummaryContent();
   private shown = false;
   private wasBusy = false;
   private wasGrabbed = false;
+  private resizing = false;
   private changed = true;
   private wired = false;
   /** What the window last laid out: `window w×h` and `content w×h`, to skip unchanged frames. */
@@ -217,19 +217,18 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.wasGrabbed = grabbed;
   }
 
-  /** The resize handle's movement since the last frame, in the window's plane, resizes it. */
+  /** The resize handle's movement since its drag began, in the window's plane, sizes it. */
   private followResize(time: number): void {
     this.resize.update(time);
-    if (this.resize.inputState.size === 0) {
+    const dragging = this.resize.inputState.size > 0;
+    if (!dragging) {
       this.proxy.position.set(0, 0, 0);
-      this.lastProxy.set(0, 0, 0);
-      return;
+    } else {
+      if (!this.resizing) this.size.begin();
+      // The proxy is a child of the scaled holder: one of its units is SCALE metres.
+      this.size.resizeTo(this.proxy.position.x * SCALE, this.proxy.position.y * SCALE);
     }
-    const dx = this.proxy.position.x - this.lastProxy.x;
-    const dy = this.proxy.position.y - this.lastProxy.y;
-    this.lastProxy.copy(this.proxy.position);
-    // The proxy is a child of the scaled holder: one of its units is SCALE metres.
-    if (dx !== 0 || dy !== 0) this.size.resizeBy(dx * SCALE, dy * SCALE);
+    this.resizing = dragging;
   }
 
   /**

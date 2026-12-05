@@ -27,7 +27,8 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 - Resizing changes only the HTML content's CSS width (text keeps its size); its height is
   natural; the window's height only sets the scroll viewport.
 - Pixels per metre: 1200 CSS px/m (today: 480 px across 0.4 m). Window size limits:
-  width 0.30–0.80 m, height 0.30–0.60 m; first shown at 0.40 × 0.36 m.
+  width 0.30–0.80 m, height 0.36–0.60 m (raised from 0.30 in review: 20 cm from ▼ to the
+  resize handle); first shown at 0.40 × 0.36 m.
 - `[data-html-panel-content]` and `[data-summary-text]` stay on the content (e2e reads them).
 - Run Vite+ through pnpm. `pnpm check && pnpm test` before each commit; `pnpm e2e` at the end.
 - The repo is public: no research notes in code, commits or docs.
