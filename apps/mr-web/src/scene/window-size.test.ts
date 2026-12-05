@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { PX_PER_M, WINDOW_LIMITS, WindowSize } from './window-size';
+import { WINDOW_LIMITS, WINDOW_START, WindowSize } from './window-size';
 
 const close = (n: number) => Math.round(n * 1000) / 1000;
+/** A known size to measure drags from. */
+const from = { widthM: 0.4, heightM: 0.36 };
 
 describe('WindowSize', () => {
-  test('starts at 0.40 × 0.36 m, 480 px wide', () => {
+  test('starts at WINDOW_START, wide enough for the menu’s labels (spec 0010)', () => {
     const size = new WindowSize();
-    expect([size.widthM, size.heightM]).toEqual([0.4, 0.36]);
-    expect(size.cssWidth).toBe(480);
+    expect([size.widthM, size.heightM]).toEqual([WINDOW_START.widthM, WINDOW_START.heightM]);
+    expect(size.widthM).toBeGreaterThanOrEqual(0.5);
   });
 
   test('pulling right and down grows', () => {
-    const size = new WindowSize();
+    const size = new WindowSize(from);
     size.begin();
     size.resizeTo(0.1, -0.05);
     expect([close(size.widthM), close(size.heightM)]).toEqual([0.5, 0.41]);
@@ -19,7 +21,7 @@ describe('WindowSize', () => {
   });
 
   test('clamps at the limits', () => {
-    const size = new WindowSize();
+    const size = new WindowSize(from);
     size.begin();
     size.resizeTo(1, -1);
     expect([size.widthM, size.heightM]).toEqual([
@@ -34,7 +36,7 @@ describe('WindowSize', () => {
   });
 
   test('a drag past the limit and back keeps the corner under the hand', () => {
-    const size = new WindowSize();
+    const size = new WindowSize(from);
     size.begin();
     size.resizeTo(0.5, 0); // the hand is 0.1 m past the 0.8 m limit
     expect(size.widthM).toBe(0.8);
@@ -45,18 +47,11 @@ describe('WindowSize', () => {
   });
 
   test('each drag starts from the size it found', () => {
-    const size = new WindowSize();
+    const size = new WindowSize(from);
     size.begin();
     size.resizeTo(0.1, 0);
     size.begin();
     size.resizeTo(0.1, -0.04);
     expect([close(size.widthM), close(size.heightM)]).toEqual([0.6, 0.4]);
-  });
-
-  test('at its smallest, the resize handle is at least 20 cm below ▼', () => {
-    // summary.uikitml: ▼ ends 126 px from the top; the handle's grab area reaches 36 px up
-    // from the bottom. IWSDK's touch hover holds until 20 cm, and touch wins over grab.
-    const gapPx = WINDOW_LIMITS.minHeightM * PX_PER_M - 36 - 126;
-    expect(gapPx).toBeGreaterThanOrEqual(0.2 * PX_PER_M);
   });
 });

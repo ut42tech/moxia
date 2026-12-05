@@ -10,8 +10,8 @@ import {
   setHeadPosition,
   moveRightController,
   releaseRightController,
-  summaryWindow,
   touchWithRightController,
+  userWindow,
 } from '../src/xr';
 
 const target = targetName(process.env);
@@ -83,34 +83,33 @@ test('one user’s summary reaches only that user', async ({ browser }) => {
 });
 
 /**
- * The summary window by hand (design 2026-12-05): in mixed reality, with no rays, a squeeze
- * on the bar under the window moves it (the window's face does not), a squeeze on the arc
- * outside its bottom-right corner resizes it, which changes the HTML content's width, a tip
- * dragging the text leaves the window where it is, and a tip presses ✕ beside the bar.
- * Positions come from the page's status line (the window's centre and size); the window
- * faces the user.
+ * The user window by hand (spec 0010): in mixed reality, with no rays, the window is there in
+ * front of the user; a controller's tip presses the menu, a squeeze on the bar under the
+ * window moves it (the window's face does not), a squeeze on the arc outside its bottom-right
+ * corner resizes it, which changes the HTML content's width, and a tip on the text or the
+ * title moves nothing. Positions come from the page's status line (the window's centre, size
+ * and page); the window faces the user.
  */
-test('the summary window is closed, moved and resized by hand', async ({ browser }) => {
+test('the user window is used by hand', async ({ browser }) => {
   test.setTimeout(120_000);
   const pair: Fixture = await signedInPair(browser, origins, target, Date.now().toString(36));
   const { a } = pair;
   const errors: string[] = [];
   a.page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   a.page.on('pageerror', (error) => errors.push(String(error)));
-  const ask = async () => {
-    await a.page.getByRole('button', { name: '要約', exact: true }).click();
-    await expect(status(a.page)).toContainText('summary window: (');
-  };
   const shown = async () => {
-    const window = await summaryWindow(a.page);
+    const window = await userWindow(a.page);
     expect(window).not.toBeNull();
     return window!;
   };
-  // One UIKit unit is 1/1200 m (summary.uikitml). The bar and ✕ are centred 36 px below the
-  // window, the bar in the middle and ✕ 118 px right of it; the resize arc is 13 px out from
-  // the bottom-right corner (diagonally, beyond the rounded corner).
+  // One UIKit unit is 1/1200 m (window.uikitml): 16 px padding, a 150 px menu (wide window)
+  // of 48 px items 6 px apart, then 12 px to the page with its 40 px header. The bar is
+  // centred 36 px below the window; the resize arc is 13 px out from the bottom-right corner
+  // (diagonally, beyond the rounded corner).
   const px = (n: number) => n / 1200;
   const below = (heightM: number) => -heightM / 2 - px(36);
+  const left = (widthM: number, fromLeftPx: number) => -widthM / 2 + px(fromLeftPx);
+  const top = (heightM: number, fromTopPx: number) => heightM / 2 - px(fromTopPx);
   /**
    * A point on the window, `right` and `up` metres from its centre and `out` toward the user:
    * the window turns about the vertical to face the head, so its axes follow from where it is.
@@ -125,23 +124,60 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
       z: c.z - right * Math.sin(yaw) + out * Math.cos(yaw),
     };
   };
+  /**
+   * Taps the point `right`, `up` from the window's centre with the tip: in to 1 cm in front
+   * of it (inside IWSDK's 2 cm press distance) and straight back. A tap, not a slow press:
+   * each emulator command takes about 0.6 s here, and IWSDK counts a click only within
+   * 0.8 s of the press.
+   */
+  const press = async (right: number, up: number) => {
+    const front = await pointOn(right, up, 0.05);
+    await moveRightController(a.page, front);
+    await a.page.waitForTimeout(200);
+    await moveRightController(a.page, await pointOn(right, up, 0.01));
+    await moveRightController(a.page, front);
+  };
+  /** Presses slowly, backing out in steps as a finger does (what follows the tip keeps up). */
+  const pressSlowly = async (right: number, up: number) =>
+    touchWithRightController(
+      a.page,
+      await pointOn(right, up, 0.05),
+      await pointOn(right, up, 0.01),
+    );
+  const stays = async (before: { position: { x: number; y: number; z: number } }) => {
+    await a.page.waitForTimeout(300);
+    const after = await shown();
+    expect(Math.abs(after.position.x - before.position.x)).toBeLessThan(0.02);
+    expect(Math.abs(after.position.y - before.position.y)).toBeLessThan(0.02);
+    expect(Math.abs(after.position.z - before.position.z)).toBeLessThan(0.02);
+  };
   try {
     await openTestRoom(pair);
-    // The 2D page's button: an emulated session is not granted html-in-canvas.
-    await ask();
+    // Outside mixed reality the window is not there until a summary is asked.
+    await expect(status(a.page)).toContainText('window: hidden');
     await enterXR(a.page);
-    // The window was placed in front of the page's camera, 1 m behind the session's origin;
-    // the head goes there, so the window is in front of it.
     await setHeadPosition(a.page, { x: 0, y: 1.6, z: 1 });
+
+    await test.step('entering mixed reality shows the window, on the Summary page', async () => {
+      await expect.poll(async () => (await userWindow(a.page))?.page).toBe('summary');
+    });
+
+    await test.step('the menu shows a page', async () => {
+      const { widthM, heightM } = await shown();
+      // The third item (Status): 16 + 2 × (48 + 6) + 24 px from the top, mid-menu.
+      await press(left(widthM, 16 + 75), top(heightM, 16 + 108 + 24));
+      await expect.poll(async () => (await shown()).page).toBe('status');
+      await press(left(widthM, 16 + 75), top(heightM, 16 + 24));
+      await expect.poll(async () => (await shown()).page).toBe('summary');
+    });
 
     await test.step('grabbing its face does not move it', async () => {
       const before = await shown();
-      const at = rightControllerForGrip(await pointOn(-before.widthM / 2 + 0.05, 0, 0.01));
+      const at = rightControllerForGrip(await pointOn(before.widthM / 2 - 0.08, -0.05, 0.01));
       await grabWithRightController(a.page, at);
       await moveRightController(a.page, { ...at, x: at.x + 0.2 });
       await releaseRightController(a.page);
-      await a.page.waitForTimeout(300);
-      expect(Math.abs((await shown()).position.x - before.position.x)).toBeLessThan(0.02);
+      await stays(before);
     });
 
     await test.step('the bar under it moves it', async () => {
@@ -157,8 +193,9 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
 
     await test.step('a finger dragging the text leaves the window where it is', async () => {
       const before = await shown();
-      const front = await pointOn(0, 0, 0.05);
-      const on = await pointOn(0, 0, -0.01);
+      const x = before.widthM / 2 - 0.12;
+      const front = await pointOn(x, -0.03, 0.05);
+      const on = await pointOn(x, -0.03, -0.01);
       await moveRightController(a.page, front);
       await a.page.waitForTimeout(200);
       await moveRightController(a.page, on);
@@ -166,10 +203,15 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
         await moveRightController(a.page, { ...on, y: on.y - 0.02 * i });
       }
       await moveRightController(a.page, { ...front, y: on.y - 0.08 });
-      await a.page.waitForTimeout(300);
-      const after = await shown();
-      expect(Math.abs(after.position.y - before.position.y)).toBeLessThan(0.02);
-      expect(Math.abs(after.position.x - before.position.x)).toBeLessThan(0.02);
+      await stays(before);
+    });
+
+    await test.step('a finger on the title leaves the window alone', async () => {
+      const before = await shown();
+      // The title starts 16 + 150 + 12 px from the left, in the 40 px header.
+      await pressSlowly(left(before.widthM, 16 + 150 + 12 + 30), top(before.heightM, 16 + 20));
+      await stays(before);
+      expect((await shown()).page).toBe('summary');
     });
 
     await test.step('the arc outside the bottom-right corner resizes it, and the HTML reflows', async () => {
@@ -193,27 +235,6 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
           ),
         )
         .toBeLessThanOrEqual(12);
-    });
-
-    await test.step('a finger on the blank left of the bar leaves the window alone', async () => {
-      const before = await shown();
-      // The spacer that keeps the bar centred mirrors ✕, 118 px left of the middle.
-      const front = await pointOn(-px(118), below(before.heightM), 0.05);
-      const behind = await pointOn(-px(118), below(before.heightM), -0.01);
-      await touchWithRightController(a.page, front, behind);
-      await a.page.waitForTimeout(300);
-      const after = await shown();
-      expect(Math.abs(after.position.x - before.position.x)).toBeLessThan(0.02);
-      expect(Math.abs(after.position.z - before.position.z)).toBeLessThan(0.02);
-    });
-
-    // Last: an emulated session cannot ask again (it is not granted html-in-canvas).
-    await test.step('✕ closes it', async () => {
-      const { heightM } = await shown();
-      const front = await pointOn(px(118), below(heightM), 0.05);
-      const behind = await pointOn(px(118), below(heightM), -0.01);
-      await touchWithRightController(a.page, front, behind);
-      await expect(status(a.page)).toContainText('summary window: hidden');
     });
 
     expect(errors).toEqual([]);

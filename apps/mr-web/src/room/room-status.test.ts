@@ -163,11 +163,16 @@ test('linkStatus reports no summary before the first output', () => {
   expect(linkStatus(done, 'r').summary).toBe('done');
 });
 
-test('the summary window’s place and size, for the end-to-end tests (design 2026-12-05)', () => {
-  expect(statusLines({ ...base, summaryWindow: null }).at(-1)).toBe('summary window: hidden');
-  const shown = { position: [0, 1.45, -0.55] as const, widthM: 0.4, heightM: 0.36 };
-  expect(statusLines({ ...base, summaryWindow: shown }).at(-1)).toBe(
-    'summary window: (0.00, 1.45, -0.55) 0.40×0.36',
+test('the user window’s place, size and page, for the end-to-end tests (spec 0010)', () => {
+  expect(statusLines({ ...base, window: null }).at(-1)).toBe('window: hidden');
+  const shown = {
+    position: [0, 1.45, -0.55] as const,
+    widthM: 0.4,
+    heightM: 0.36,
+    page: 'summary',
+  };
+  expect(statusLines({ ...base, window: shown }).at(-1)).toBe(
+    'window: (0.00, 1.45, -0.55) 0.40×0.36 summary',
   );
-  expect(statusLines(base).some((line) => line.startsWith('summary window'))).toBe(false);
+  expect(statusLines(base).some((line) => line.startsWith('window'))).toBe(false);
 });

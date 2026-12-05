@@ -3,7 +3,7 @@ import { roomUtterances } from '../src/room-log';
 import { welcomedRoom } from '../src/rooms';
 import { originsFor, targetName } from '../src/target';
 import { closePair, consoleErrors, openTestRoom, signedInPair, type Fixture } from '../src/users';
-import { enterXR, showLeftPalm } from '../src/xr';
+import { enterXR } from '../src/xr';
 
 const target = targetName(process.env);
 const origins = originsFor(target);
@@ -40,9 +40,6 @@ test('one user speaks, the other sees the caption, and the room logs it', async 
     a.page.on('pageerror', (error) => errorsOfA.push(String(error)));
     await enterXR(a.page);
     await enterXR(b.page);
-    // A's hand panel shows A's own caption as a sprite, and the right controller's ray
-    // crosses the panel.
-    await showLeftPalm(a.page);
 
     await test.step('A’s microphone is on, B’s is unavailable', async () => {
       await expect(status(a.page)).toContainText('mic: on');
@@ -56,7 +53,7 @@ test('one user speaks, the other sees the caption, and the room logs it', async 
       await expect(status(a.page)).toContainText(new RegExp(`caption: ${a.name}: .*字幕`));
     });
 
-    await test.step('A’s scene keeps running with its caption under the pointer', async () => {
+    await test.step('A’s scene keeps running while its window is there', async () => {
       // An exception in a frame stops three's render loop for good, so none may be thrown.
       await a.page.waitForTimeout(1000);
       expect(errorsOfA).toEqual([]);

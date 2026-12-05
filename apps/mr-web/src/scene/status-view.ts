@@ -1,7 +1,7 @@
 import { linkStatus, statusLines } from '../room/room-status';
 import type { RoomLink } from '../room/room-link';
 import type { MicController } from '../speech/mic-controller';
-import type { SummaryWindowReport } from './summary-window-report';
+import type { WindowReport } from './window-report';
 
 /**
  * The status as text over the page (spec 0001): for the desktop and the XR emulator, where
@@ -13,7 +13,7 @@ export function showStatus(
   roomLabel: string,
   mic: MicController,
   depth: () => boolean | null,
-  summaryWindow: SummaryWindowReport,
+  windowReport: WindowReport,
 ): void {
   const box = document.createElement('pre');
   box.style.cssText =
@@ -21,10 +21,10 @@ export function showStatus(
   document.body.append(box);
   const render = () => {
     const status = linkStatus(link, roomLabel, mic.state, depth());
-    box.textContent = statusLines({ ...status, summaryWindow: summaryWindow.value }).join('\n');
+    box.textContent = statusLines({ ...status, window: windowReport.value }).join('\n');
   };
   link.onChange(render);
   mic.onChange(render);
-  summaryWindow.onChange(render);
+  windowReport.onChange(render);
   render();
 }

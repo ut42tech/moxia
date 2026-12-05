@@ -1,12 +1,13 @@
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 /**
- * Where the summary's text is scrolled to (design 2026-12-05), in CSS pixels from the top.
+ * Where the window's text (the summary, the captions) is scrolled to (spec 0010), in CSS
+ * pixels from the top.
  * While following, the view stays at the end of the text as it streams in. Dragging the text
  * away from the end stops the following; dragging back to the end (or text that grows to fit)
  * resumes it. Pure: the window scrolls the HTML content to the result and draws `thumb`.
  */
-export class SummaryScroll {
+export class TextScroll {
   private top = 0;
   private max = 0;
   private content = 0;

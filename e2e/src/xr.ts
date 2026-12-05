@@ -126,31 +126,20 @@ export async function releaseRightController(page: Page): Promise<void> {
 }
 
 /**
- * Holds the left controller below and in front of the head with its palm side toward the
- * head, so the hand panel shows (spec 0008). The right controller's ray, pointing ahead,
- * then crosses the panel. A turn of -90° about +Y points the grip's +X (out of the palm) at
- * the head.
+ * The user window's centre, size and page from the page's status text (spec 0010), or null
+ * while hidden.
  */
-export async function showLeftPalm(page: Page): Promise<void> {
-  await dispatch(page, 'set_transform', {
-    device: 'controller-left',
-    position: { x: 0, y: 1.4, z: -0.35 },
-    orientation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  });
-}
-
-/** The summary window's centre and size from the page's status text, or null while hidden. */
-export async function summaryWindow(
+export async function userWindow(
   page: Page,
-): Promise<{ position: Vec3; widthM: number; heightM: number } | null> {
+): Promise<{ position: Vec3; widthM: number; heightM: number; page: string } | null> {
   const text = (await statusBox(page).textContent()) ?? '';
-  if (/summary window: hidden/.test(text)) return null;
-  const match = /summary window: \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) ([\d.]+)×([\d.]+)/.exec(
+  if (/^window: hidden/m.test(text)) return null;
+  const match = /^window: \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) ([\d.]+)×([\d.]+) (\w+)/m.exec(
     text,
   );
-  if (match === null) throw new Error('no summary window line in the status');
-  const [x, y, z, w, h] = match.slice(1).map(Number) as [number, number, number, number, number];
-  return { position: { x, y, z }, widthM: w, heightM: h };
+  if (match === null) throw new Error('no window line in the status');
+  const [x, y, z, w, h] = match.slice(1, 6).map(Number) as [number, number, number, number, number];
+  return { position: { x, y, z }, widthM: w, heightM: h, page: match[6]! };
 }
 
 /**

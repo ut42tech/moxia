@@ -8,25 +8,21 @@ describe('SummaryButton', () => {
     expect(new SummaryButton().next(ready)).toEqual({
       pointerEvents: 'auto',
       opacity: 1,
-      note: false,
     });
     expect(new SummaryButton().next({ ...ready, shown: false })).toEqual({
       pointerEvents: 'none',
       opacity: 1,
-      note: false,
     });
   });
 
-  test('dimmed while busy; dimmed with the note when the session cannot draw panels', () => {
+  test('dimmed while busy; dimmed when the session cannot draw panels', () => {
     expect(new SummaryButton().next({ ...ready, idle: false })).toEqual({
       pointerEvents: 'none',
       opacity: 0.4,
-      note: false,
     });
     expect(new SummaryButton().next({ ...ready, supported: false })).toEqual({
       pointerEvents: 'none',
       opacity: 0.4,
-      note: true,
     });
   });
 

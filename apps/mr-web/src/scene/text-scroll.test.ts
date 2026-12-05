@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { SummaryScroll } from './summary-scroll';
+import { TextScroll } from './text-scroll';
 
-describe('SummaryScroll', () => {
+describe('TextScroll', () => {
   test('follows the end while streaming', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(500, 300);
     expect(scroll.position).toBe(200);
     scroll.layout(800, 300);
@@ -11,7 +11,7 @@ describe('SummaryScroll', () => {
   });
 
   test('dragging the text down shows earlier text and stops following', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(800, 300);
     scroll.beginDrag();
     scroll.dragTo(-120); // the finger moved 120 px down
@@ -21,7 +21,7 @@ describe('SummaryScroll', () => {
   });
 
   test('dragging back to the end resumes following', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(800, 300);
     scroll.beginDrag();
     scroll.dragTo(-120);
@@ -32,7 +32,7 @@ describe('SummaryScroll', () => {
   });
 
   test('a drag is measured from where it began, and stays within the text', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(800, 300);
     scroll.beginDrag();
     scroll.dragTo(-1000);
@@ -45,7 +45,7 @@ describe('SummaryScroll', () => {
   });
 
   test('text that fits cannot scroll and shows no marker', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(200, 300);
     scroll.beginDrag();
     scroll.dragTo(-50);
@@ -54,7 +54,7 @@ describe('SummaryScroll', () => {
   });
 
   test('the marker shows which part of the text is visible, as fractions of the view', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(1200, 300);
     expect(scroll.thumb).toEqual({ start: 0.75, size: 0.25 });
     scroll.beginDrag();
@@ -63,7 +63,7 @@ describe('SummaryScroll', () => {
   });
 
   test('narrowing keeps the position valid', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(800, 300);
     scroll.beginDrag();
     scroll.dragTo(-240);
@@ -73,7 +73,7 @@ describe('SummaryScroll', () => {
   });
 
   test('follow() after reading back jumps to the end', () => {
-    const scroll = new SummaryScroll();
+    const scroll = new TextScroll();
     scroll.layout(800, 300);
     scroll.beginDrag();
     scroll.dragTo(-120);
