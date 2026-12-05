@@ -49,10 +49,12 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 ### Task 1: Scroll state of the summary body
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/summary-scroll.ts`
 - Test: `apps/mr-web/src/scene/summary-scroll.test.ts`
 
 **Interfaces:**
+
 - Produces: `class SummaryScroll` with
   - `constructor(stepPx = 120)`
   - `layout(contentPx: number, viewPx: number): void` — content height and viewport height
@@ -78,10 +80,12 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 ### Task 2: Window size
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/window-size.ts`
 - Test: `apps/mr-web/src/scene/window-size.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `const PX_PER_M = 1200`
   - `const WINDOW_LIMITS = { minWidthM: 0.3, maxWidthM: 0.8, minHeightM: 0.3, maxHeightM: 0.6 }`
@@ -104,11 +108,13 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 ### Task 3: No rays in immersive sessions
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/pointers.ts`
 - Test: `apps/mr-web/src/scene/pointers.test.ts`
 - Modify: `apps/mr-web/src/scene/start-scene.ts` (the `sessionstart` listener)
 
 **Interfaces:**
+
 - Produces: `function turnOffRays(input: { multiPointers: Record<'left' | 'right',
   { toggleSubPointer(kind: 'ray', enabled: boolean): boolean } > }): void`. Its doc comment
   names the ADR added in Task 6 and says how to bring rays back.
@@ -121,6 +127,7 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 ### Task 4: html-panel draws only
 
 **Files:**
+
 - Create: `apps/mr-web/src/html-panel/html-content.ts` (replaces `html-panel.ts`)
 - Test: `apps/mr-web/src/html-panel/html-content.test.ts` (replaces `html-panel.test.ts`)
 - Delete: `html-panel.ts`, `html-panel.test.ts`, `retarget.ts`, `retarget.test.ts`,
@@ -131,6 +138,7 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
   (no per-frame placement; it only puts `htmlPanels` on the world)
 
 **Interfaces:**
+
 - Consumes: `HtmlCanvasHost`, `ElementTexture` (unchanged).
 - Produces:
   - `const MAX_DRAWN_PX = 4096`
@@ -157,6 +165,7 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
 ### Task 5: The summary window on UIKit
 
 **Files:**
+
 - Create: `apps/mr-web/public/ui/summary.uikitml`
 - Rewrite: `apps/mr-web/src/scene/summary-panel.ts` (`SummaryPanelSystem`)
 - Modify: `apps/mr-web/src/scene/summary-view.tsx` (+ test): text only (no header, no
@@ -165,6 +174,7 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
   line for e2e, see below
 
 **Interfaces:**
+
 - Consumes: `SummaryScroll` (Task 1), `WindowSize`, `PX_PER_M` (Task 2), `HtmlContent`,
   `renderInto`, `htmlPanelsOf` (Task 4), `summaryPlacement`, `facing`, `SummaryContent`.
 - Produces (for e2e): status line `summary window: hidden` or
@@ -174,6 +184,7 @@ the `horizon` kit through UIKitML, `@pmndrs/handle` 6.6.32, React, Vitest, Playw
   heightM } | null`.
 
 UIKitML layout (`summary.uikitml`; ids are the contract with the system):
+
 - `window` root: background, rounded, the whole window's hit area for grabbing
   (`pointerEventsType: { deny: 'touch' }`).
 - `title`: "Summary" (ASCII).
@@ -184,6 +195,7 @@ UIKitML layout (`summary.uikitml`; ids are the contract with the system):
 - `resize` at the bottom-right corner, `:hover` brightens, `pointerEventsType: { deny: 'touch' }`.
 
 System behaviour (`SummaryPanelSystem`):
+
 - `init`: the window entity gets `PanelUI` (`summary.uikitml`), `RayInteractable` (mouse),
   `PokeInteractable`, `OneHandGrabbable` (`translate: true`, `rotate: false`, no scale).
   Create the `HtmlContent` (`className` for the text's look), render `SummaryView` into it.
@@ -209,6 +221,7 @@ System behaviour (`SummaryPanelSystem`):
 ### Task 6: End-to-end checks and documents
 
 **Files:**
+
 - Modify: `e2e/src/xr.ts` (helpers), `e2e/tests/summary.spec.ts` (new test)
 - Create: `docs/adr/0029-no-rays-in-immersive-sessions.md`,
   `docs/adr/0030-uikit-operates-html-draws.md`
@@ -218,6 +231,7 @@ System behaviour (`SummaryPanelSystem`):
   sessions), `docs/architecture.md` (html-panel draws only; ADR list to 0030)
 
 **Interfaces:**
+
 - Produces (`e2e/src/xr.ts`): `summaryWindow(page): Promise<{ position: Vec3; widthM:
   number; heightM: number } | null>` (parses the status line);
   `touchWithRightController(page, at: Vec3)` (moves the controller's tip just past `at`,

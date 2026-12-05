@@ -20,9 +20,15 @@ describe('WindowSize', () => {
   test('clamps at the limits', () => {
     const size = new WindowSize();
     size.resizeBy(1, -1);
-    expect([size.widthM, size.heightM]).toEqual([WINDOW_LIMITS.maxWidthM, WINDOW_LIMITS.maxHeightM]);
+    expect([size.widthM, size.heightM]).toEqual([
+      WINDOW_LIMITS.maxWidthM,
+      WINDOW_LIMITS.maxHeightM,
+    ]);
     size.resizeBy(-1, 1);
-    expect([size.widthM, size.heightM]).toEqual([WINDOW_LIMITS.minWidthM, WINDOW_LIMITS.minHeightM]);
+    expect([size.widthM, size.heightM]).toEqual([
+      WINDOW_LIMITS.minWidthM,
+      WINDOW_LIMITS.minHeightM,
+    ]);
   });
 
   test('a drag back from past the limit moves at once', () => {
