@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { GrabFirst, turnOffRays } from './pointers';
+import { GrabFirst, hideCursors, turnOffRays } from './pointers';
 
 describe('turnOffRays', () => {
   test('turns off both hands’ rays, in every session', () => {
@@ -90,5 +90,16 @@ describe('GrabFirst', () => {
     };
     first.update(input);
     expect(calls).toEqual(['left touch true', 'right touch true']);
+  });
+});
+
+describe('hideCursors', () => {
+  test('takes each hand’s cursor out of the scene, and tolerates an IWSDK without one', () => {
+    const removed: string[] = [];
+    const hand = (name: string) => ({
+      cursorVisual: { cursor: { removeFromParent: () => removed.push(name) } },
+    });
+    hideCursors({ xr: { multiPointers: { left: hand('left'), right: {} } } });
+    expect(removed).toEqual(['left']);
   });
 });

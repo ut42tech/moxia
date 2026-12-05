@@ -13,6 +13,23 @@ export function turnOffRays(input: PointerInput): void {
   input.xr.multiPointers.right.toggleSubPointer('ray', false);
 }
 
+/** A hand's cursor in IWSDK 1.1.0: `MultiPointer.cursorVisual.cursor` (private in its types). */
+type WithCursor = { cursorVisual?: { cursor?: { removeFromParent(): unknown } } };
+
+/**
+ * No cursor dot in immersive sessions. IWSDK draws one where any of a hand's pointers meets
+ * something, touch and grab too; with rays off it only suggests a ray that is not there.
+ * The parts a hand is near show it themselves (hover). Reads IWSDK's private `cursorVisual`;
+ * if a later IWSDK renames it, this does nothing and the cursor shows again.
+ */
+export function hideCursors(input: {
+  xr: { multiPointers: Record<'left' | 'right', unknown> };
+}): void {
+  for (const hand of [input.xr.multiPointers.left, input.xr.multiPointers.right]) {
+    (hand as WithCursor).cursorVisual?.cursor?.removeFromParent();
+  }
+}
+
 /** What of an object `GrabFirst` reads: whether it is one of the parts, or inside one. */
 type Part = { parent: Part | null };
 type SubPointer = {

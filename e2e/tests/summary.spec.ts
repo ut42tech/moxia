@@ -195,6 +195,18 @@ test('the summary window is closed, moved and resized by hand', async ({ browser
         .toBeLessThanOrEqual(12);
     });
 
+    await test.step('a finger on the blank left of the bar leaves the window alone', async () => {
+      const before = await shown();
+      // The spacer that keeps the bar centred mirrors ✕, 118 px left of the middle.
+      const front = await pointOn(-px(118), below(before.heightM), 0.05);
+      const behind = await pointOn(-px(118), below(before.heightM), -0.01);
+      await touchWithRightController(a.page, front, behind);
+      await a.page.waitForTimeout(300);
+      const after = await shown();
+      expect(Math.abs(after.position.x - before.position.x)).toBeLessThan(0.02);
+      expect(Math.abs(after.position.z - before.position.z)).toBeLessThan(0.02);
+    });
+
     // Last: an emulated session cannot ask again (it is not granted html-in-canvas).
     await test.step('✕ closes it', async () => {
       const { heightM } = await shown();

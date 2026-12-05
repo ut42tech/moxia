@@ -163,22 +163,24 @@ export class SummaryPanelSystem extends createSystem({}) {
       src: this.content.texture as Texture,
       keepAspectRatio: false,
     });
-    this.element(document, 'root').setProperties({ anchorX: 'left', anchorY: 'top' });
-    // Who takes what (inherited, own value first). The frame and title take neither touch
-    // nor grab, so the window is never grabbed by its face; the text takes a finger (to drag
-    // it); the bar and the resize arc take only a grab; ✕ takes both.
-    this.element(document, 'window').setProperties({
+    // Who takes what (inherited, own value first). By default nothing takes touch or grab:
+    // the frame, the title and the gaps around the bar are never pressed or grabbed. The text
+    // takes a finger (to drag it); the bar and the resize arc take only a grab; ✕ takes both.
+    const root = this.element(document, 'root');
+    root.setProperties({
+      anchorX: 'left',
+      anchorY: 'top',
       pointerEventsType: { deny: ['touch', 'grab'] },
     });
     this.element(document, 'body').setProperties({ pointerEventsType: { deny: 'grab' } });
     this.element(document, 'bar').setProperties({ pointerEventsType: { deny: 'touch' } });
     this.element(document, 'resize').setProperties({ pointerEventsType: { deny: 'touch' } });
-    const close = this.element(document, 'close');
-    close.setProperties({ pointerEventsType: 'all' });
-    // A press on ✕ must not reach the window's grab handle (GrabSystem binds it to the
-    // window's object and takes any pointer but the ray): it would hold the window on the
-    // fingertip, which then never leaves ✕, so the press never ends.
-    this.listen(close, 'pointerdown', (event) => event.stopPropagation());
+    this.element(document, 'close').setProperties({ pointerEventsType: 'all' });
+    // No press reaches GrabSystem's handle on the window's object, which takes any pointer
+    // but the ray and would hold the window on it: on a fingertip it never lets go, since the
+    // window follows the finger. The grab component is there only so the grab pointer finds
+    // the window; the bar's own handle moves it.
+    this.listen(root, 'pointerdown', (event) => event.stopPropagation());
     this.on(document, 'close', () => this.hide());
     // A hand near the bar: its mark thickens, as Horizon OS's does.
     const mark = this.element(document, 'bar-mark');
@@ -250,7 +252,7 @@ export class SummaryPanelSystem extends createSystem({}) {
   /** A hidden window refuses every pointer (pointers reach hidden objects). */
   private setInteractive(document: Document, on: boolean): void {
     const value = on ? 'auto' : 'none';
-    for (const id of ['window', 'body', 'bar', 'close', 'resize']) {
+    for (const id of ['root', 'window', 'body', 'bar', 'close', 'resize']) {
       this.element(document, id).setProperties({ pointerEvents: value });
     }
   }

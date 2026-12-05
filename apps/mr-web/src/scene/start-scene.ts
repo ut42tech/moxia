@@ -15,7 +15,7 @@ import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
 import { SummaryControl, type SceneControls } from './scene-controls';
-import { turnOffRays } from './pointers';
+import { hideCursors, turnOffRays } from './pointers';
 import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
 import { htmlPanelsOf } from './room-globals';
 import { StatusPanelSystem } from './status-panel';
@@ -100,6 +100,7 @@ export async function startScene(
   const xr = world.renderer.xr;
   xr.addEventListener('sessionstart', () => {
     turnOffRays(world.input);
+    hideCursors(world.input);
     entry.setActive(true);
     link.startSession(xr.getReferenceSpace() as SpaceSource | null);
     // Spec 0005: on when the browser allows it here; otherwise the panel's button.
