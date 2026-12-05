@@ -14,6 +14,7 @@ import { sessionDepth } from './depth';
 import { CaptionSprite } from './caption-sprite';
 import { PalmRule } from './palm-rule';
 import { htmlPanelsOf, micOf, roomLinkOf } from './room-globals';
+import { SummaryButton } from './summary-button';
 
 /** The panel is 400 UIKit units (4 m) wide; this makes it 12 cm. */
 const SCALE = 0.03;
@@ -53,8 +54,7 @@ export class StatusPanelSystem extends createSystem({
   /** Whether the panel shows now, and whether its button was last set to take presses. */
   private shown = false;
   private pressable: boolean | null = null;
-  /** The summary button's last state: takes presses, and whether the session can show it. */
-  private summary: { pressable: boolean; supported: boolean } | null = null;
+  private readonly summary = new SummaryButton();
   private readonly at = { hand: new Vector3(), head: new Vector3(), dir: new Vector3() };
   private readonly turn = new Quaternion();
 
@@ -138,24 +138,16 @@ export class StatusPanelSystem extends createSystem({
     return this.panel.getValue(PanelDocument, 'document') as Document | undefined;
   }
 
-  /**
-   * The summary button (spec 0009): takes presses while the panel shows, no summary is being
-   * written and the session can draw the summary panel; dimmed otherwise. The note under it
-   * says why when the session cannot.
-   */
+  /** The summary button and the note under it (spec 0009), when what they show changes. */
   private summaryButton(document: Document, idle: boolean): void {
-    const supported = htmlPanelsOf(this.world).supportedInSession();
-    const pressable = this.shown && idle && supported;
-    if (this.summary?.pressable === pressable && this.summary.supported === supported) return;
     const button = document.getElementById('summary-request');
     const note = document.getElementById('summary-note');
     if (button === undefined || note === undefined) return;
-    button.setProperties({
-      pointerEvents: pressable ? 'auto' : 'none',
-      opacity: idle && supported ? 1 : 0.4,
-    });
-    note.setProperties({ display: supported ? 'none' : 'flex' });
-    this.summary = { pressable, supported };
+    const supported = htmlPanelsOf(this.world).supportedInSession();
+    const look = this.summary.next({ shown: this.shown, idle, supported });
+    if (look === null) return;
+    button.setProperties({ pointerEvents: look.pointerEvents, opacity: look.opacity });
+    note.setProperties({ display: look.note ? 'flex' : 'none' });
   }
 
   /** The microphone and summary buttons, once the document exists. */

@@ -15,7 +15,8 @@ import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
 import { SummaryControl, type SceneControls } from './scene-controls';
-import { granted, requestSessionFeatures, SESSION_FEATURES } from './session-features';
+import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
+import { htmlPanelsOf } from './room-globals';
 import { StatusPanelSystem } from './status-panel';
 import { SummaryPanelSystem } from './summary-panel';
 import { TestObjectSystem } from './test-object';
@@ -104,9 +105,8 @@ export async function startScene(
     mic.stop();
     link.endSession();
   });
-  const summary = new SummaryControl(link, () => {
-    const session = xr.getSession();
-    return session !== null && !granted(session, 'html-in-canvas');
-  });
+  // The page keys on the session's grant only (see HtmlPanels), so desktop browsers keep it.
+  const panels = htmlPanelsOf(world);
+  const summary = new SummaryControl(link, () => !panels.sessionGranted());
   return { entry, summary };
 }

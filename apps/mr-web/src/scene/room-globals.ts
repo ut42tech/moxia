@@ -1,6 +1,6 @@
 import type { World } from '@iwsdk/core';
 import type { RoomLink } from '../room/room-link';
-import type { HtmlPanels } from './html-panels';
+import type { HtmlPanels } from './html-panel-access';
 import type { MicController } from '../speech/mic-controller';
 
 /** The room link `startScene` puts on the world, for systems (they are built by IWSDK). */
