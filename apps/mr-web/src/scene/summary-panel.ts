@@ -32,19 +32,19 @@ const CHROME = { padding: 16, controls: 32, gap: 12, title: 32, titleGap: 8 };
 /** UIKit's unit is 1 cm; this makes one unit one CSS px of the drawn HTML. */
 const SCALE = 100 / PX_PER_M;
 
+type Listener = (event: { stopPropagation(): void }) => void;
 type Element = {
   setProperties(props: Record<string, unknown>): void;
-  addEventListener(type: 'click', listener: () => void): void;
-  removeEventListener(type: 'click', listener: () => void): void;
+  addEventListener(type: 'click' | 'pointerdown', listener: Listener): void;
+  removeEventListener(type: 'click' | 'pointerdown', listener: Listener): void;
 };
-type ScrollElement = Element & { scrollPosition: { value: [number, number] } };
 type Document = { getElementById(id: string): unknown };
 
 /**
  * The user's summary window (spec 0009, design 2026-12-05): one UIKit panel shown in front
  * of the user when they ask for a summary. Its body shows the HTML content (drawn only, ADR
- * 0030) as an image in a scroll container that follows the text as it streams; ✕ hides it,
- * ▲▼ scroll. It is moved by grabbing it up close (not near ✕▲▼, where a finger presses) and
+ * 0030) as an image of its visible part; the HTML scrolls itself (never clipped by UIKit:
+ * see `HtmlContent`) and follows the text as it streams; ✕ hides it, ▲▼ scroll. It is moved by grabbing it up close (not near ✕▲▼, where a finger presses) and
  * turns to face the user on release; its bottom-right corner resizes it, which changes only
  * the content's width. Never synced: only this user sees it.
  */
@@ -67,6 +67,8 @@ export class SummaryPanelSystem extends createSystem({}) {
   private wired = false;
   /** What the window last laid out: `window w×h` and `content w×h`, to skip unchanged frames. */
   private laidOut = '';
+  /** Where the HTML was last scrolled to, in CSS px. */
+  private scrolledTo = -1;
   private readonly at = { head: new Vector3(), centre: new Vector3(), offset: new Vector3() };
   private readonly turn = new Quaternion();
 
@@ -83,7 +85,7 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.entity.addComponent(PokeInteractable);
     this.entity.addComponent(OneHandGrabbable, { translate: true, rotate: false });
 
-    this.content = htmlPanelsOf(this.world).create({ className: 'rounded-xl' });
+    this.content = htmlPanelsOf(this.world).create({ className: 'rounded-xl bg-card' });
     this.view = renderInto(this.content, null);
     this.resize = new HandleStore(this.proxy, () => ({
       rotate: false,
@@ -134,8 +136,6 @@ export class SummaryPanelSystem extends createSystem({}) {
       src: this.content.texture as Texture,
       keepAspectRatio: false,
     });
-    // UIKit's scroll container would drag-scroll on a pinch and swallow the grab.
-    this.element(document, 'body').setProperties({ pointerEvents: 'none' });
     // A finger near ✕▲▼ presses; anywhere else on the window it does nothing, so the hand
     // grabs. The resize handle is grabbed too, never touched.
     this.element(document, 'window').setProperties({
@@ -143,7 +143,14 @@ export class SummaryPanelSystem extends createSystem({}) {
       anchorY: 'top',
       pointerEventsType: { deny: 'touch' },
     });
-    this.element(document, 'controls').setProperties({ pointerEventsType: 'all' });
+    const controls = this.element(document, 'controls');
+    controls.setProperties({ pointerEventsType: 'all' });
+    // A press must not reach the window's grab handle (GrabSystem binds it to the window's
+    // object and takes any pointer but the ray): it would hold the window on the fingertip,
+    // which then never leaves the button, so the press never ends.
+    const keepPress: Listener = (event) => event.stopPropagation();
+    controls.addEventListener('pointerdown', keepPress);
+    this.cleanupFuncs.push(() => controls.removeEventListener('pointerdown', keepPress));
     this.on(document, 'close', () => this.hide());
     this.on(document, 'up', () => this.scroll.up());
     this.on(document, 'down', () => this.scroll.down());
@@ -184,6 +191,7 @@ export class SummaryPanelSystem extends createSystem({}) {
     this.shown = true;
     this.holder.visible = true;
     this.laidOut = '';
+    this.scrolledTo = -1;
     const document = this.document();
     if (document !== undefined) this.setInteractive(document, true);
   }
@@ -232,28 +240,30 @@ export class SummaryPanelSystem extends createSystem({}) {
   }
 
   /**
-   * Sizes the window and the content from `size` (only the width reaches the HTML), the
-   * image from the content's layout, and the scroll position from both, when any changed.
+   * Sizes the window from `size`, the HTML's visible part to the window's body (the image
+   * shows exactly that part, unclipped), and scrolls the HTML from its height, when any changed.
    */
   private layout(document: Document): void {
     const windowPx = { width: this.size.widthM * PX_PER_M, height: this.size.heightM * PX_PER_M };
     const contentWidth = Math.round(
       windowPx.width - CHROME.padding * 2 - CHROME.gap - CHROME.controls,
     );
-    const viewHeight = windowPx.height - CHROME.padding * 2 - CHROME.title - CHROME.titleGap;
-    this.content.setWidth(contentWidth);
+    const viewHeight = Math.round(
+      windowPx.height - CHROME.padding * 2 - CHROME.title - CHROME.titleGap,
+    );
+    this.content.setSize(contentWidth, viewHeight);
     const laid = this.content.layoutSize();
     const key = `${windowPx.width}x${windowPx.height} ${laid.width}x${laid.height}`;
-    const before = this.scroll.position;
-    this.scroll.layout(laid.height, viewHeight);
+    this.scroll.layout(this.content.contentHeight(), laid.height);
     if (key !== this.laidOut) {
       this.laidOut = key;
       this.element(document, 'window').setProperties(windowPx);
       this.element(document, 'image').setProperties({ width: laid.width, height: laid.height });
     }
-    const body = this.element<ScrollElement>(document, 'body');
-    if (body.scrollPosition.value[1] !== this.scroll.position || before !== this.scroll.position) {
-      body.scrollPosition.value = [0, this.scroll.position];
+    if (this.scrolledTo !== this.scroll.position) {
+      this.scrolledTo = this.scroll.position;
+      this.content.scrollTo(this.scroll.position);
+      htmlPanelsOf(this.world).host.requestPaint();
     }
     this.element(document, 'up').setProperties({
       opacity: this.scroll.canUp ? 1 : 0.35,

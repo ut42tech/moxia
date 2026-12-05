@@ -167,6 +167,17 @@ export async function touchWithRightController(
   await move(front);
   await page.waitForTimeout(200);
   await move(behind);
-  await page.waitForTimeout(200);
-  await move(front);
+  await page.waitForTimeout(50);
+  // Back out in steps, as a finger does: something that follows the tip (as a grab would)
+  // keeps up and is never left. The first step already leaves the surface, so a press ends
+  // within pointer-events' 300 ms from press to release for a click.
+  const steps = 4;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    await move({
+      x: behind.x + (front.x - behind.x) * t,
+      y: behind.y + (front.y - behind.y) * t,
+      z: behind.z + (front.z - behind.z) * t,
+    });
+  }
 }

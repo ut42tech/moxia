@@ -2,7 +2,7 @@
  * Where the summary's text is scrolled to (design 2026-12-05), in CSS pixels from the top.
  * While following, the view stays at the end of the text as it streams in. ▲ stops the
  * following; scrolling back to the end (▼, or text that grows to fit) resumes it. Pure: the
- * window sets the result on its UIKit scroll container.
+ * window scrolls the HTML content to the result.
  */
 export class SummaryScroll {
   private top = 0;

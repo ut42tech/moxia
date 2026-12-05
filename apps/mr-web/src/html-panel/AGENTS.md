@@ -20,11 +20,14 @@ or `src/speech`. It may import `three` and `react`. Import three from `'three'`.
   when its size changes, so whatever shows it keeps showing it.
 - `html-content.ts`: `HtmlContent`: `element` (the nested `drawable`,
   `data-html-panel-content`, the only element drawn) inside a root that is the canvas's
-  direct child (no transform, `pointer-events: none`), and its `texture`. `setWidth(px)` lays
-  it out at a CSS width; its height is natural, capped at `MAX_DRAWN_PX`. `layoutSize()` is
-  the CSS layout size, never the drawn image's pixel size (in an immersive session the
-  canvas's pixel scale differs between x and y). `onLayout` hears of new widths and new
-  drawn sizes.
+  direct child (no transform, `pointer-events: none`), and its `texture`. `setSize(w, h)` lays
+  out the visible part at a CSS size; taller content is scrolled by code (`scrollTo`,
+  `contentHeight()`), so only what shows is drawn and the texture is never clipped. Do not
+  clip drawn HTML with UIKit's `overflow` (or any three clipping planes): IWSDK renders both
+  eyes in one pass (multiview), three projects clipping planes with one camera, and the
+  clipped edges then sit at a different place in each eye. `layoutSize()` is the CSS layout
+  size, never the drawn image's pixel size (in an immersive session the canvas's pixel scale
+  differs between x and y).
 - `react.tsx`: `renderInto(content, node)`, a React root on `content.element`. Unmount it
   (`PanelRender.unmount`) before `HtmlContent.dispose`, which removes the elements React
   renders into.

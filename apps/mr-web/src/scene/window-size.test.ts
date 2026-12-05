@@ -54,9 +54,9 @@ describe('WindowSize', () => {
   });
 
   test('at its smallest, the resize handle is at least 20 cm below ▼', () => {
-    // summary.uikitml: ▼ ends 126 px from the top; the handle's grab area reaches 56 px up
+    // summary.uikitml: ▼ ends 126 px from the top; the handle's grab area reaches 36 px up
     // from the bottom. IWSDK's touch hover holds until 20 cm, and touch wins over grab.
-    const gapPx = WINDOW_LIMITS.minHeightM * PX_PER_M - 56 - 126;
+    const gapPx = WINDOW_LIMITS.minHeightM * PX_PER_M - 36 - 126;
     expect(gapPx).toBeGreaterThanOrEqual(0.2 * PX_PER_M);
   });
 });

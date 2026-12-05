@@ -183,24 +183,36 @@ Panel structure:
 ```
  ╭──────────────────────────────(✕)   ✕ at the top-right corner
  │ Summary                       ▲ │   ▲▼ stacked below it on the right edge
- │ text (HTML image in a UIKit     ▼ │
- │   scroll container)                │
+ │ text (HTML image of the         ▼ │
+ │   visible part; HTML scrolls)      │
  │ ...                                │
- ╰───────────────────────────────◢    bottom-right: grab and pull to resize
+ ╰────────────────────────────────╯
+                                    ◢  just outside the bottom-right: grab and pull to resize
    the window: grab it up close to move it (except near ✕ ▲▼)
 ```
 
-- **Body**: a UIKit container with `overflow: 'scroll'`; inside it an `Image` whose `src` is
-  the HTML content's texture and whose size is the content's CSS size (window width at the
-  fixed pixels-per-metre; natural height).
+- **Body**: an `Image` whose `src` is the HTML content's texture and whose size is the
+  content's CSS size: the body's width and height at the fixed pixels-per-metre. The HTML
+  element has that fixed size and scrolls itself (`scrollTop`, set by code: display state,
+  not input, so ADR 0030 holds); only its visible part is drawn.
+- **No UIKit clipping** (changed after the headset check, 2026-12-05): a UIKit scroll container
+  clips with three's clipping planes, which three projects with one camera while IWSDK draws
+  both eyes in one pass (multiview, always on). The clipped edges then sit at a different
+  place in each eye and the text looked set back behind the window. So nothing in the window
+  has `overflow`.
 - **Width change** → the content's CSS width changes → the browser reflows and repaints →
-  the texture is reallocated at the new size → the `Image` takes the new size. Height changes
-  only resize the scroll container.
+  the texture is reallocated at the new size → the `Image` takes the new size. A height
+  change does the same with the visible height.
 - **✕**: hides the window (spec 0009: closing only hides).
-- **▲▼**: change the container's scroll position by a few lines; follow-the-end as in Goals.
+- **▲▼**: scroll the HTML by a few lines; follow-the-end as in Goals. Their `pointerdown`
+  stops at the buttons: `GrabSystem`'s handle on the window takes any pointer but the ray,
+  and a press reaching it held the window on the fingertip, so the press never ended
+  (found on the headset, 2026-12-05).
 - **Move**: the window entity is `OneHandGrabbable` (translate only, no rotate). When the
   grab ends (the `Grabbed` tag goes), the window turns to face the user.
-- **Resize**: the bottom-right handle is grabbable through a proxy (see Constraints); it
+- **Resize**: the handle is an arc just outside the window's bottom-right corner (concentric
+  with its rounded corner; changed after the headset check, 2026-12-05, from a mark inside
+  the window). It is grabbable through a proxy (see Constraints); it
   resizes about the window's top-left corner or its centre (builder's choice, whichever feels
   steadier), clamped. Its distance to ▼ stays above 20 cm at the minimum size, so the
   minimum height follows from the button layout.

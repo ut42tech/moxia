@@ -1,12 +1,15 @@
 <!--
   The summary window (spec 0009, design 2026-12-05). One UIKit unit is one CSS pixel of the
   drawn HTML: src/scene/summary-panel.ts scales the window to PX_PER_M and sets the window's
-  and the body's sizes, the image's texture and size, the body's scroll position, and which
-  parts take touch. ASCII only (UIKit's font has no Japanese glyphs); the text is the HTML.
+  and the image's sizes, the image's texture, and which parts take touch. Nothing here clips
+  (no overflow): the HTML scrolls itself, and the image is its visible part. ASCII only
+  (UIKit's font has no Japanese glyphs); the text is the HTML.
 
   ✕ (close), ▲ and ▼ are together at the top right; the resize handle is at the bottom right,
-  far from them, because a finger near a pressable part is a press, never a grab. Its grab
-  area (64 px) is larger than its mark: a hand grabs from the palm, not the fingertips.
+  far from them, because a finger near a pressable part is a press, never a grab. The handle
+  is an arc just outside the window's rounded corner (10 px out, concentric with it); its
+  grab area (72 px, half outside the window) is larger than the arc: a hand grabs from the
+  palm, not the fingertips.
 -->
 <style>
   .window {
@@ -44,8 +47,6 @@
 
   .body {
     flex-grow: 1;
-    overflow: scroll;
-    border-radius: 12px;
   }
 
   .controls {
@@ -80,12 +81,13 @@
 
   .resize {
     position-type: absolute;
-    position-right: -8px;
-    position-bottom: -8px;
-    width: 64px;
-    height: 64px;
-    border-radius: 24px;
-    padding: 14px;
+    position-right: -36px;
+    position-bottom: -36px;
+    width: 72px;
+    height: 72px;
+    border-radius: 36px;
+    padding-right: 20px;
+    padding-bottom: 20px;
     align-items: flex-end;
     justify-content: flex-end;
     background-color: rgba(236, 238, 242, 0.02);
@@ -96,11 +98,11 @@
   }
 
   .resize-mark {
-    width: 32px;
-    height: 32px;
+    width: 52px;
+    height: 52px;
     border-right-width: 6px;
     border-bottom-width: 6px;
-    border-bottom-right-radius: 16px;
+    border-bottom-right-radius: 40px;
     border-color: #b4b7bf;
   }
 </style>

@@ -2,7 +2,7 @@ import type { WebGLRenderer } from 'three';
 import { expect, test, vi } from 'vite-plus/test';
 import { HtmlCanvasHost } from './canvas-host';
 import { ElementTexture } from './element-texture';
-import { HtmlContent, MAX_DRAWN_PX } from './html-content';
+import { HtmlContent } from './html-content';
 
 /** A renderer with just what ElementTexture uses: it "allocates" and "uploads" nothing. */
 function fakeRenderer() {
@@ -25,7 +25,10 @@ function fakeRenderer() {
  * Content on a canvas whose drawn image of it is `image` device px (in an immersive session
  * the canvas's pixel scale can differ between x and y) and whose CSS layout is `layout`.
  */
-function setup(layout = { width: 600, height: 400 }, image = { width: 1600, height: 300 }) {
+function setup(
+  layout = { width: 600, height: 400, scrollHeight: 900 },
+  image = { width: 1600, height: 300 },
+) {
   const canvas = document.createElement('canvas') as HTMLCanvasElement & Record<string, unknown>;
   canvas.requestPaint = vi.fn();
   canvas.getElementImageDefaultSize = () => ({ ...image });
@@ -34,6 +37,7 @@ function setup(layout = { width: 600, height: 400 }, image = { width: 1600, heig
   });
   Object.defineProperty(content.element, 'offsetWidth', { get: () => layout.width });
   Object.defineProperty(content.element, 'offsetHeight', { get: () => layout.height });
+  Object.defineProperty(content.element, 'scrollHeight', { get: () => layout.scrollHeight });
   return { canvas, content };
 }
 
@@ -55,10 +59,12 @@ test('the canvas no longer opts into XR input routing', () => {
   expect(canvas.hasAttribute('layoutsubtree')).toBe(false);
 });
 
-test('setWidth sets the CSS width', () => {
+test('setSize sets the CSS size of the visible part', () => {
   const { content } = setup();
-  content.setWidth(600);
+  content.setSize(600, 400);
   expect(content.element.style.width).toBe('600px');
+  expect(content.element.style.height).toBe('400px');
+  expect(content.element.style.overflow).toBe('hidden');
 });
 
 test('the size is the CSS layout, never the drawn image’s pixel aspect', () => {
@@ -66,9 +72,15 @@ test('the size is the CSS layout, never the drawn image’s pixel aspect', () =>
   expect(content.layoutSize()).toEqual({ width: 600, height: 400 });
 });
 
-test('a very tall text is clamped to what a texture can hold', () => {
-  const { content } = setup({ width: 600, height: 5000 });
-  expect(content.layoutSize().height).toBe(MAX_DRAWN_PX);
+test('the content height is all of the text, also the part not shown', () => {
+  const { content } = setup();
+  expect(content.contentHeight()).toBe(900);
+});
+
+test('scrollTo scrolls the element itself, so only the visible part is drawn', () => {
+  const { content } = setup();
+  content.scrollTo(250);
+  expect(content.element.scrollTop).toBe(250);
 });
 
 test('dispose removes the elements', () => {
