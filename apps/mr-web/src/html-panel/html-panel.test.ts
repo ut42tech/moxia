@@ -115,6 +115,7 @@ test('syncXr(identity) maps CSS px onto the plane: 0.4 m / 640 px, top-left at (
   const m = transformOf(panel);
   expect(m[0]).toBeCloseTo(0.000625, 9); // x: one CSS px to the right
   expect(m[5]).toBeCloseTo(-0.000625, 9); // y: CSS y runs down, the plane's y up
+  expect(m[10]).toBe(1); // z: the plane's own, unscaled
   expect([m[12], m[13], m[14]]).toEqual([-0.2, 0.09375, 0]); // the content's top-left corner
   expect(panel.root.style.transformOrigin).toMatch(/^0(px)? 0(px)?$/);
 });
@@ -126,13 +127,18 @@ test('syncXr composes local ← world, the plane’s world matrix, then px → p
   scene.position.set(0, 1, 0);
   scene.add(panel.object);
   panel.object.position.set(0, 0.5, -1);
-  const localFromWorld = new Matrix4().makeTranslation(0, -1.6, 0);
+  // `local` is turned 90° about y from world and 1.6 m lower: (x, y, z) → (z, y - 1.6, -x).
+  const localFromWorld = new Matrix4().makeRotationY(Math.PI / 2).setPosition(0, -1.6, 0);
   panel.syncXr(localFromWorld);
   const m = transformOf(panel);
-  // World matrices are brought up to date first: top-left at (-0.2, 1 + 0.5 + h/2 - 1.6, -1).
-  expect(m[12]).toBeCloseTo(-0.2, 9);
+  // The CSS x axis, the plane's +x in world, is turned to -z in local.
+  expect(m[0]).toBeCloseTo(0, 9);
+  expect(m[2]).toBeCloseTo(-0.000625, 9);
+  // World matrices are brought up to date first: the top-left corner is
+  // (-0.2, 1 + 0.5 + h/2, -1) in world, so (-1, 1.59375 - 1.6, 0.2) in local.
+  expect(m[12]).toBeCloseTo(-1, 9);
   expect(m[13]).toBeCloseTo(-0.00625, 9);
-  expect(m[14]).toBeCloseTo(-1, 9);
+  expect(m[14]).toBeCloseTo(0.2, 9);
 });
 
 test('syncXr skips the DOM write when the transform did not change', () => {
