@@ -2,9 +2,10 @@
 
 - Status: Accepted. The layout below exists, and every part runs and is wired. Sign-in
   (spec 0003) and the room list (spec 0002) work, co-located headsets share one space
-  (spec 0001), and speech becomes captions and the room log (spec 0005); other features
-  are being added.
-- Date: 2026-11-27
+  (spec 0001), speech becomes captions and the room log (spec 0005), and a user's agent
+  summarizes the conversation for that user on request (spec 0009); other features are
+  being added.
+- Date: 2026-12-05
 - Decisions: ADR 0003 (shared space), 0004 (Cloudflare), 0005 (monorepo layout),
   0006 (toolchain), 0007 (AI access), 0008 (protocol), 0009 (speech to text),
   0010 (Durable Objects and data placement), 0011 (CI/CD), 0012 (auth service),
@@ -81,9 +82,8 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
    room coordinates.
 6. **Public is synced, private is not.** The room owns and broadcasts public content.
    Private content is never in the room's state or log; it lives in its user's client and
-   in what that user's agent keeps (ADR 0028). The room passes private intents to that
-   client and nowhere else.
-   The room relays private messages and keeps none of them.
+   in what that user's agent keeps (ADR 0028). The room relays private messages to that
+   user's clients and nowhere else, and keeps none of them.
 7. **An agent makes nothing public on its own.** Its public intent is a proposal that goes
    to its user's client first; the room broadcasts it only after the user approves it. A
    user may turn on auto mode (off by default): the agent then shares without asking what

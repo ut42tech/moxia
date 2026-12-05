@@ -153,8 +153,9 @@ mr-web ◀── agent-output {requestId, …} ──────┴────
   database later.
 - One request at a time per user and room, without cancellation (designer's call, to keep
   the protocol and table to `streaming | done | error`): while a summary streams, the
-  client's request buttons are disabled, and the room ignores a second request from the
-  same user in the same room until the first is `done` or `error`. Closing the panel only
+  client's request buttons are disabled, and the room refuses a second request from the
+  same user in the same room until the first is `done` or `error` (answering only the asking
+  socket with `error`). Closing the panel only
   hides it; the agent finishes and keeps the output. A new request after that reuses the
   one panel and replaces its text.
 
@@ -169,11 +170,13 @@ mr-web ◀── agent-output {requestId, …} ──────┴────
 ```
 src/room/agent-outputs.ts     state: outputs by requestId (no DOM, no IWSDK)
 src/html-panel/               HTML drawn into the scene; knows nothing of summaries
-  surface.ts                  a drawable root on the renderer's canvas + its content element;
-                              size following; XR transform each frame
+  surface.ts                  (built as html-panel.ts) a drawable root on the renderer's
+                              canvas + its content element; size following; XR transform
+                              each frame
   element-texture.ts          uploads the content element into a three texture on paint
-  pointer.ts                  re-dispatches the browser's trusted events from the root to the
-                              deepest element at that point (see "Input" below)
+  pointer.ts                  (built as retarget.ts) re-dispatches the browser's trusted
+                              events from the root to the deepest element at that point
+                              (see "Input" below)
   react.tsx                   renders React into the content element
 src/scene/summary-panel.ts    IWSDK system: placement, the bar, close, one panel per user
 src/scene/html-feature.ts     adds 'html-in-canvas' to every session (as shared-feature.ts

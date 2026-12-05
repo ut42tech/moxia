@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Amends: 0010 (where the kept tables live), architecture rules 3 and 6
+- Related: ADR 0010, 0015, 0024; changes architecture rules 3 and 6
 
 ## Context
 
@@ -22,7 +22,8 @@ private content without saying it keeps none.
   what the agent distils about its user after a room.
 - **Storage**: a new D1 database `moxia-agent`, written only by the agent (ADR 0024). Table
   `agent_outputs`: id (the request id), user_id, room_id, kind (`summary`), requested_at,
-  completed_at, status, text, model. ADR 0015's `agent_memory` will live in the same
+  completed_at, status, text, model, keyed by (user_id, id): the client picks the request
+  id, so it is unique only within one user's outputs. ADR 0015's `agent_memory` will live in the same
   database later.
 - **Delivery (approach A)**: the agent pushes text to its user through the room. It calls
   `RoomRpc.deliver(roomId, userId, output)` with batched updates (about every 150 ms); the
@@ -31,8 +32,8 @@ private content without saying it keeps none.
   carries the full text so far, so a lost or reordered message costs nothing.
 - **Sharing is pasting.** Making a private output public will copy it into the room as a
   shared item, attributed to the user who shared it (rule 7). Not in this feature.
-- When an operator removes a room, the outputs made from it are deleted with its memories
-  (spec 0004).
+- Deleting the outputs made in a room, with its memories, when an operator removes the room
+  is planned (spec 0004, open question), not built.
 
 ## Alternatives
 

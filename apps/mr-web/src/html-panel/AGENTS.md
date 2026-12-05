@@ -24,10 +24,14 @@ or `src/speech`. It may import `three` and `react`. Import three from `'three'`.
   default). The panel owns its `ElementTexture` and `Retargeter`; `dispose()` frees all of it.
 - `retarget.ts`: `Retargeter` re-dispatches events that arrive at the root to the deepest
   content element under the point (`deepestAt` over `layoutBoxes`, from `offset*` values, which
-  ignore the root's transform). A click becomes `element.click()`.
+  ignore the root's transform). A click becomes `element.click()`. `deepestAt` looks into an
+  element's children only inside that element's own box, so content that overflows its
+  parent (and is not clipped) cannot be hit; keep hittable content inside its parent.
 - `local-space.ts`: `LocalSpace`, the session's `local` reference space; `update(frame)` gives
   `local ← world` for `syncXr`.
-- `react.tsx`: `renderInto(panel, node)`, a React root on `panel.content`.
+- `react.tsx`: `renderInto(panel, node)`, a React root on `panel.content`. Unmount it
+  (`PanelRender.unmount`) before `HtmlPanel.dispose`, which removes the elements React
+  renders into.
 
 The content's top-left corner is the root's (the root has no padding or border), so the point
 an event reports at the root is also the content's.

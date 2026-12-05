@@ -50,5 +50,6 @@ The user stays in control of what is remembered.
 
 ## Open questions
 
-- When an operator removes a room, memories and outputs made from it are deleted (D1
-  first, then vectors with the same ids). Outputs are kept by the agent (ADR 0028).
+- When an operator removes a room, should the memories and outputs made from it be deleted
+  (D1 first, then vectors with the same ids)? Planned, not built. Outputs are kept by the
+  agent (ADR 0028).
