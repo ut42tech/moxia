@@ -175,6 +175,18 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
 6. Everything travels over one WebSocket per client to its room. There is no voice relay
    between co-located users; remote clients would use Cloudflare Realtime (ADR 0014).
 
+## Deployment
+
+Six Workers on one Cloudflare account (ADR 0004, 0011, 0016, 0017, 0023, 0024). The
+diagram shows each Worker's routes and bindings as configured in its
+`cloudflare.config.ts`, CI/CD, and the local dev servers. Its source is
+[`diagrams/infrastructure.src.html`](diagrams/infrastructure.src.html).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/infrastructure-dark.png">
+  <img alt="Moxia infrastructure: six Workers on one Cloudflare account. On moxia.dev, moxia-mr-web serves app.moxia.dev as static assets, moxia-api serves api.moxia.dev, moxia-auth serves auth.moxia.dev/api/* and moxia-account-web the rest of auth.moxia.dev. Quest Browser loads mr-web, calls api over HTTPS and a WebSocket, and signs in to auth with a device code; a phone or computer browser approves it with a passkey on account-web, which reaches auth on the same host. api binds AUTH (an RPC entrypoint on auth), ROOM, AGENT (health only) and ROOM_DB (reads room's D1). moxia-room and moxia-agent are Durable Objects with no route; they bind each other, each has its own D1, room streams audio to Deepgram's API over a WebSocket with an API key, and agent calls OpenAI through AI Gateway with its AI binding. auth has its own D1. Below: GitHub Actions checks pull requests and main; a push to main makes Workers Builds deploy each Worker with cf deploy, applying D1 migrations first for auth and room. Local dev with pnpm dev: mr-web on 8081, api on 8787 with room and agent inside, auth on 8788, and account-web on 8789 proxying /api to auth." src="images/infrastructure.png">
+</picture>
+
 ## Deferred (YAGNI)
 
 - Building `apps/console`. Its place is decided (its own host, redirect sign-in through

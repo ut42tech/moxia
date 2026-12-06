@@ -69,6 +69,17 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Agent outputs       | What an agent makes is kept in the agent's scope                     | [ADR 0028](docs/adr/0028-agent-outputs-in-the-agents-scope.md)                                                       |
 | Input in MR         | No rays: press with a fingertip, grab with a pinch                   | [ADR 0029](docs/adr/0029-no-rays-in-immersive-sessions.md)                                                           |
 
+## Infrastructure
+
+How the parts are deployed and wired on Cloudflare: hosts on `moxia.dev`, each Worker's
+bindings, and the path from GitHub to production. Its source is
+[`docs/diagrams/infrastructure.src.html`](docs/diagrams/infrastructure.src.html).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/infrastructure-dark.png">
+  <img alt="Moxia infrastructure: six Workers on one Cloudflare account. On moxia.dev, moxia-mr-web serves app.moxia.dev as static assets, moxia-api serves api.moxia.dev, moxia-auth serves auth.moxia.dev/api/* and moxia-account-web the rest of auth.moxia.dev. Quest Browser loads mr-web, calls api over HTTPS and a WebSocket, and signs in to auth with a device code; a phone or computer browser approves it with a passkey on account-web, which reaches auth on the same host. api binds AUTH (an RPC entrypoint on auth), ROOM, AGENT (health only) and ROOM_DB (reads room's D1). moxia-room and moxia-agent are Durable Objects with no route; they bind each other, each has its own D1, room streams audio to Deepgram's API over a WebSocket with an API key, and agent calls OpenAI through AI Gateway with its AI binding. auth has its own D1. Below: GitHub Actions checks pull requests and main; a push to main makes Workers Builds deploy each Worker with cf deploy, applying D1 migrations first for auth and room. Local dev with pnpm dev: mr-web on 8081, api on 8787 with room and agent inside, auth on 8788, and account-web on 8789 proxying /api to auth." src="docs/images/infrastructure.png">
+</picture>
+
 ## Repository
 
 Layout (see [`docs/architecture.md`](docs/architecture.md)):
