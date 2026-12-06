@@ -84,6 +84,10 @@ Speech to text is decided separately (ADR 0009).
   small client.
 - EmbeddingGemma 2 also embeds images, so generated images can later be found from text
   without a second index.
+- Images go to the gateway's provider-native OpenAI path (`routed()` in the Agents SDK).
+  Unified Billing does not cover OpenAI's image endpoint, so the gateway holds an OpenAI key
+  of its own (BYOK, alias `default`); the code passes none. Language models stay on
+  Unified Billing.
 - Changing a default is a configuration change and needs no new ADR. Changing the split
   of jobs or a provider does. Changing the embedding model means re-embedding every memory
   into a new index, which D1 makes possible (ADR 0015).

@@ -8,9 +8,10 @@ Built with [Immersive Web SDK](https://iwsdk.dev) (WebXR, Meta Quest) and Cloudf
 
 > Work in progress. Part of a master's research project at Nagasaki University. The
 > architecture below is decided and every part runs. Working so far: passkey and device
-> sign-in, rooms, a shared space across headsets, live speech captions with a room log, and
-> agent summaries in each user's window ([`docs/specs`](docs/specs)). Agent memory, images
-> and long jobs are not built yet.
+> sign-in, rooms, a shared space across headsets, live speech captions with a room log,
+> agent summaries in each user's window, and pictures each user's agent draws, which they
+> share into the room as panels everyone can move ([`docs/specs`](docs/specs)). Agent
+> memory is not built yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
