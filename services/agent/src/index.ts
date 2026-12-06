@@ -1,3 +1,4 @@
+export { ImageWorkflow } from './image-workflow';
 export { UserAgent } from './user-agent';
 
 // No public route: agents are reached only through Durable Object bindings.

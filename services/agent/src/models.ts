@@ -1,5 +1,6 @@
+import { createOpenAI } from '@ai-sdk/openai';
 import { createAI } from 'agents/models/ai-sdk';
-import type { LanguageModel } from 'ai';
+import type { ImageModel, LanguageModel } from 'ai';
 
 /** How a summary reads the room and streams back (spec 0009). */
 export const SUMMARY = {
@@ -11,11 +12,22 @@ export const SUMMARY = {
 
 /**
  * Model ids are configuration (ADR 0007, ADR 0020), in the AI Gateway catalog's spelling.
- * `think`: the model that reads the conversation and writes for the user.
+ * `think`: the model that reads the conversation and writes for the user. `image`: the model
+ * that draws (spec 0011), in OpenAI's spelling, because it goes to the gateway's
+ * provider-native path.
  */
-export const MODELS = { think: 'openai/gpt-6.2-sol' } as const;
+export const MODELS = { think: 'openai/gpt-6.2-sol', image: 'gpt-image-2.6-flare' } as const;
 
 /** The `think` model through the AI binding and the gateway `moxia` (Unified Billing). */
 export function thinkingModel(env: Env): LanguageModel {
   return createAI({ binding: env.AI, id: 'moxia' })(MODELS.think);
+}
+
+/**
+ * The `image` model through the gateway `moxia`'s provider-native OpenAI path (Unified
+ * Billing: the gateway supplies the key, so the provider's key is a placeholder).
+ */
+export function imageModel(env: Env): ImageModel {
+  const openai = createOpenAI({ apiKey: 'cloudflare' });
+  return createAI({ binding: env.AI, id: 'moxia' }).routed(openai.image(MODELS.image));
 }

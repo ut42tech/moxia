@@ -1,6 +1,7 @@
 import { bindings, defineConfig, exports } from 'cf/config';
 import { CLOUDFLARE_ACCOUNT } from '../../cloudflare-account.ts';
 import { AGENT_DATABASE } from './database.ts';
+import { IMAGES_BUCKET } from './images-bucket.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 // In development this Worker runs inside api's dev server (see services/api/vite.config.ts).
@@ -26,9 +27,18 @@ export default defineConfig(({ mode }) => ({
       // Language models through AI Gateway (ADR 0007). Catalog models run only on Cloudflare,
       // so development uses the real service through the Cloudflare login.
       AI: bindings.ai({ dev: { remote: true } }),
+      // Picture files, images/<imageId> (spec 0011); only the image Workflow writes them.
+      IMAGES: bindings.r2({ name: IMAGES_BUCKET.name }),
+      // One instance per drawing (ADR 0013), started by the UserAgent.
+      IMAGE_WORKFLOW: bindings.workflow({
+        name: 'moxia-image',
+        worker: 'moxia-agent',
+        exportName: 'ImageWorkflow',
+      }),
     },
     exports: {
       UserAgent: exports.durableObject({ storage: 'sqlite' }),
+      ImageWorkflow: exports.workflow({ name: 'moxia-image' }),
     },
   },
 }));
