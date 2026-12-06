@@ -13,3 +13,8 @@ export class ImageWorkflow extends AgentWorkflow<UserAgent, ImageParams> {
     await step.reportError('not built yet');
   }
 }
+
+/** What the Workflow reports to its agent when it ends without an unhandled error. */
+export type ImageResult =
+  | { status: 'done'; prompt: string; width: number; height: number }
+  | { status: 'error'; reason: 'no-conversation'; prompt: '' };

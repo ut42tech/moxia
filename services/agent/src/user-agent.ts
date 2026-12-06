@@ -1,8 +1,17 @@
-import { MAX_AGENT_OUTPUT_LENGTH, SUMMARY_TIMEOUT_MS, type SummaryOutput } from '@moxia/protocol';
+import {
+  IMAGE_IN_PROGRESS_MS,
+  MAX_AGENT_OUTPUT_LENGTH,
+  MAX_DRAWINGS_IN_PROGRESS,
+  SUMMARY_TIMEOUT_MS,
+  type ImageOutput,
+  type SummaryOutput,
+} from '@moxia/protocol';
 import type { AgentRpc, ImageRequest, RoomRpc, SummaryRequest } from '@moxia/protocol/rpc';
 import { Agent } from 'agents';
 import { streamText, type LanguageModel } from 'ai';
 import { DeltaBatcher } from './delta-batcher';
+import { ImageStore, type ImageFinish, type ImageRow } from './image-store';
+import type { ImageParams, ImageResult } from './image-workflow';
 import { MODELS, SUMMARY, thinkingModel } from './models';
 import { OutputStore } from './output-store';
 import { roomStub } from './stubs';
@@ -21,6 +30,12 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   modelId: string = MODELS.think;
   /** A summary that has not finished by then ends as `error`; tests shorten it. */
   summaryTimeoutMs: number = SUMMARY_TIMEOUT_MS;
+  /** The clock for drawings; tests replace it to move time. */
+  now: () => number = Date.now;
+  /** Starts one drawing's Workflow, whose id is the image id (ADR 0013); tests replace it. */
+  startWorkflow: (params: ImageParams) => Promise<void> = async (params) => {
+    await this.runWorkflow('IMAGE_WORKFLOW', params, { id: params.imageId });
+  };
 
   async ping(): Promise<'pong'> {
     return 'pong';
@@ -39,13 +54,102 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     this.ctx.waitUntil(this.keptAlive(() => this.runSummary(request, Date.now())));
   }
 
-  /** Drawing (spec 0011): built in its own task; not reachable from clients yet. */
-  async drawImage(_request: ImageRequest): Promise<void> {
-    throw new Error('drawing is not built yet');
+  /**
+   * Starts a drawing for the user (spec 0011) and returns: records it as pending, starts its
+   * Workflow and tells the user. Refused (`busy`) while the user has
+   * `MAX_DRAWINGS_IN_PROGRESS` drawings in progress; one older than `IMAGE_IN_PROGRESS_MS`
+   * no longer counts, in case its Workflow died without reporting.
+   */
+  async drawImage({ roomId, userId, requestId }: ImageRequest): Promise<void> {
+    const store = new ImageStore(this.env.DB);
+    const now = this.now();
+    const tell = (output: Omit<ImageOutput, 'requestId' | 'kind'>) =>
+      this.tell(roomId, userId, { requestId, kind: 'image', ...output });
+
+    if ((await store.inProgress(userId, now - IMAGE_IN_PROGRESS_MS)) >= MAX_DRAWINGS_IN_PROGRESS) {
+      await tell({ status: 'error', imageId: null, reason: 'busy' });
+      return;
+    }
+    const imageId = crypto.randomUUID();
+    await store.start({
+      id: imageId,
+      userId,
+      roomId,
+      requestId,
+      model: MODELS.image,
+      requestedAt: now,
+    });
+    try {
+      await this.startWorkflow({ imageId, userId, roomId, requestId });
+    } catch (error) {
+      console.error('could not start a drawing', imageId, error);
+      await this.endDrawing(imageId, { status: 'error', reason: 'failed', prompt: '' });
+      return;
+    }
+    await tell({ status: 'pending', imageId, reason: null });
   }
 
-  async imageForShare(_userId: string, _imageId: string): Promise<{ aspect: number } | null> {
-    return null;
+  /** The aspect of the user's own finished picture, which they may share; null otherwise. */
+  async imageForShare(userId: string, imageId: string): Promise<{ aspect: number } | null> {
+    const row = await new ImageStore(this.env.DB).get(imageId);
+    if (row === null || row.userId !== userId || row.status !== 'done') return null;
+    if (row.width === null || row.height === null) return null;
+    return { aspect: row.width / row.height };
+  }
+
+  /** The image Workflow ended and reported (ADR 0013). Its id is the image id. */
+  override async onWorkflowComplete(
+    _workflowName: string,
+    workflowId: string,
+    result?: unknown,
+  ): Promise<void> {
+    const ended = result as ImageResult;
+    await this.endDrawing(
+      workflowId,
+      ended.status === 'done'
+        ? ended
+        : { status: 'error', reason: ended.reason, prompt: ended.prompt },
+    );
+  }
+
+  /** The image Workflow failed without reporting a result. */
+  override async onWorkflowError(
+    _workflowName: string,
+    workflowId: string,
+    error: string,
+  ): Promise<void> {
+    console.error('a drawing failed', workflowId, error);
+    await this.endDrawing(workflowId, { status: 'error', reason: 'failed', prompt: '' });
+  }
+
+  /**
+   * Records how a pending drawing ended and tells its user in the room it was asked from.
+   * A drawing that had already ended is left as it is, and nobody is told again.
+   */
+  private async endDrawing(
+    imageId: string,
+    result: DistributiveOmit<ImageFinish, 'completedAt'>,
+  ): Promise<void> {
+    const store = new ImageStore(this.env.DB);
+    const changed = await store.finish(imageId, { ...result, completedAt: this.now() });
+    if (!changed) return;
+    const row = (await store.get(imageId)) as ImageRow;
+    await this.tell(row.roomId, row.userId, {
+      requestId: row.requestId,
+      kind: 'image',
+      status: result.status,
+      imageId,
+      reason: result.status === 'error' ? result.reason : null,
+    });
+  }
+
+  /** Hands an output to the user's connections in the room; a room that is gone is fine. */
+  private async tell(roomId: string, userId: string, output: ImageOutput): Promise<void> {
+    try {
+      await this.rooms(roomId).deliver(roomId, userId, output);
+    } catch (error) {
+      console.error('could not tell the user about a drawing', output.requestId, error);
+    }
   }
 
   /**
@@ -131,3 +235,5 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     }
   }
 }
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
