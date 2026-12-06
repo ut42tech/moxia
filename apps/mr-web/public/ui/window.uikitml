@@ -13,9 +13,11 @@
   their marks: a hand grabs from the palm, not the fingertips.
 
   The Images page (spec 0011) is UIKit, not HTML: a page of up to six cells (cell-0 to
-  cell-5, two rows of three), each a picture (a plain texture), its time and its Share
-  button, and a pager (prev, page, next). src/scene/user-window.ts sizes and fills the cells
-  from src/scene/gallery-pages.ts; texts come from src/scene/ui-strings.ts.
+  cell-5, wrapping in rows of three, two or one by the window's width), each a picture (a
+  plain texture), its time and its Share button, and the pager (prev, page, next) under
+  them. src/scene/user-window.ts sizes and fills the cells from src/scene/gallery-pages.ts;
+  texts come from src/scene/ui-strings.ts. Share asks first: a card over the whole window,
+  40 px in front of it, while the menu and the page are hidden (so nothing draws over it).
 -->
 <style>
   .root {
@@ -315,6 +317,10 @@
     transform-translate-z: 40px;
   }
 
+  .card-image {
+    border-radius: 12px;
+  }
+
   .card:dark {
     background-color: #2c2d31;
     border-color: #4a4b50;
@@ -336,8 +342,10 @@
   }
 
   .primary {
-    background-color: #1c1d20;
-    color: #fafaf7;
+    background-color: #fafaf7;
+    border-width: 2px;
+    border-color: #c4c7ce;
+    color: #1c1d20;
   }
 
   .primary:dark {
@@ -346,7 +354,7 @@
   }
 
   .primary:hover {
-    background-color: #3a3b40;
+    background-color: #dddfe3;
   }
 
   .bar {
@@ -416,7 +424,7 @@
         <span id="mic-label" class="label">Mic -</span>
       </div>
     </div>
-    <div class="main">
+    <div id="main" class="main">
       <div class="header">
         <span id="title" class="title">Summary</span>
         <div id="summarize" class="action">
@@ -515,7 +523,7 @@
             <span id="share-no-label" class="label">Cancel</span>
           </div>
         </div>
-        <img id="share-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+        <img id="share-image" class="card-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       </div>
     </div>
     <div id="resize" class="resize">

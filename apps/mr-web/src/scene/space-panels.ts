@@ -275,11 +275,15 @@ class SpacePanel {
     return ['delete', 'confirm-delete', 'cancel'];
   }
 
-  /** Shows or hides the confirmation card over the dimmed content. */
+  /**
+   * Shows or hides the confirmation card over the dimmed frame. The content is hidden while
+   * it shows, so nothing draws over the card.
+   */
   private confirm(document: Document, on: boolean): void {
     this.confirming = on;
     this.element(document, 'confirm').setProperties({ display: on ? 'flex' : 'none' });
     this.element(document, 'delete').setProperties({ pointerEvents: on ? 'none' : 'auto' });
+    this.showContent(document);
   }
 
   /** A hidden panel refuses every pointer (pointers reach hidden objects). */
@@ -299,8 +303,15 @@ class SpacePanel {
   private showSupport(document: Document, supported: boolean): void {
     if (this.supported === supported) return;
     this.supported = supported;
-    this.element(document, 'image').setProperties({ display: supported ? 'flex' : 'none' });
-    this.element(document, 'note').setProperties({ display: supported ? 'none' : 'flex' });
+    this.showContent(document);
+  }
+
+  /** The content, or the note saying why it is missing; neither while confirming. */
+  private showContent(document: Document): void {
+    const supported = this.supported === true;
+    const shown = (on: boolean) => ({ display: on && !this.confirming ? 'flex' : 'none' });
+    this.element(document, 'image').setProperties(shown(supported));
+    this.element(document, 'note').setProperties(shown(!supported));
   }
 
   /**

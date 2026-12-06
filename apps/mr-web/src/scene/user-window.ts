@@ -57,7 +57,7 @@ const SCALE = 100 / PX_PER_M;
 /** Frames with a viewer pose before the window is placed: the camera follows a frame late. */
 const POSED_FRAMES = 3;
 /** The share confirmation's card (`.card`): its padding, and the widest its picture gets. */
-const CARD = { padding: 20, border: 2, maxImage: 360 };
+const CARD = { padding: 20, border: 2, maxImage: 360, margin: 24 };
 
 type Listener = (event: { stopPropagation(): void }) => void;
 type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
@@ -303,23 +303,16 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   /**
-   * Asks before sharing (spec 0011 Behavior 6): a card a little in front of the window, over
-   * a dimmed window, with the picture, Share and Cancel. While it asks, nothing else on the
-   * window takes a press. Null puts it away.
+   * Asks before sharing (spec 0011 Behavior 6): a card with the picture, Share and Cancel,
+   * a little in front of the window. While it asks, the menu and the page are hidden, so
+   * nothing draws over the card or takes a press but its buttons. Null puts it away.
    */
   private ask(document: Document, imageId: string | null): void {
     if (imageId === this.asking) return;
     this.asking = imageId;
-    const others = this.buttons().filter((id) => id !== 'share-yes' && id !== 'share-no');
-    const value = imageId === null ? 'auto' : 'none';
-    for (const id of others) {
-      if (id === 'prev' || id === 'next') continue; // the pager's look sets them
-      this.element(document, id).setProperties({ pointerEvents: value });
-    }
     this.element(document, 'share-confirm').setProperties({
       display: imageId === null ? 'none' : 'flex',
     });
-    this.laidOut = '';
   }
 
   private listen(element: Element, type: EventType, listener: Listener): void {
@@ -459,6 +452,10 @@ export class UserWindowSystem extends createSystem({}) {
     windowPx: { width: number; height: number },
   ): void {
     this.shareTargets = Array.from({ length: GALLERY_POOL }, () => null);
+    // While the share confirmation shows, the menu and the page under it are hidden.
+    const hidden = this.asking !== null;
+    look.nav = { ...look.nav, display: hidden ? 'none' : 'flex' };
+    look.main = { display: hidden ? 'none' : 'flex' };
     if (this.page !== 'images') return;
     const images = imagesOf(this.world);
     const layout = galleryLayout(width, height);
@@ -468,10 +465,7 @@ export class UserWindowSystem extends createSystem({}) {
     look['gallery-empty'] = { display: view.cells.length === 0 ? 'flex' : 'none' };
     look['page-label'] = { text: view.label };
     this.galleryLabel = view.label;
-    const pager = (on: boolean) => ({
-      opacity: on ? 1 : 0.4,
-      pointerEvents: on && this.asking === null ? 'auto' : 'none',
-    });
+    const pager = (on: boolean) => ({ opacity: on ? 1 : 0.4, pointerEvents: on ? 'auto' : 'none' });
     look.prev = pager(view.prev);
     look.next = pager(view.next);
     // Cells wrap in a box exactly `columns` wide.
@@ -513,9 +507,12 @@ export class UserWindowSystem extends createSystem({}) {
       height: Math.round(windowPx.height - CARD.border * 2),
     };
     const texture = this.asking === null ? null : this.thumbnails.get(this.asking);
-    const width = Math.round(
-      Math.min(CARD.maxImage, windowPx.width - 2 * (CARD.padding + CARD.border) - 48),
-    );
+    // The card keeps a margin inside the window; its question wraps to the card.
+    const inset = 2 * (CARD.padding + CARD.border);
+    const card = Math.round(Math.min(CARD.maxImage + inset, windowPx.width - 2 * CARD.margin));
+    const width = card - inset;
+    look['share-card'] = { width: card };
+    look['share-question'] = { width, textAlign: 'center' };
     look['share-image'] = {
       display: texture === null ? 'none' : 'flex',
       width,
