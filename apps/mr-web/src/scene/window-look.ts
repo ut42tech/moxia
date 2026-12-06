@@ -29,15 +29,19 @@ const shown = (on: boolean) => ({ display: on ? 'flex' : 'none' });
  * and the note shows, and the microphone button. Pure; the window applies what changed.
  */
 export function windowLook({ page, narrow, supported, mic }: WindowLookState): WindowLook {
-  const html = page !== 'status';
+  // Summary and captions are drawn HTML; the gallery is UIKit with plain textures.
+  const html = page === 'summary' || page === 'captions';
+  const images = page === 'images';
   const look: WindowLook = {
     nav: { width: narrow ? NAV_WIDTH.narrow : NAV_WIDTH.wide },
     title: { text: TITLES[page] },
     summarize: shown(page === 'summary'),
-    draw: shown(page === 'images'),
+    draw: shown(images),
+    pager: shown(images),
+    gallery: shown(images),
     body: shown(html && supported),
     note: shown(html && !supported),
-    status: shown(!html),
+    status: shown(page === 'status'),
     'mic-on': shown(mic === 'on'),
     'mic-off': shown(mic !== 'on'),
     'mic-label': { ...shown(!narrow), text: MIC_LABELS[mic] },

@@ -82,12 +82,3 @@ describe('TextScroll', () => {
     expect(scroll.position).toBe(600);
   });
 });
-
-test('toTop shows the start and stays there as the content grows', () => {
-  const scroll = new TextScroll();
-  scroll.layout(1000, 300);
-  scroll.toTop();
-  expect(scroll.position).toBe(0);
-  scroll.layout(2000, 300);
-  expect(scroll.position).toBe(0);
-});

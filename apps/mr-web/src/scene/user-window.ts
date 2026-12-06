@@ -16,13 +16,11 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
-import type { GalleryItem } from '../room/gallery';
 import { linkStatus, panelText } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
-import { galleryGrid } from './gallery-grid';
-import { ImagesPage } from './images-page';
+import { galleryLayout, galleryPage, GALLERY_POOL } from './gallery-pages';
 import { sessionDepth } from './depth';
 import {
   grabFirstOf,
@@ -33,10 +31,10 @@ import {
   windowRecallOf,
   windowReportOf,
 } from './room-globals';
-import { ShareMap } from './share-map';
 import { SummaryButton } from './summary-button';
 import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
+import { Thumbnails } from './thumbnails';
 import { UI } from './ui-strings';
 import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
@@ -58,10 +56,8 @@ const METER_WIDTH = 300;
 const SCALE = 100 / PX_PER_M;
 /** Frames with a viewer pose before the window is placed: the camera follows a frame late. */
 const POSED_FRAMES = 3;
-/** How many Share buttons the window has (`share-0`…), over the gallery's cells in view. */
-const SHARE_POOL = 12;
-/** The gallery loads its next page when the view is this close to its end, in CSS px. */
-const LOAD_AHEAD_PX = 400;
+/** Between the gallery's cells, in UIKit units (`.row`, `.gallery`). */
+const CELL_GAP = 16;
 
 type Listener = (event: { stopPropagation(): void }) => void;
 type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
@@ -107,10 +103,18 @@ export class UserWindowSystem extends createSystem({}) {
   private readonly rendered = new WindowContent();
   private readonly summaryButton = new SummaryButton();
   private readonly drawButton = new SummaryButton();
-  /** The picture each Share button stands for, from the gallery as last drawn. */
-  private readonly shareMap = new ShareMap(SHARE_POOL);
-  /** The page's width in CSS px at the last layout, for the gallery's grid. */
-  private contentWidth = 0;
+  /** The picture each cell's Share button stands for, as last laid out. */
+  private shareTargets: (string | null)[] = Array.from({ length: GALLERY_POOL }, () => null);
+  /** The gallery page shown (spec 0011). */
+  private galleryIndex = 0;
+  /** The texture each cell's image was last given, so it is set only when it changes. */
+  private readonly cellImages: (Texture | null)[] = Array.from(
+    { length: GALLERY_POOL },
+    () => null,
+  );
+  private thumbnails!: Thumbnails;
+  /** The pager's label as last laid out. */
+  private galleryLabel = '0/0';
   private page: Page = 'summary';
   private shown = false;
   /** Frames of the current session with a viewer pose, until the window is placed. */
@@ -149,6 +153,7 @@ export class UserWindowSystem extends createSystem({}) {
 
     this.content = htmlPanelsOf(this.world).create({ className: 'rounded-xl bg-card' });
     this.view = renderInto(this.content, null);
+    this.thumbnails = new Thumbnails((imageId) => imagesOf(this.world).url(imageId));
     const proxyOptions = () => ({
       rotate: false as const,
       scale: false as const,
@@ -166,6 +171,7 @@ export class UserWindowSystem extends createSystem({}) {
     this.cleanupFuncs.push(() => {
       this.view.unmount();
       this.content.dispose();
+      this.thumbnails.dispose();
     });
   }
 
@@ -237,11 +243,14 @@ export class UserWindowSystem extends createSystem({}) {
     this.element(document, 'summarize-label').setProperties({ text: UI.summarize });
     this.element(document, 'draw-label').setProperties({ text: UI.draw });
     this.element(document, 'note').setProperties({ text: UI.needsFlag });
-    for (let slot = 0; slot < SHARE_POOL; slot++) {
-      this.element(document, `share-${slot}-label`).setProperties({ text: UI.share });
-      this.on(document, `share-${slot}`, () => {
-        const imageId = this.shareMap.target(slot);
-        if (imageId !== null) imagesOf(this.world).share(imageId);
+    this.element(document, 'gallery-empty').setProperties({ text: UI.noPictures });
+    this.on(document, 'prev', () => (this.galleryIndex = Math.max(0, this.galleryIndex - 1)));
+    this.on(document, 'next', () => (this.galleryIndex += 1));
+    for (let slot = 0; slot < GALLERY_POOL; slot++) {
+      this.element(document, `cell-${slot}-share-label`).setProperties({ text: UI.share });
+      this.on(document, `cell-${slot}-share`, () => {
+        const imageId = this.shareTargets[slot];
+        if (imageId !== null && imageId !== undefined) imagesOf(this.world).share(imageId);
       });
     }
     // A hand near the bar: its mark thickens, as Horizon OS's does.
@@ -263,7 +272,7 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   private buttons(): string[] {
-    const shares = Array.from({ length: SHARE_POOL }, (_, slot) => `share-${slot}`);
+    const shares = Array.from({ length: GALLERY_POOL }, (_, slot) => `cell-${slot}-share`);
     return [
       'nav-summary',
       'nav-captions',
@@ -272,6 +281,8 @@ export class UserWindowSystem extends createSystem({}) {
       'mic',
       'summarize',
       'draw',
+      'prev',
+      'next',
       ...shares,
     ];
   }
@@ -288,12 +299,11 @@ export class UserWindowSystem extends createSystem({}) {
   private select(page: Page): void {
     if (page === this.page) return;
     this.page = page;
-    // The summary follows its end; the gallery starts at its newest pictures, at the top.
+    // The summary follows its end; the gallery opens on its first page, the newest pictures.
+    this.scroll.follow();
     if (page === 'images') {
-      this.scroll.toTop();
+      this.galleryIndex = 0;
       void imagesOf(this.world).loadMore();
-    } else {
-      this.scroll.follow();
     }
     this.scrolledTo = -1;
   }
@@ -334,13 +344,11 @@ export class UserWindowSystem extends createSystem({}) {
     const captions: CaptionLine[] = link.captions
       .all()
       .map((c) => ({ name: link.nameOf(c.connectionId), text: c.text, final: c.final }));
-    const images = imagesOf(this.world);
     const next = this.rendered.next({
       shown: this.shown,
       page: this.page,
       output: link.outputs.latest,
       captions,
-      gallery: { version: images.version, width: this.contentWidth },
     });
     if (next === null) return;
     this.view.update(
@@ -348,13 +356,7 @@ export class UserWindowSystem extends createSystem({}) {
         ? createElement(SummaryView, { output: next.output })
         : next.kind === 'captions'
           ? createElement(CaptionsPage, { captions: next.captions })
-          : next.kind === 'images'
-            ? createElement(ImagesPage, {
-                items: this.galleryShown(images.items),
-                width: next.width,
-                url: (imageId: string) => images.url(imageId),
-              })
-            : null,
+          : null,
     );
     // The browser repaints changed drawables; asking costs nothing where it already will.
     htmlPanelsOf(this.world).host.requestPaint();
@@ -393,18 +395,12 @@ export class UserWindowSystem extends createSystem({}) {
     });
   }
 
-  /** Notes the gallery's items as they are drawn now, for the Share buttons over them. */
-  private galleryShown(items: GalleryItem[]): GalleryItem[] {
-    this.shareMap.rendered(items);
-    return items;
-  }
-
-  /** The Draw button (spec 0011): unpressable where the session cannot draw the gallery. */
+  /** The Draw button (spec 0011): pressable while the Images page shows. */
   private drawLook(document: Document): void {
     const look = this.drawButton.next({
       shown: this.shown && this.page === 'images',
       idle: true,
-      supported: htmlPanelsOf(this.world).supportedInSession(),
+      supported: true,
     });
     if (look === null) return;
     this.element(document, 'draw').setProperties({
@@ -414,31 +410,68 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   /**
-   * The Share buttons over the gallery's cells in view (spec 0011), and the next page of the
-   * gallery when the view nears its end.
+   * The Images page (spec 0011): a page of cells, each its picture (a plain texture), its
+   * time and its Share button, laid out by UIKit, and the pager. Loads the gallery's next
+   * page from api when the last page shows.
    */
-  private shareLook(look: WindowLook, width: number, viewHeight: number): void {
+  private galleryLook(document: Document, look: WindowLook, width: number, height: number): void {
+    this.shareTargets = Array.from({ length: GALLERY_POOL }, () => null);
+    if (this.page !== 'images') return;
     const images = imagesOf(this.world);
-    const onImages = this.page === 'images' && look.body?.display === 'flex';
-    const buttons = onImages
-      ? this.shareMap.layout(galleryGrid(width), this.scroll.position, viewHeight)
-      : [];
-    if (!onImages) this.shareMap.clear();
-    for (let slot = 0; slot < SHARE_POOL; slot++) {
-      const button = buttons[slot];
-      if (button === undefined) {
-        look[`share-${slot}`] = { display: 'none' };
+    const layout = galleryLayout(width, height);
+    const view = galleryPage(images.items, this.galleryIndex, layout.perPage);
+    this.galleryIndex = view.page;
+    if (!view.next && images.hasMore) void images.loadMore();
+    look['gallery-empty'] = { display: view.cells.length === 0 ? 'flex' : 'none' };
+    look['page-label'] = { text: view.label };
+    this.galleryLabel = view.label;
+    look.prev = { opacity: view.prev ? 1 : 0.4, pointerEvents: view.prev ? 'auto' : 'none' };
+    look.next = { opacity: view.next ? 1 : 0.4, pointerEvents: view.next ? 'auto' : 'none' };
+    look['row-0'] = { gap: CELL_GAP };
+    look['row-1'] = {
+      display: view.cells.length > layout.columns ? 'flex' : 'none',
+      gap: CELL_GAP,
+    };
+    for (let slot = 0; slot < GALLERY_POOL; slot++) {
+      const cell = slot < layout.perPage ? view.cells[slot] : undefined;
+      if (cell === undefined) {
+        look[`cell-${slot}`] = { display: 'none' };
+        this.setCellImage(document, slot, null);
         continue;
       }
-      look[`share-${slot}`] = {
-        display: 'flex',
-        positionLeft: Math.round(button.left),
-        positionTop: Math.round(button.top),
+      const texture = cell.imageId === null ? null : this.thumbnails.get(cell.imageId);
+      look[`cell-${slot}`] = { display: 'flex', width: layout.cellWidth };
+      look[`cell-${slot}-box`] = { width: layout.cellWidth, height: layout.imageHeight };
+      look[`cell-${slot}-text`] = {
+        display: texture === null ? 'flex' : 'none',
+        text: cell.text ?? '',
       };
+      look[`cell-${slot}-time`] = { text: cell.time };
+      look[`cell-${slot}-share`] = { display: cell.shareable ? 'flex' : 'none' };
+      this.setCellImage(document, slot, texture, layout.cellWidth, layout.imageHeight);
+      if (cell.shareable) this.shareTargets[slot] = cell.imageId;
     }
-    const nearEnd =
-      this.scroll.position + viewHeight >= this.content.contentHeight() - LOAD_AHEAD_PX;
-    if (onImages && nearEnd && images.hasMore) void images.loadMore();
+  }
+
+  /** Shows `texture` in a cell's picture, or hides it; set only when it changes. */
+  private setCellImage(
+    document: Document,
+    slot: number,
+    texture: Texture | null,
+    width = 0,
+    height = 0,
+  ): void {
+    const image = this.element(document, `cell-${slot}-image`);
+    if (texture === null) {
+      if (this.cellImages[slot] !== null) image.setProperties({ display: 'none' });
+      this.cellImages[slot] = null;
+      return;
+    }
+    if (this.cellImages[slot] !== texture) {
+      this.cellImages[slot] = texture;
+      image.setProperties({ src: texture, keepAspectRatio: false, display: 'flex' });
+    }
+    image.setProperties({ width, height });
   }
 
   /** Puts the window in front of the user's chest, facing them (spec 0010). */
@@ -562,7 +595,6 @@ export class UserWindowSystem extends createSystem({}) {
     const viewHeight = Math.round(
       windowPx.height - CHROME.padding * 2 - CHROME.header - CHROME.headerGap,
     );
-    this.contentWidth = contentWidth;
     this.content.setSize(contentWidth, viewHeight);
     const laid = this.content.layoutSize();
     const key = `${windowPx.width}x${windowPx.height} ${laid.width}x${laid.height}`;
@@ -587,7 +619,7 @@ export class UserWindowSystem extends createSystem({}) {
               CHROME.padding + CHROME.header + CHROME.headerGap + thumb.start * laid.height,
             height: Math.max(12, thumb.size * laid.height),
           };
-    this.shareLook(look, laid.width, laid.height);
+    this.galleryLook(document, look, contentWidth, viewHeight);
     this.apply(document, look);
   }
 
@@ -619,7 +651,23 @@ export class UserWindowSystem extends createSystem({}) {
     const report = windowReportOf(this.world);
     if (!this.shown) {
       report.set(null);
+      report.setGallery(null);
       return;
+    }
+    const document = this.document();
+    if (this.page !== 'images' || document === undefined) {
+      report.setGallery(null);
+    } else {
+      const shares = this.shareTargets.flatMap((target, slot) =>
+        target === null
+          ? []
+          : [
+              this.element<Object3D>(document, `cell-${slot}-share`)
+                .getWorldPosition(this.at.offset)
+                .toArray(),
+            ],
+      );
+      report.setGallery({ label: this.galleryLabel, shares });
     }
     const centre = this.centre(this.at.centre);
     report.set({

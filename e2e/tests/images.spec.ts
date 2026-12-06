@@ -10,6 +10,7 @@ import {
   moveRightController,
   releaseRightController,
   rightControllerForGrip,
+  userWindow,
   type Vec3,
 } from '../src/xr';
 
@@ -82,6 +83,38 @@ async function tap(page: Page, at: Vec3): Promise<void> {
   await moveRightController(page, toward(0.05));
 }
 
+/** The window's gallery line: its page label and its Share buttons' centres. */
+async function galleryIn(page: Page): Promise<{ label: string; shares: Vec3[] } | null> {
+  const text = (await status(page).textContent()) ?? '';
+  const line = /^gallery: (\S+)(.*)$/m.exec(text);
+  if (line === null) return null;
+  const shares = [...line[2]!.matchAll(/share-\d+ \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)/g)].map(
+    (m) => ({ x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) }),
+  );
+  return { label: line[1]!, shares };
+}
+
+/**
+ * Taps the user window's menu item `index` (0 Summary, 1 Captions, 2 Images, 3 Status): one
+ * UIKit unit is 1/1200 m, items are 48 px tall and 6 px apart below 16 px of padding, and the
+ * menu's labels start 16 + 75 px from the window's left (see summary.spec.ts).
+ */
+async function tapMenu(page: Page, index: number): Promise<void> {
+  const window = await userWindow(page);
+  if (window === null) throw new Error('no user window');
+  const px = (n: number) => n / 1200;
+  const right = -window.widthM / 2 + px(16 + 75);
+  const up = window.heightM / 2 - px(16 + index * 54 + 24);
+  const head = await headPosition(page);
+  const c = window.position;
+  const yaw = Math.atan2(head.x - c.x, head.z - c.z);
+  await tap(page, {
+    x: c.x + right * Math.cos(yaw),
+    y: c.y + up,
+    z: c.z - right * Math.sin(yaw),
+  });
+}
+
 const onePanel = async (page: Page): Promise<PanelLine> => {
   let found: PanelLine | undefined;
   await expect
@@ -143,8 +176,27 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
       await expect(gallery(b.page).locator('[data-gallery-item]')).toHaveCount(0);
     });
 
-    await test.step('A shares it: both see the panel, and B can load the picture', async () => {
-      await press(gallery(a.page).getByRole('button', { name: '共有' }).first());
+    await test.step('in mixed reality A opens Images in the window and shares it from there', async () => {
+      await expect(async () => {
+        await tapMenu(a.page, 2);
+        await expect
+          .poll(async () => (await userWindow(a.page))?.page, { timeout: 2000 })
+          .toBe('images');
+      }).toPass({ timeout: 30_000 });
+      let share: Vec3 | undefined;
+      await expect
+        .poll(async () => {
+          share = (await galleryIn(a.page))?.shares[0];
+          return share !== undefined;
+        })
+        .toBe(true);
+      await expect(async () => {
+        await tap(a.page, share!);
+        await expect(space(a.page).locator('[data-panel]')).toHaveCount(1, { timeout: 2000 });
+      }).toPass({ timeout: 30_000 });
+    });
+
+    await test.step('both see the panel, and B can load the picture', async () => {
       for (const page of [a.page, b.page]) {
         await expect(space(page).locator('[data-panel]')).toHaveCount(1);
         await expect(space(page)).toContainText(`${a.name}さんが共有`);

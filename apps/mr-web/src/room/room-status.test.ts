@@ -197,3 +197,9 @@ test('each shared panel: where it and its controls are, and whether it asks to d
   );
   expect(statusLines({ ...base, panels: [] })).toContain('panels: none');
 });
+
+test('the window’s gallery page and its Share buttons', () => {
+  expect(statusLines({ ...base, gallery: { label: '1/2', shares: [[0.1, 1.2, -0.5]] } })).toContain(
+    'gallery: 1/2 share-0 (0.10, 1.20, -0.50)',
+  );
+});

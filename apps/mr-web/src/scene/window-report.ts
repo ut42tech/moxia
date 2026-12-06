@@ -12,6 +12,9 @@ export class WindowReport {
   palm: readonly number[] | null = null;
   private key = 'hidden';
   private palmKey = 'hidden';
+  /** The gallery page and its Share buttons while the Images page shows (spec 0011). */
+  gallery: { label: string; shares: number[][] } | null = null;
+  private galleryKey = 'hidden';
   /** The shared panels in view, as drawn (spec 0011). */
   panels: PanelStatus[] = [];
   private panelsKey = '';
@@ -34,6 +37,20 @@ export class WindowReport {
     if (key === this.palmKey) return;
     this.palmKey = key;
     this.palm = position;
+    for (const listener of this.listeners) listener();
+  }
+
+  setGallery(gallery: { label: string; shares: number[][] } | null): void {
+    const key =
+      gallery === null
+        ? 'hidden'
+        : `${gallery.label} ${gallery.shares
+            .flat()
+            .map((n) => n.toFixed(2))
+            .join(' ')}`;
+    if (key === this.galleryKey) return;
+    this.galleryKey = key;
+    this.gallery = gallery;
     for (const listener of this.listeners) listener();
   }
 
