@@ -16,22 +16,19 @@ export interface WindowContentState {
   page: Page;
   output: SummaryOutput | null;
   captions: CaptionLine[];
-  /** The gallery's version (it grows on every change) and the page's width in CSS px. */
-  gallery?: { version: number; width: number };
 }
 
 /** The HTML to render: the summary, the captions, or nothing (the status page is UIKit). */
 export type WindowHtml =
   | { kind: 'none' }
   | { kind: 'summary'; output: SummaryOutput | null }
-  | { kind: 'captions'; captions: CaptionLine[] }
-  | { kind: 'images'; width: number };
+  | { kind: 'captions'; captions: CaptionLine[] };
 
 /**
  * The window's HTML (spec 0010), remembering what was last rendered so it renders again
  * only when what it draws changes: a new summary output (every output is a new object) on
- * the summary page, captions that changed by value on the captions page, a gallery or width
- * change on the images page, or a change of page or visibility. Other changes in the room, such as heads, render nothing.
+ * the summary page, captions that changed by value on the captions page, or a change of
+ * page or visibility. Other changes in the room, such as heads, render nothing.
  */
 export class WindowContent {
   private key: string | null = null;
@@ -40,12 +37,7 @@ export class WindowContent {
   /** The HTML to render for this state, or null when it is what was last rendered. */
   next(state: WindowContentState): WindowHtml | null {
     const html = this.html(state);
-    const key =
-      html.kind === 'captions'
-        ? `captions ${JSON.stringify(html.captions)}`
-        : html.kind === 'images'
-          ? `images ${state.gallery?.version ?? 0} ${html.width}`
-          : html.kind;
+    const key = html.kind === 'captions' ? `captions ${JSON.stringify(html.captions)}` : html.kind;
     const sameOutput = html.kind !== 'summary' || html.output === this.output;
     if (key === this.key && sameOutput) return null;
     this.key = key;
@@ -53,10 +45,10 @@ export class WindowContent {
     return html;
   }
 
-  private html({ shown, page, output, captions, gallery }: WindowContentState): WindowHtml {
-    if (!shown || page === 'status') return { kind: 'none' };
+  private html({ shown, page, output, captions }: WindowContentState): WindowHtml {
+    // The status and images pages are UIKit only.
+    if (!shown || page === 'status' || page === 'images') return { kind: 'none' };
     if (page === 'summary') return { kind: 'summary', output };
-    if (page === 'images') return { kind: 'images', width: gallery?.width ?? 0 };
     return { kind: 'captions', captions };
   }
 }

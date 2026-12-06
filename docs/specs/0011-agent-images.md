@@ -24,10 +24,13 @@ them.
    「描けませんでした」 on failure, or 「まだ会話がありません。」 when nobody has spoken yet.
 3. Drawings run in parallel: the user can press Draw again while earlier ones are being
    drawn, up to 10 in progress. The 11th press is refused with 「同時に描けるのは10枚までです」.
-4. The Images page shows Draw at the top and the gallery as a grid of thumbnails (two or
-   three columns, by the window's width) that scrolls with a finger. Under each picture are
-   the room it was drawn in and when, and a Share button. A slot being drawn shows
-   「描いています…」 and a failed one its reason; neither has Share.
+4. The Images page shows Draw and a pager (◀ page ▶) at the top, and the gallery as pages of
+   up to six cells (three columns, two rows when they fit). Each cell is a picture, when it
+   was drawn, and a Share button under it, laid out in UIKit; pages instead of scrolling,
+   since UIKit would have to clip a scrolled list, which shifts per eye. Pictures are plain
+   textures, so the page works without the `html-in-canvas` feature. A slot being drawn says
+   "Drawing...", and a failed one its reason; neither has Share. (UIKit text is English for
+   now.)
 5. The gallery is the user's. It lasts as long as the user and is the same in every room. It
    lists every picture the user's agent has drawn for them, in any room, newest first, and
    loads more as the user scrolls to the end. Each picture shows, small, the room it was

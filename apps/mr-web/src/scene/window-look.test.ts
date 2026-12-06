@@ -52,13 +52,24 @@ describe('windowLook', () => {
     expect(windowLook({ ...base, mic: 'unavailable' })['mic-label']?.text).toBe('No mic');
   });
 
-  test('the images page: the image and the Draw button, not Summarize (spec 0011)', () => {
-    const look = windowLook({ page: 'images', narrow: false, supported: true, mic: 'on' });
-    expect(look.title).toEqual({ text: 'Images' });
-    expect(look.draw).toEqual({ display: 'flex' });
-    expect(look.summarize).toEqual({ display: 'none' });
-    expect(look.body).toEqual({ display: 'flex' });
-    expect(look['nav-images']?.backgroundColor).toBeDefined();
+  test('the images page: the UIKit gallery and Draw, no HTML, even without the flag (spec 0011)', () => {
+    for (const supported of [true, false]) {
+      const look = windowLook({ page: 'images', narrow: false, supported, mic: 'on' });
+      expect(look.title).toEqual({ text: 'Images' });
+      expect(look.draw).toEqual({ display: 'flex' });
+      expect(look.pager).toEqual({ display: 'flex' });
+      expect(look.gallery).toEqual({ display: 'flex' });
+      expect(look.summarize).toEqual({ display: 'none' });
+      expect(look.body).toEqual({ display: 'none' });
+      expect(look.note).toEqual({ display: 'none' });
+      expect(look['nav-images']?.backgroundColor).toBeDefined();
+    }
+  });
+
+  test('other pages hide the gallery and its pager', () => {
+    const look = windowLook({ page: 'summary', narrow: false, supported: true, mic: 'on' });
+    expect(look.gallery).toEqual({ display: 'none' });
+    expect(look.pager).toEqual({ display: 'none' });
   });
 
   test('Draw shows only on the images page', () => {

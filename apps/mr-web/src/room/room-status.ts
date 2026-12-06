@@ -27,6 +27,8 @@ export type StatusInput = {
   window?: WindowStatus | null;
   /** The palm's button's centre, or null while hidden (spec 0010); absent prints no line. */
   palm?: Vec3 | readonly number[] | null;
+  /** The window's gallery page and its Share buttons' centres (spec 0011); absent prints no line. */
+  gallery?: { label: string; shares: (Vec3 | readonly number[])[] } | null;
   /** The panels shared into the room as this client shows them (spec 0011); absent prints no line. */
   panels?: PanelStatus[];
 };
@@ -99,6 +101,12 @@ export function statusLines(s: StatusInput): string[] {
     ...(s.palm === undefined
       ? []
       : [s.palm === null ? 'palm button: hidden' : `palm button: ${at(s.palm as Vec3)}`]),
+    ...(s.gallery === undefined || s.gallery === null
+      ? []
+      : [
+          `gallery: ${s.gallery.label}` +
+            s.gallery.shares.map((p, i) => ` share-${i} ${at(p as Vec3)}`).join(''),
+        ]),
     ...(s.panels === undefined
       ? []
       : s.panels.length === 0

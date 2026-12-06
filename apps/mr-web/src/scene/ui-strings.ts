@@ -21,4 +21,10 @@ export const UI = {
   cancel: 'Cancel',
   confirmDelete: 'Delete this picture from the space?',
   needsFlag: 'NEEDS THE WEBXR FLAG (HTML IN CANVAS)',
+  /** A gallery cell without a picture (spec 0011). */
+  drawing: 'Drawing...',
+  busy: '10 at once at most',
+  noConversation: 'Nothing said yet',
+  couldNotDraw: 'Could not draw',
+  noPictures: 'No pictures yet. Press Draw.',
 } as const;

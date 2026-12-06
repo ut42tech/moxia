@@ -12,9 +12,10 @@
   window's bottom-right corner (10 px out, concentric with it). Grab areas are larger than
   their marks: a hand grabs from the palm, not the fingertips.
 
-  The Images page (spec 0011) is HTML too: the gallery's grid. The Share buttons are a pool
-  (share-0 to share-11) placed over the cells in view by the window (src/scene/gallery-grid.ts);
-  each label's text comes from src/scene/ui-strings.ts.
+  The Images page (spec 0011) is UIKit, not HTML: a page of up to six cells (cell-0 to
+  cell-5, two rows of three), each a picture (a plain texture), its time and its Share
+  button, and a pager (prev, page, next). src/scene/user-window.ts sizes and fills the cells
+  from src/scene/gallery-pages.ts; texts come from src/scene/ui-strings.ts.
 -->
 <style>
   .root {
@@ -122,13 +123,85 @@
   }
 
   .body {
-    position-type: relative;
     flex-grow: 1;
   }
 
+  .gallery {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .row {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .cell {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .thumb-box {
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background-color: #eceef2;
+  }
+
+  .thumb-box:dark {
+    background-color: #2c2d31;
+  }
+
+  .thumb {
+    border-radius: 12px;
+  }
+
+  .cell-text {
+    color: #6b6e76;
+    font-size: 18px;
+  }
+
+  .time {
+    height: 22px;
+    color: #6b6e76;
+    font-size: 16px;
+  }
+
+  .pager {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-label {
+    color: #3a3b40;
+    font-size: 18px;
+  }
+
+  .page-label:dark {
+    color: #dddfe3;
+  }
+
+  .square {
+    width: 44px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background-color: #eceef2;
+    color: #3a3b40;
+  }
+
+  .square:dark {
+    background-color: #2c2d31;
+    color: #dddfe3;
+  }
+
+  .square:hover {
+    background-color: #c9cbd1;
+  }
+
   .share {
-    position-type: absolute;
-    display: none;
     width: 110px;
     height: 44px;
     align-items: center;
@@ -289,26 +362,74 @@
           <Sparkles class="icon" width="20" height="20"></Sparkles>
           <span id="summarize-label" class="label">Summarize</span>
         </div>
-        <div id="draw" class="action">
-          <Brush class="icon" width="20" height="20"></Brush>
-          <span id="draw-label" class="label">Draw</span>
+        <div id="pager" class="pager">
+          <div id="prev" class="square"><ChevronLeft class="icon" width="22" height="22"></ChevronLeft></div>
+          <span id="page-label" class="page-label">0/0</span>
+          <div id="next" class="square"><ChevronRight class="icon" width="22" height="22"></ChevronRight></div>
+          <div id="draw" class="action">
+            <Brush class="icon" width="20" height="20"></Brush>
+            <span id="draw-label" class="label">Draw</span>
+          </div>
         </div>
       </div>
       <span id="note" class="note">NEEDS THE WEBXR FLAG (HTML IN CANVAS)</span>
       <div id="body" class="body">
         <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-        <div id="share-0" class="share"><span id="share-0-label" class="label">Share</span></div>
-        <div id="share-1" class="share"><span id="share-1-label" class="label">Share</span></div>
-        <div id="share-2" class="share"><span id="share-2-label" class="label">Share</span></div>
-        <div id="share-3" class="share"><span id="share-3-label" class="label">Share</span></div>
-        <div id="share-4" class="share"><span id="share-4-label" class="label">Share</span></div>
-        <div id="share-5" class="share"><span id="share-5-label" class="label">Share</span></div>
-        <div id="share-6" class="share"><span id="share-6-label" class="label">Share</span></div>
-        <div id="share-7" class="share"><span id="share-7-label" class="label">Share</span></div>
-        <div id="share-8" class="share"><span id="share-8-label" class="label">Share</span></div>
-        <div id="share-9" class="share"><span id="share-9-label" class="label">Share</span></div>
-        <div id="share-10" class="share"><span id="share-10-label" class="label">Share</span></div>
-        <div id="share-11" class="share"><span id="share-11-label" class="label">Share</span></div>
+      </div>
+      <div id="gallery" class="gallery">
+        <span id="gallery-empty" class="cell-text">No pictures yet. Press Draw.</span>
+        <div id="row-0" class="row">
+          <div id="cell-0" class="cell">
+            <div id="cell-0-box" class="thumb-box">
+              <img id="cell-0-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-0-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-0-time" class="time">-</span>
+            <div id="cell-0-share" class="share"><span id="cell-0-share-label" class="label">Share</span></div>
+          </div>
+          <div id="cell-1" class="cell">
+            <div id="cell-1-box" class="thumb-box">
+              <img id="cell-1-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-1-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-1-time" class="time">-</span>
+            <div id="cell-1-share" class="share"><span id="cell-1-share-label" class="label">Share</span></div>
+          </div>
+          <div id="cell-2" class="cell">
+            <div id="cell-2-box" class="thumb-box">
+              <img id="cell-2-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-2-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-2-time" class="time">-</span>
+            <div id="cell-2-share" class="share"><span id="cell-2-share-label" class="label">Share</span></div>
+          </div>
+        </div>
+        <div id="row-1" class="row">
+          <div id="cell-3" class="cell">
+            <div id="cell-3-box" class="thumb-box">
+              <img id="cell-3-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-3-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-3-time" class="time">-</span>
+            <div id="cell-3-share" class="share"><span id="cell-3-share-label" class="label">Share</span></div>
+          </div>
+          <div id="cell-4" class="cell">
+            <div id="cell-4-box" class="thumb-box">
+              <img id="cell-4-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-4-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-4-time" class="time">-</span>
+            <div id="cell-4-share" class="share"><span id="cell-4-share-label" class="label">Share</span></div>
+          </div>
+          <div id="cell-5" class="cell">
+            <div id="cell-5-box" class="thumb-box">
+              <img id="cell-5-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+              <span id="cell-5-text" class="cell-text">-</span>
+            </div>
+            <span id="cell-5-time" class="time">-</span>
+            <div id="cell-5-share" class="share"><span id="cell-5-share-label" class="label">Share</span></div>
+          </div>
+        </div>
       </div>
       <div id="status" class="status">
         <span id="state" class="state">NOT IN MR</span>
