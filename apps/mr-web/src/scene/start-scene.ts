@@ -1,9 +1,10 @@
-import type { RoomSummary } from '@moxia/protocol';
-import { DepthSensingSystem, World, type WorldOptions } from '@iwsdk/core';
+import type { Pose, RoomSummary } from '@moxia/protocol';
+import { DepthSensingSystem, Quaternion, Vector3, World, type WorldOptions } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
 import { RoomConnection } from '../room/room-connection';
 import { roomLabel } from '../room/room-label';
 import { RoomLink } from '../room/room-link';
+import { fetchGallery, fetchImage } from '../session/images-api';
 import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
 import { MicController } from '../speech/mic-controller';
@@ -14,6 +15,7 @@ import { sessionDepth } from './depth';
 import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
+import { ImagesControl } from './images-control';
 import { SummaryControl, type SceneControls } from './scene-controls';
 import { hideCursors, turnOffRays } from './pointers';
 import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
@@ -41,6 +43,20 @@ function sharedSpaceOptions(): WorldOptions {
   } as unknown as WorldOptions;
 }
 
+/**
+ * This user's head in room coordinates while in mixed reality with the shared space
+ * settled (as head-sync sends it), or null: outside mixed reality a panel goes to the start.
+ */
+function ownHead(world: World, link: RoomLink): Pose | null {
+  if (!world.renderer.xr.isPresenting || !link.visible) return null;
+  const position = world.player.head.getWorldPosition(new Vector3());
+  const rotation = world.player.head.getWorldQuaternion(new Quaternion());
+  return {
+    position: [position.x, position.y, position.z],
+    quaternion: [rotation.x, rotation.y, rotation.z, rotation.w],
+  };
+}
+
 /** Whether this browser can open the immersive mixed-reality session the scene uses. */
 async function mixedRealitySupported(): Promise<boolean> {
   try {
@@ -63,7 +79,10 @@ export async function startScene(
   const urls = serviceUrls(location, import.meta.env);
   const value = token();
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
-  const link = new RoomLink(connection);
+  const link = new RoomLink(connection, undefined, undefined, {
+    roomId: room.id,
+    roomTitle: room.title,
+  });
   const mic = new MicController(new Microphone(), connection);
   let created: World | undefined;
   const windowReport = new WindowReport();
@@ -116,5 +135,14 @@ export async function startScene(
   // The page keys on the session's grant only (see HtmlPanels), so desktop browsers keep it.
   const panels = htmlPanelsOf(world);
   const summary = new SummaryControl(link, () => !panels.sessionGranted());
-  return { entry, summary };
+  const bearer = value ?? '';
+  const images = new ImagesControl(
+    link,
+    {
+      page: (before) => fetchGallery(urls.api, bearer, before),
+      image: (imageId) => fetchImage(urls.api, bearer, imageId),
+    },
+    () => ownHead(world, link),
+  );
+  return { entry, summary, images };
 }

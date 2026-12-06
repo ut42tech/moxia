@@ -1,0 +1,101 @@
+import { describe, expect, test, vi } from 'vite-plus/test';
+import type { GalleryPage, ItemMessage, Pose } from '@moxia/protocol';
+import { Gallery } from '../room/gallery';
+import { Panels, PANEL_WIDTH } from '../room/panels';
+import { START } from '../room/panel-placement';
+import { ImagesControl, type ImagesApi, type ImagesLink } from './images-control';
+
+function fakeLink() {
+  const listeners = new Set<() => void>();
+  const link: ImagesLink & { changed(): void } = {
+    gallery: new Gallery({ roomId: 'r1', roomTitle: null }),
+    panels: new Panels(),
+    requestImage: vi.fn(() => true),
+    shareImage: vi.fn(),
+    deletePanel: vi.fn(),
+    freshHeads: () => new Map<string, Pose>(),
+    onChange: (l) => (listeners.add(l), () => listeners.delete(l)),
+    changed: () => listeners.forEach((l) => l()),
+  };
+  return link;
+}
+
+const page = (next: number | null, ids: string[]): GalleryPage => ({
+  images: ids.map((id, i) => ({
+    id,
+    roomId: 'r1',
+    roomTitle: null,
+    status: 'done',
+    reason: null,
+    prompt: '',
+    aspect: 1.5,
+    requestedAt: 100 - i,
+  })),
+  next,
+});
+
+function fakeApi(pages: GalleryPage[]): ImagesApi & { asked: (number | null)[] } {
+  const asked: (number | null)[] = [];
+  return {
+    asked,
+    page: async (before) => {
+      asked.push(before);
+      return pages.shift() ?? page(null, []);
+    },
+    image: async () => new Blob([new Uint8Array([1])], { type: 'image/png' }),
+  };
+}
+
+describe('ImagesControl', () => {
+  test('loads the first page, then the next with its cursor, and tells listeners', async () => {
+    const link = fakeLink();
+    const api = fakeApi([page(5, ['a']), page(null, ['b'])]);
+    const images = new ImagesControl(link, api, () => null);
+    const heard = vi.fn();
+    images.subscribe(heard);
+    await images.loadMore();
+    expect(images.items.map((i) => i.imageId)).toEqual(['a']);
+    expect(images.hasMore).toBe(true);
+    await images.loadMore();
+    expect(api.asked).toEqual([null, 5]);
+    expect(images.hasMore).toBe(false);
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('draw asks the link', () => {
+    const link = fakeLink();
+    new ImagesControl(link, fakeApi([]), () => null).draw();
+    expect(link.requestImage).toHaveBeenCalledTimes(1);
+  });
+
+  test('share places the panel: with no head of its own, at the start', () => {
+    const link = fakeLink();
+    new ImagesControl(link, fakeApi([]), () => null).share('a');
+    expect(link.shareImage).toHaveBeenCalledWith('a', START);
+  });
+
+  test('share places beside the panels already there', () => {
+    const link = fakeLink();
+    const existing: ItemMessage = {
+      type: 'item',
+      itemId: 'p1',
+      ...START,
+      heldBy: null,
+      content: { kind: 'image', imageId: 'x', aspect: 1.5, sharedBy: '上原' },
+    };
+    link.panels.apply(existing);
+    new ImagesControl(link, fakeApi([]), () => null).share('a');
+    const pose = vi.mocked(link.shareImage).mock.calls[0]?.[1] as Pose;
+    expect(Math.abs(pose.position[0] - START.position[0])).toBeGreaterThanOrEqual(PANEL_WIDTH);
+  });
+
+  test('url fetches a picture once and reuses its object URL', async () => {
+    const api = fakeApi([]);
+    const image = vi.spyOn(api, 'image');
+    const images = new ImagesControl(fakeLink(), api, () => null);
+    const first = await images.url('a');
+    expect(await images.url('a')).toBe(first);
+    expect(image).toHaveBeenCalledTimes(1);
+    expect(first.startsWith('blob:')).toBe(true);
+  });
+});

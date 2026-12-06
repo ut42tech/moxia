@@ -6,6 +6,9 @@ import { AgentOutputs } from '../room/agent-outputs';
 import { MixedRealityEntry } from '../scene/mixed-reality-entry';
 import { SummaryControl, type SceneControls } from '../scene/scene-controls';
 import { ScenePage } from './scene-page';
+import { Gallery } from '../room/gallery';
+import { Panels } from '../room/panels';
+import { ImagesControl } from '../scene/images-control';
 
 afterEach(cleanup);
 
@@ -32,11 +35,31 @@ function fakeLink() {
   return { link, changed };
 }
 
+/** Images with nothing in them, for pages that do not look at them. */
+const idleImages = () =>
+  new ImagesControl(
+    {
+      gallery: new Gallery({ roomId: 'r', roomTitle: null }),
+      panels: new Panels(),
+      requestImage: () => false,
+      shareImage: () => {},
+      deletePanel: () => {},
+      freshHeads: () => new Map(),
+      onChange: () => () => {},
+    },
+    { page: async () => ({ images: [], next: null }), image: async () => new Blob() },
+    () => null,
+  );
+
 const controls = (
   scene = entry(),
   link = fakeLink().link,
   needsFlag = () => false,
-): SceneControls => ({ entry: scene, summary: new SummaryControl(link, needsFlag) });
+): SceneControls => ({
+  entry: scene,
+  summary: new SummaryControl(link, needsFlag),
+  images: idleImages(),
+});
 
 describe('ScenePage', () => {
   // Starting the IWSDK World twice is not safe; StrictMode runs effects twice.

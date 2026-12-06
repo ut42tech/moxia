@@ -1,5 +1,8 @@
 import type { ItemMessage, ItemState } from '@moxia/protocol';
 
+/** A shared panel's width in the space, in metres (spec 0011). */
+export const PANEL_WIDTH = 0.6;
+
 /** A panel: an item whose content is a shared picture (spec 0011). */
 export type PanelState = ItemState & { content: Extract<ItemState['content'], { kind: 'image' }> };
 
