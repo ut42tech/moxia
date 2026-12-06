@@ -177,14 +177,15 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
 
 ## Deployment
 
-Six Workers on one Cloudflare account (ADR 0004, 0011, 0016, 0017, 0023, 0024). The
-diagram shows each Worker's routes and bindings as configured in its
-`cloudflare.config.ts`, CI/CD, and the local dev servers. Its source is
+Where each part runs, as designed (ADR 0004, 0011, 0013, 0015, 0016, 0018, 0020, 0023,
+0024, 0025): apps, services, Durable Objects and Workflows, their records, the AI they
+call, and the path from a laptop to production. Each Worker's bindings are in its
+`cloudflare.config.ts`. Its source is
 [`diagrams/infrastructure.src.html`](diagrams/infrastructure.src.html).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/infrastructure-dark.png">
-  <img alt="Moxia infrastructure: six Workers on one Cloudflare account. On moxia.dev, moxia-mr-web serves app.moxia.dev as static assets, moxia-api serves api.moxia.dev, moxia-auth serves auth.moxia.dev/api/* and moxia-account-web the rest of auth.moxia.dev. Quest Browser loads mr-web, calls api over HTTPS and a WebSocket, and signs in to auth with a device code; a phone or computer browser approves it with a passkey on account-web, which reaches auth on the same host. api binds AUTH (an RPC entrypoint on auth), ROOM, AGENT (health only) and ROOM_DB (reads room's D1). moxia-room and moxia-agent are Durable Objects with no route; they bind each other, each has its own D1, room streams audio to Deepgram's API over a WebSocket with an API key, and agent calls OpenAI through AI Gateway with its AI binding. auth has its own D1. Below: GitHub Actions checks pull requests and main; a push to main makes Workers Builds deploy each Worker with cf deploy, applying D1 migrations first for auth and room. Local dev with pnpm dev: mr-web on 8081, api on 8787 with room and agent inside, auth on 8788, and account-web on 8789 proxying /api to auth." src="images/infrastructure.png">
+  <img alt="Moxia infrastructure as designed, on Cloudflare. People: an operator, a headset (Quest 3, Quest Browser) and a phone or PC. Static apps: the operator console on its own host, the headset app on app.moxia.dev and the sign-in pages on auth.moxia.dev. Services: the API on api.moxia.dev (Hono) with user profiles in D1, and Accounts (Better Auth, with a daily cleanup cron) with account records in D1; the headset app reaches the API over HTTPS and a WebSocket and Accounts with a device code, the sign-in pages reach Accounts on the same host, and the console reads rooms through the API. Live state and jobs: the API joins clients to Rooms (one Durable Object per room), which keep room records in D1 (the API reads the room list there) and stream audio to Deepgram for speech to text; rooms exchange events and intents with Agents (one Durable Object per agent), which keep agent records in D1, start long jobs as Workflows, and call models through AI Gateway: OpenAI thinks and draws, TypeSafe Jev decides and Workers AI embeds. Workflows write vectors to Vectorize and images to R2. Workers Logs and per-Worker secrets sit beside them. Below, build, ship and operate: local dev with pnpm dev over HTTPS, push to GitHub, GitHub Actions checks pull requests and main, Workers Builds deploys main with cf deploy, Playwright runs end-to-end tests against production, and the operator uses the cf CLI for secrets, D1 and invites." src="images/infrastructure.png">
 </picture>
 
 ## Deferred (YAGNI)
