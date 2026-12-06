@@ -3,9 +3,15 @@ import { UI } from './ui-strings';
 
 /** How many cells the window's markup has (`cell-0`…), the most one page can show. */
 export const GALLERY_POOL = 6;
-const COLUMNS = 3;
-/** Between cells, and the cell's parts under its picture, in UIKit units (= CSS px). */
-export const CELL = { gap: 16, time: 28, share: 44, spacing: 6 } as const;
+const MAX_COLUMNS = 3;
+/**
+ * Between cells, and the cell's parts under its picture, in UIKit units (= CSS px). A cell is
+ * never narrower than `minWidth` while there is more than one column: its Share button is
+ * 110 wide (`.share`).
+ */
+export const CELL = { gap: 16, time: 28, share: 44, spacing: 6, minWidth: 120 } as const;
+/** The pager's row under the cells (`.pager`, 40 high) and the gap above it. */
+export const PAGER_ROW = 40 + CELL.gap;
 
 export interface GalleryLayout {
   columns: number;
@@ -13,20 +19,25 @@ export interface GalleryLayout {
   perPage: number;
   cellWidth: number;
   imageHeight: number;
+  cellHeight: number;
 }
 
 /**
- * The Images page's grid for a page body of `width` × `height` (spec 0011 Behavior 4): three
- * columns, as many rows as fit (at least one), never more cells than the window has. Whole
- * pixels. Pages, not scrolling: UIKit would have to clip, which shifts per eye (ADR 0030).
+ * The Images page's grid for a page body of `width` × `height` (spec 0011 Behavior 4): as
+ * many columns as fit cells of `CELL.minWidth` (three at most, one at least), as many rows
+ * as fit above the pager (at least one), never more cells than the window has. Whole pixels.
+ * Pages, not scrolling: UIKit would have to clip, which shifts per eye (ADR 0030).
  */
 export function galleryLayout(width: number, height: number): GalleryLayout {
-  const cellWidth = Math.floor((width - CELL.gap * (COLUMNS - 1)) / COLUMNS);
+  const fits = (columns: number) => columns * CELL.minWidth + (columns - 1) * CELL.gap <= width;
+  let columns = MAX_COLUMNS;
+  while (columns > 1 && !fits(columns)) columns--;
+  const cellWidth = Math.floor((width - CELL.gap * (columns - 1)) / columns);
   const imageHeight = Math.round(cellWidth / 1.5);
   const cellHeight = imageHeight + CELL.spacing + CELL.time + CELL.share;
-  const fit = Math.floor((height + CELL.gap) / (cellHeight + CELL.gap));
-  const rows = Math.max(1, Math.min(fit, GALLERY_POOL / COLUMNS));
-  return { columns: COLUMNS, rows, perPage: rows * COLUMNS, cellWidth, imageHeight };
+  const fit = Math.floor((height - PAGER_ROW + CELL.gap) / (cellHeight + CELL.gap));
+  const rows = Math.max(1, Math.min(fit, Math.floor(GALLERY_POOL / columns)));
+  return { columns, rows, perPage: rows * columns, cellWidth, imageHeight, cellHeight };
 }
 
 /** One cell as the window shows it. */

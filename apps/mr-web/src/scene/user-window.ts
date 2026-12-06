@@ -20,7 +20,7 @@ import { linkStatus, panelText } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
-import { galleryLayout, galleryPage, GALLERY_POOL } from './gallery-pages';
+import { CELL, galleryLayout, galleryPage, GALLERY_POOL } from './gallery-pages';
 import { sessionDepth } from './depth';
 import {
   grabFirstOf,
@@ -56,8 +56,8 @@ const METER_WIDTH = 300;
 const SCALE = 100 / PX_PER_M;
 /** Frames with a viewer pose before the window is placed: the camera follows a frame late. */
 const POSED_FRAMES = 3;
-/** Between the gallery's cells, in UIKit units (`.row`, `.gallery`). */
-const CELL_GAP = 16;
+/** The share confirmation's card (`.card`): its padding, and the widest its picture gets. */
+const CARD = { padding: 20, border: 2, maxImage: 360 };
 
 type Listener = (event: { stopPropagation(): void }) => void;
 type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
@@ -115,6 +115,10 @@ export class UserWindowSystem extends createSystem({}) {
   private thumbnails!: Thumbnails;
   /** The pager's label as last laid out. */
   private galleryLabel = '0/0';
+  /** The picture whose share is being confirmed (spec 0011 Behavior 6), or null. */
+  private asking: string | null = null;
+  /** The share confirmation's picture as last set. */
+  private askingImage: Texture | null = null;
   private page: Page = 'summary';
   private shown = false;
   /** Frames of the current session with a viewer pose, until the window is placed. */
@@ -250,9 +254,18 @@ export class UserWindowSystem extends createSystem({}) {
       this.element(document, `cell-${slot}-share-label`).setProperties({ text: UI.share });
       this.on(document, `cell-${slot}-share`, () => {
         const imageId = this.shareTargets[slot];
-        if (imageId !== null && imageId !== undefined) imagesOf(this.world).share(imageId);
+        if (imageId !== null && imageId !== undefined) this.ask(document, imageId);
       });
     }
+    this.element(document, 'share-question').setProperties({ text: UI.confirmShare });
+    this.element(document, 'share-yes-label').setProperties({ text: UI.share });
+    this.element(document, 'share-no-label').setProperties({ text: UI.cancel });
+    this.on(document, 'share-yes', () => {
+      const imageId = this.asking;
+      this.ask(document, null);
+      if (imageId !== null) imagesOf(this.world).share(imageId);
+    });
+    this.on(document, 'share-no', () => this.ask(document, null));
     // A hand near the bar: its mark thickens, as Horizon OS's does.
     const mark = this.element(document, 'bar-mark');
     const bar = this.element(document, 'bar');
@@ -284,7 +297,29 @@ export class UserWindowSystem extends createSystem({}) {
       'prev',
       'next',
       ...shares,
+      'share-yes',
+      'share-no',
     ];
+  }
+
+  /**
+   * Asks before sharing (spec 0011 Behavior 6): a card a little in front of the window, over
+   * a dimmed window, with the picture, Share and Cancel. While it asks, nothing else on the
+   * window takes a press. Null puts it away.
+   */
+  private ask(document: Document, imageId: string | null): void {
+    if (imageId === this.asking) return;
+    this.asking = imageId;
+    const others = this.buttons().filter((id) => id !== 'share-yes' && id !== 'share-no');
+    const value = imageId === null ? 'auto' : 'none';
+    for (const id of others) {
+      if (id === 'prev' || id === 'next') continue; // the pager's look sets them
+      this.element(document, id).setProperties({ pointerEvents: value });
+    }
+    this.element(document, 'share-confirm').setProperties({
+      display: imageId === null ? 'none' : 'flex',
+    });
+    this.laidOut = '';
   }
 
   private listen(element: Element, type: EventType, listener: Listener): void {
@@ -301,6 +336,8 @@ export class UserWindowSystem extends createSystem({}) {
     this.page = page;
     // The summary follows its end; the gallery opens on its first page, the newest pictures.
     this.scroll.follow();
+    const document = this.document();
+    if (document !== undefined) this.ask(document, null);
     if (page === 'images') {
       this.galleryIndex = 0;
       void imagesOf(this.world).loadMore();
@@ -414,7 +451,13 @@ export class UserWindowSystem extends createSystem({}) {
    * time and its Share button, laid out by UIKit, and the pager. Loads the gallery's next
    * page from api when the last page shows.
    */
-  private galleryLook(document: Document, look: WindowLook, width: number, height: number): void {
+  private galleryLook(
+    document: Document,
+    look: WindowLook,
+    width: number,
+    height: number,
+    windowPx: { width: number; height: number },
+  ): void {
     this.shareTargets = Array.from({ length: GALLERY_POOL }, () => null);
     if (this.page !== 'images') return;
     const images = imagesOf(this.world);
@@ -425,13 +468,19 @@ export class UserWindowSystem extends createSystem({}) {
     look['gallery-empty'] = { display: view.cells.length === 0 ? 'flex' : 'none' };
     look['page-label'] = { text: view.label };
     this.galleryLabel = view.label;
-    look.prev = { opacity: view.prev ? 1 : 0.4, pointerEvents: view.prev ? 'auto' : 'none' };
-    look.next = { opacity: view.next ? 1 : 0.4, pointerEvents: view.next ? 'auto' : 'none' };
-    look['row-0'] = { gap: CELL_GAP };
-    look['row-1'] = {
-      display: view.cells.length > layout.columns ? 'flex' : 'none',
-      gap: CELL_GAP,
+    const pager = (on: boolean) => ({
+      opacity: on ? 1 : 0.4,
+      pointerEvents: on && this.asking === null ? 'auto' : 'none',
+    });
+    look.prev = pager(view.prev);
+    look.next = pager(view.next);
+    // Cells wrap in a box exactly `columns` wide.
+    look.cells = {
+      width: layout.columns * layout.cellWidth + (layout.columns - 1) * CELL.gap,
+      display: view.cells.length === 0 ? 'none' : 'flex',
     };
+    look.pager = { display: view.cells.length === 0 ? 'none' : 'flex' };
+    this.askLook(document, look, windowPx);
     for (let slot = 0; slot < GALLERY_POOL; slot++) {
       const cell = slot < layout.perPage ? view.cells[slot] : undefined;
       if (cell === undefined) {
@@ -450,6 +499,31 @@ export class UserWindowSystem extends createSystem({}) {
       look[`cell-${slot}-share`] = { display: cell.shareable ? 'flex' : 'none' };
       this.setCellImage(document, slot, texture, layout.cellWidth, layout.imageHeight);
       if (cell.shareable) this.shareTargets[slot] = cell.imageId;
+    }
+  }
+
+  /** The share confirmation over the whole window, its picture as wide as fits. */
+  private askLook(
+    document: Document,
+    look: WindowLook,
+    windowPx: { width: number; height: number },
+  ): void {
+    look['share-confirm'] = {
+      width: Math.round(windowPx.width - CARD.border * 2),
+      height: Math.round(windowPx.height - CARD.border * 2),
+    };
+    const texture = this.asking === null ? null : this.thumbnails.get(this.asking);
+    const width = Math.round(
+      Math.min(CARD.maxImage, windowPx.width - 2 * (CARD.padding + CARD.border) - 48),
+    );
+    look['share-image'] = {
+      display: texture === null ? 'none' : 'flex',
+      width,
+      height: Math.round(width / 1.5),
+    };
+    if (texture !== null && texture !== this.askingImage) {
+      this.askingImage = texture;
+      this.element(document, 'share-image').setProperties({ src: texture, keepAspectRatio: false });
     }
   }
 
@@ -497,12 +571,13 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   private hide(): void {
+    const document = this.document();
+    if (document !== undefined) this.ask(document, null);
     this.resize.cancel();
     this.drag.cancel();
     this.move.cancel();
     this.shown = false;
     this.holder.visible = false;
-    const document = this.document();
     if (document !== undefined) this.setInteractive(document, false);
   }
 
@@ -619,7 +694,7 @@ export class UserWindowSystem extends createSystem({}) {
               CHROME.padding + CHROME.header + CHROME.headerGap + thumb.start * laid.height,
             height: Math.max(12, thumb.size * laid.height),
           };
-    this.galleryLook(document, look, contentWidth, viewHeight);
+    this.galleryLook(document, look, contentWidth, viewHeight, windowPx);
     this.apply(document, look);
   }
 
@@ -667,7 +742,13 @@ export class UserWindowSystem extends createSystem({}) {
                 .toArray(),
             ],
       );
-      report.setGallery({ label: this.galleryLabel, shares });
+      const at = (id: string) =>
+        this.element<Object3D>(document, id).getWorldPosition(this.at.offset).toArray();
+      report.setGallery({
+        label: this.galleryLabel,
+        shares,
+        asking: this.asking === null ? null : { yes: at('share-yes'), no: at('share-no') },
+      });
     }
     const centre = this.centre(this.at.centre);
     report.set({

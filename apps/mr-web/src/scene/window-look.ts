@@ -37,7 +37,6 @@ export function windowLook({ page, narrow, supported, mic }: WindowLookState): W
     title: { text: TITLES[page] },
     summarize: shown(page === 'summary'),
     draw: shown(images),
-    pager: shown(images),
     gallery: shown(images),
     body: shown(html && supported),
     note: shown(html && !supported),

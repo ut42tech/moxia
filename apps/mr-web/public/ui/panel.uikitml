@@ -1,13 +1,14 @@
 <!--
   A panel shared into the room (spec 0011): a generic frame around drawn HTML (ADR 0030),
-  the first of which is a picture and who shared it. One UIKit unit is one CSS pixel of the
-  drawn HTML: src/scene/space-panels.ts scales it to PX_PER_M, sets the frame's and the
-  image's sizes, the image's texture, the texts (src/scene/ui-strings.ts) and which parts
-  take which pointer. ASCII only (UIKit's font has no Japanese glyphs).
+  the first of which is a picture. One UIKit unit is one CSS pixel of the drawn HTML:
+  src/scene/space-panels.ts scales it to PX_PER_M, sets the frame's and the image's sizes,
+  the image's texture, the texts (src/scene/ui-strings.ts) and which parts take which
+  pointer. ASCII only (UIKit's font has no Japanese glyphs).
 
-  Delete sits above the frame's top-right corner. It lays the confirmation over the content;
-  the confirmation's Delete is at its left, away from where the first press was. Under the
-  frame, as the user window's, a bar to grab and move it.
+  Above the frame, one row: who shared it at the left, Delete at the right. Delete dims the
+  frame and shows a confirmation card a little in front of it; the card's Delete is at its
+  left, away from where the first press was. Under the frame, as the user window's, a bar to
+  grab and move it.
 -->
 <style>
   .root {
@@ -18,7 +19,28 @@
 
   .top {
     flex-direction: row;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chip {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding-left: 16px;
+    padding-right: 20px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #d4d6dc;
+    color: #3a3b40;
+  }
+
+  .chip:dark {
+    background-color: #1c1d20;
+    border-color: #3a3b40;
+    color: #dddfe3;
   }
 
   .frame {
@@ -85,23 +107,42 @@
     position-left: 0px;
     position-top: 0px;
     display: none;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 28px;
     border-radius: 24px;
-    background-color: rgba(28, 29, 32, 0.86);
+    background-color: rgba(28, 29, 32, 0.45);
+  }
+
+  .card {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 28px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #c4c7ce;
+    transform-translate-z: 40px;
+  }
+
+  .card:dark {
+    background-color: #2c2d31;
+    border-color: #4a4b50;
   }
 
   .question {
-    color: #fafaf7;
-    font-size: 28px;
+    color: #1c1d20;
+    font-size: 26px;
     font-weight: 700;
+  }
+
+  .question:dark {
+    color: #fafaf7;
   }
 
   .choices {
     flex-direction: row;
-    gap: 120px;
+    gap: 64px;
   }
 
   .bar {
@@ -120,6 +161,10 @@
 </style>
 <div id="root" class="root">
   <div id="top" class="top">
+    <div id="shared-by" class="chip">
+      <User class="icon" width="20" height="20"></User>
+      <span id="shared-by-label" class="label">Shared by -</span>
+    </div>
     <div id="delete" class="button">
       <Trash2 class="icon" width="20" height="20"></Trash2>
       <span id="delete-label" class="label">Delete</span>
@@ -129,13 +174,16 @@
     <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
     <span id="note" class="label">NEEDS THE WEBXR FLAG (HTML IN CANVAS)</span>
     <div id="confirm" class="confirm">
-      <span id="question" class="question">Delete this picture from the space?</span>
-      <div class="choices">
-        <div id="confirm-delete" class="button danger">
-          <span id="confirm-delete-label" class="label">Delete</span>
-        </div>
-        <div id="cancel" class="button">
-          <span id="cancel-label" class="label">Cancel</span>
+      <div id="confirm-card" class="card">
+        <span id="question" class="question">Delete this picture from the space?</span>
+        <div class="choices">
+          <div id="confirm-delete" class="button danger">
+            <Trash2 class="icon" width="20" height="20"></Trash2>
+            <span id="confirm-delete-label" class="label">Delete</span>
+          </div>
+          <div id="cancel" class="button">
+            <span id="cancel-label" class="label">Cancel</span>
+          </div>
         </div>
       </div>
     </div>

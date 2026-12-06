@@ -131,8 +131,9 @@
     gap: 16px;
   }
 
-  .row {
+  .cells {
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 16px;
   }
 
@@ -170,7 +171,9 @@
   .pager {
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 12px;
+    height: 40px;
   }
 
   .page-label {
@@ -183,7 +186,7 @@
   }
 
   .square {
-    width: 44px;
+    width: 40px;
     height: 40px;
     align-items: center;
     justify-content: center;
@@ -288,6 +291,64 @@
     background-color: rgba(128, 131, 140, 0.55);
   }
 
+  .confirm {
+    position-type: absolute;
+    position-left: 0px;
+    position-top: 0px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 16px;
+    border-radius: 24px;
+    background-color: rgba(28, 29, 32, 0.45);
+  }
+
+  .card {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #c4c7ce;
+    transform-translate-z: 40px;
+  }
+
+  .card:dark {
+    background-color: #2c2d31;
+    border-color: #4a4b50;
+  }
+
+  .question {
+    color: #1c1d20;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .question:dark {
+    color: #fafaf7;
+  }
+
+  .choices {
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .primary {
+    background-color: #1c1d20;
+    color: #fafaf7;
+  }
+
+  .primary:dark {
+    background-color: #fafaf7;
+    color: #1c1d20;
+  }
+
+  .primary:hover {
+    background-color: #3a3b40;
+  }
+
   .bar {
     width: 160px;
     height: 44px;
@@ -362,14 +423,9 @@
           <Sparkles class="icon" width="20" height="20"></Sparkles>
           <span id="summarize-label" class="label">Summarize</span>
         </div>
-        <div id="pager" class="pager">
-          <div id="prev" class="square"><ChevronLeft class="icon" width="22" height="22"></ChevronLeft></div>
-          <span id="page-label" class="page-label">0/0</span>
-          <div id="next" class="square"><ChevronRight class="icon" width="22" height="22"></ChevronRight></div>
-          <div id="draw" class="action">
-            <Brush class="icon" width="20" height="20"></Brush>
-            <span id="draw-label" class="label">Draw</span>
-          </div>
+        <div id="draw" class="action">
+          <Brush class="icon" width="20" height="20"></Brush>
+          <span id="draw-label" class="label">Draw</span>
         </div>
       </div>
       <span id="note" class="note">NEEDS THE WEBXR FLAG (HTML IN CANVAS)</span>
@@ -378,7 +434,7 @@
       </div>
       <div id="gallery" class="gallery">
         <span id="gallery-empty" class="cell-text">No pictures yet. Press Draw.</span>
-        <div id="row-0" class="row">
+        <div id="cells" class="cells">
           <div id="cell-0" class="cell">
             <div id="cell-0-box" class="thumb-box">
               <img id="cell-0-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
@@ -403,8 +459,6 @@
             <span id="cell-2-time" class="time">-</span>
             <div id="cell-2-share" class="share"><span id="cell-2-share-label" class="label">Share</span></div>
           </div>
-        </div>
-        <div id="row-1" class="row">
           <div id="cell-3" class="cell">
             <div id="cell-3-box" class="thumb-box">
               <img id="cell-3-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
@@ -430,6 +484,11 @@
             <div id="cell-5-share" class="share"><span id="cell-5-share-label" class="label">Share</span></div>
           </div>
         </div>
+        <div id="pager" class="pager">
+          <div id="prev" class="square"><ChevronLeft class="icon" width="20" height="20"></ChevronLeft></div>
+          <span id="page-label" class="page-label">0/0</span>
+          <div id="next" class="square"><ChevronRight class="icon" width="20" height="20"></ChevronRight></div>
+        </div>
       </div>
       <div id="status" class="status">
         <span id="state" class="state">NOT IN MR</span>
@@ -444,6 +503,21 @@
       </div>
     </div>
     <div id="thumb" class="thumb"></div>
+    <div id="share-confirm" class="confirm">
+      <div id="share-card" class="card">
+        <span id="share-question" class="question">Share this picture with the room?</span>
+        <div class="choices">
+          <div id="share-yes" class="action primary">
+            <Share2 class="icon" width="20" height="20"></Share2>
+            <span id="share-yes-label" class="label">Share</span>
+          </div>
+          <div id="share-no" class="action">
+            <span id="share-no-label" class="label">Cancel</span>
+          </div>
+        </div>
+        <img id="share-image" class="thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+      </div>
+    </div>
     <div id="resize" class="resize">
       <div class="resize-mark"></div>
     </div>

@@ -20,6 +20,9 @@ export const UI = {
   delete: 'Delete',
   cancel: 'Cancel',
   confirmDelete: 'Delete this picture from the space?',
+  confirmShare: 'Share this picture with the room?',
+  /** Over a shared panel: who put it into the room (spec 0011). */
+  sharedBy: (name: string) => `Shared by ${name}`,
   needsFlag: 'NEEDS THE WEBXR FLAG (HTML IN CANVAS)',
   /** A gallery cell without a picture (spec 0011). */
   drawing: 'Drawing...',

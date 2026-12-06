@@ -13,7 +13,6 @@ function fakeLink() {
     requestImage: vi.fn(() => true),
     shareImage: vi.fn(),
     deletePanel: vi.fn(),
-    freshHeads: () => new Map<string, Pose>(),
     onChange: (l) => (listeners.add(l), () => listeners.delete(l)),
     changed: () => listeners.forEach((l) => l()),
   };
