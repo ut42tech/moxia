@@ -1,7 +1,7 @@
 # Images from your agent, shared into the room: design
 
 - Date: 2026-12-06
-- Status: Draft (approach A, Workflows, chosen)
+- Status: Approved (2026-12-06)
 - Related: spec 0001 (shared space, the cube), spec 0002 (rooms), spec 0005 (room log),
   spec 0009 (summary), spec 0010 (the user window), ADR 0007, ADR 0010, ADR 0013
   (Workflows), ADR 0020 (models), ADR 0024 (one writer per database), ADR 0028 (what an
@@ -46,11 +46,13 @@ like that".
    is the only way a picture is made). Any participant can grab and move any shared panel,
    and delete it from the space. Deleting takes two presses: a delete button, then a
    confirmation whose Delete button is not where the first one was.
-6. **Shared like a whiteboard.** A new panel goes beside the group, not between people: to
-   the side of the line between the two people, about as far from each, at eye level or a
-   little above, facing them, so both turn a little to look at the same face of it. Later
-   panels line up beside the earlier ones without overlapping, like sheets on a board. No
-   panel is ever placed on the line between two people's heads.
+6. **Shared like a whiteboard.** A new panel goes at the edge of the group, not between
+   people: in the widest gap around the group, just outside the people, at eye level or a
+   little above, facing the group's centre, so everyone turns a little to look at the same
+   face of it. With two people this is to the side of the line between them, about as far
+   from each. It works the same for three or more. Later panels line up beside the earlier
+   ones without overlapping, like sheets on a board. No panel is ever placed on the line
+   between two people's heads.
 7. **Many pictures at once.** Every share adds a new panel; none replaces another.
 8. **Deleting from the space only.** Deleting a shared panel removes it from the space for
    everyone. The owner's gallery keeps the picture, and the owner can share it again (a new
@@ -170,8 +172,9 @@ Where pictures are kept:
 - **Who may read a file**: its owner (a gallery reference), and any signed-in user once it
   has been shared into some room (rooms are open to every signed-in user, spec 0002).
 - **Deleting** (later): removing a gallery entry or a share deletes only that reference. A
-  file is deleted only when nothing refers to it any more, and that is found by a periodic
-  cleanup job (a cron trigger), not at the moment a reference goes. The room log keeps its
+  file is deleted only when nothing refers to it any more, and that is done later in the
+  background (a cron trigger, or a job queued when a reference goes), never synchronously
+  with the removal. The room log keeps its
   rows for good, so a picture that was ever shared keeps its file. Not built now.
 
 | What | Where | Written by | Lifetime |
@@ -250,9 +253,11 @@ Where pictures are kept:
 - **Panels** in the scene: the generic panel (Goal 10) with a grab bar as the window's
   (ADR 0029), a delete button, and the confirmation on the panel.
 - **Placement** (computed by the sharer's client, Flow 5):
-  - two or more people: beside the group, to one side of the line between the sharer and
-    the person nearest them, about as far from each, at eye level or a little above, facing
-    the point between them;
+  - two or more people (any number): take the heads' centre on the floor plane and the
+    direction of the widest angular gap between people seen from it (with two people, the
+    gap's bisector is perpendicular to the line between them); place the panel along that
+    direction just outside the farthest head, at eye level (the heads' mean height) or a
+    little above, facing the centre;
   - alone: about 1 m in front of the sharer at eye level;
   - from the room's 2D page (no head): the cube's starting place, 1 m in front of the room
     origin;
@@ -283,6 +288,7 @@ Where pictures are kept:
   reaches `gpt-image-2.6-flare` through the gateway or the OpenAI provider does (check the
   docs; ADR 0020 says through the gateway).
 - Timeouts per side, in the pattern of the summary's three limits.
-- Which side of the group the first panel goes (be consistent), and how much "a little
-  above eye level" is.
+- With two people the two gaps are equal: pick one side consistently (for example the
+  sharer's right). How much "a little above eye level" is, and how far outside the group.
+- Cron or a queued job for the later cleanup of unreferenced files.
 - Names of messages, RPCs, tables and files.
