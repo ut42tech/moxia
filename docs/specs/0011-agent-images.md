@@ -51,8 +51,10 @@ them.
    facing them, however many people are in the room; from there anyone moves it where the
    group wants it. Later panels line up to the sharer's right without overlapping. From the
    2D page, it goes 1 m in front of the room's origin.
-9. Every participant can grab and move any panel (one holder at a time), and delete any
-   panel. A Delete button sits above the panel's top-right corner. Pressing it dims the
+9. Every participant can grab and move any panel (one holder at a time), resize it by the
+   arc at its bottom-right corner (0.3 to 1.2 m wide, 0.6 m when shared; the top-left corner
+   stays and the height follows the picture), and delete any panel. Everyone sees the same
+   size. A Delete button sits above the panel's top-right corner. Pressing it dims the
    frame, hides the picture and shows a card a little in front of it ("Delete this picture
    from the space?", Delete / Cancel); the card's Delete is not where the first press was.
 10. Deleting a panel removes it from the space for everyone. The picture stays in its owner's
@@ -88,6 +90,7 @@ them.
 - [ ] A new panel is placed by the rule in Behavior 8 and overlaps no other panel.
 - [ ] At the window's smallest size, the Images page's cells and pager fit inside it.
 - [ ] Any participant can move any panel; one holder at a time.
+- [ ] Any participant can resize any panel within 0.3 to 1.2 m; everyone sees the new size.
 - [ ] Any participant can delete any panel after confirming; Cancel deletes nothing. The
       panel disappears for everyone; the owner's gallery keeps the picture.
 - [ ] Two deletes of one panel, or a delete while someone holds it, remove it once; later

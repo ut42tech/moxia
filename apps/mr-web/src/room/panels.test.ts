@@ -8,7 +8,7 @@ const item = (itemId: string, x = 0): ItemMessage => ({
   position: [x, 1.6, 0],
   quaternion: [0, 0, 0, 1],
   heldBy: null,
-  content: { kind: 'image', imageId: 'i1', aspect: 1.5, sharedBy: '上原' },
+  content: { kind: 'image', imageId: 'i1', aspect: 1.5, sharedBy: '上原', width: 0.6 },
 });
 
 describe('Panels', () => {

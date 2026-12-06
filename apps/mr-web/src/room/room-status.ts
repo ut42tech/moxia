@@ -53,6 +53,10 @@ export type PanelStatus = {
   confirmDelete: Vec3 | readonly number[];
   cancel: Vec3 | readonly number[];
   bar: Vec3 | readonly number[];
+  /** The resize handle at the frame's bottom-right corner. */
+  resize: Vec3 | readonly number[];
+  /** Its width in metres. */
+  width: number;
   /** Whether its delete confirmation shows. */
   confirming: boolean;
 };
@@ -128,7 +132,7 @@ export function statusLines(s: StatusInput): string[] {
         ? ['panels: none']
         : s.panels.map(
             (p) =>
-              `panel: ${p.itemId.slice(0, 8)} ${at(p.position as Vec3)} delete ${at(p.delete as Vec3)} confirm-delete ${at(p.confirmDelete as Vec3)} cancel ${at(p.cancel as Vec3)} bar ${at(p.bar as Vec3)} asking ${p.confirming ? 'yes' : 'no'}`,
+              `panel: ${p.itemId.slice(0, 8)} ${at(p.position as Vec3)} delete ${at(p.delete as Vec3)} confirm-delete ${at(p.confirmDelete as Vec3)} cancel ${at(p.cancel as Vec3)} bar ${at(p.bar as Vec3)} resize ${at(p.resize as Vec3)} width ${p.width.toFixed(2)} asking ${p.confirming ? 'yes' : 'no'}`,
           )),
   ];
 }

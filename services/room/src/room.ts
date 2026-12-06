@@ -3,6 +3,7 @@ import type { Transcriber } from 'agents/voice/types';
 import {
   encodeServerMessage,
   MAX_AUDIO_FRAME_BYTES,
+  PANEL_WIDTH,
   parseClientMessage,
   PROTOCOL_VERSION,
   SUMMARY_IN_FLIGHT_MS,
@@ -220,8 +221,8 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         } else {
           next =
             msg.type === 'move'
-              ? await this.panels.move(msg.itemId, connectionId, pose)
-              : await this.panels.release(msg.itemId, connectionId, pose);
+              ? await this.panels.move(msg.itemId, connectionId, pose, msg.width)
+              : await this.panels.release(msg.itemId, connectionId, pose, msg.width);
         }
         if (next !== null) this.sendItem(this.joined(), next);
         return;
@@ -320,7 +321,13 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       itemId,
       ...pose,
       heldBy: null,
-      content: { kind: 'image', imageId, aspect: shareable.aspect, sharedBy: name },
+      content: {
+        kind: 'image',
+        imageId,
+        aspect: shareable.aspect,
+        sharedBy: name,
+        width: PANEL_WIDTH,
+      },
     });
     this.sendItem(this.joined(), panel);
   }

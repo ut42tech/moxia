@@ -1,7 +1,7 @@
-import type { GalleryPage, Pose } from '@moxia/protocol';
+import { PANEL_WIDTH, type GalleryPage, type Pose } from '@moxia/protocol';
 import type { GalleryItem } from '../room/gallery';
 import { placePanel } from '../room/panel-placement';
-import { PANEL_WIDTH, type PanelState } from '../room/panels';
+import type { PanelState } from '../room/panels';
 import type { RoomLink, Schedule } from '../room/room-link';
 
 /** Clocks and a timer; tests pass their own. */
@@ -115,7 +115,7 @@ export class ImagesControl {
   share(imageId: string): void {
     const pose = placePanel({
       sharer: this.ownHead(),
-      panels: this.link.panels.all.map((p) => ({ position: p.position, width: PANEL_WIDTH })),
+      panels: this.link.panels.all.map((p) => ({ position: p.position, width: p.content.width })),
       width: PANEL_WIDTH,
     });
     this.link.shareImage(imageId, pose);

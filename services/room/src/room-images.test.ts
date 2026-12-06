@@ -86,7 +86,7 @@ describe('sharing (spec 0011)', () => {
       itemId,
       ...pose,
       heldBy: null,
-      content: { kind: 'image', imageId, aspect: 1.5, sharedBy: '上原' },
+      content: { kind: 'image', imageId, aspect: 1.5, sharedBy: '上原', width: 0.6 },
     };
     expect(panels(room.a.got)).toEqual([expected]);
     expect(panels(room.b.got)).toEqual([expected]);
@@ -185,6 +185,31 @@ describe('moving and deleting panels (spec 0011)', () => {
     expect(panels(room.a.got)[0]).toMatchObject({ ...moved, heldBy: null });
   });
 
+  test('the holder resizes a panel by moving it with a width; others cannot', async () => {
+    const room = await imageRoom();
+    const { itemId } = await share(room);
+    send(room.b.ws, { type: 'move', itemId, ...moved, width: 1 });
+    await settle();
+    expect(panels(room.a.got)[0]).toMatchObject({ content: { width: 0.6 } });
+    send(room.a.ws, { type: 'grab', itemId });
+    send(room.a.ws, { type: 'move', itemId, ...moved, width: 0.9 });
+    await settle();
+    expect(panels(room.b.got)[0]).toMatchObject({ ...moved, content: { width: 0.9 } });
+    send(room.a.ws, { type: 'move', itemId, ...pose });
+    send(room.a.ws, { type: 'release', itemId, ...pose, width: 0.4 });
+    await settle();
+    expect(panels(room.b.got)[0]).toMatchObject({ ...pose, heldBy: null, content: { width: 0.4 } });
+  });
+
+  test('a width sent with the cube changes nothing about it', async () => {
+    const room = await imageRoom();
+    send(room.a.ws, { type: 'grab', itemId: 'test-object' });
+    send(room.a.ws, { type: 'move', itemId: 'test-object', ...moved, width: 0.9 });
+    await settle();
+    const cube = room.b.got.filter((m) => m.type === 'item' && m.itemId === 'test-object').at(-1);
+    expect(cube).toMatchObject({ ...moved, content: { kind: 'cube' } });
+  });
+
   test('anyone can delete a panel: it goes for everyone, with who deleted it, and is logged', async () => {
     const room = await imageRoom();
     const { itemId } = await share(room);
@@ -269,5 +294,25 @@ test('a cube stored before items had content still reaches clients as the cube',
   expect(a.got.find((m) => m.type === 'item' && m.itemId === 'test-object')).toMatchObject({
     position: [0.5, 1, -1],
     content: { kind: 'cube' },
+  });
+});
+
+test('a panel stored before panels had a width reaches clients at the first width', async () => {
+  const id = crypto.randomUUID();
+  const stub = exports.Room.getByName(id);
+  const itemId = crypto.randomUUID();
+  await runInDurableObject(stub, async (_room, state) => {
+    await state.storage.put('panels', [
+      {
+        itemId,
+        ...pose,
+        heldBy: null,
+        content: { kind: 'image', imageId: crypto.randomUUID(), aspect: 1.5, sharedBy: 'A' },
+      },
+    ]);
+  });
+  const a = await join(id, 'u1', '上原');
+  expect(a.got.find((m) => m.type === 'item' && m.itemId === itemId)).toMatchObject({
+    content: { kind: 'image', width: 0.6 },
   });
 });

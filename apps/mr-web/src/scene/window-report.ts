@@ -64,7 +64,11 @@ export class WindowReport {
     const key = panels
       .map(
         (p) =>
-          [p.itemId, ...[p.position, p.delete, p.confirmDelete, p.cancel, p.bar].flat()]
+          [
+            p.itemId,
+            p.width,
+            ...[p.position, p.delete, p.confirmDelete, p.cancel, p.bar, p.resize].flat(),
+          ]
             .map((n) => (typeof n === 'number' ? n.toFixed(2) : n))
             .join(' ') + (p.confirming ? ' asking' : ''),
       )
