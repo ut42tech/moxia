@@ -37,36 +37,37 @@
 
 ## File structure
 
-| File | Responsibility |
-| --- | --- |
-| `docs/specs/0011-agent-images.md` | the feature spec (new) |
-| `packages/protocol/src/messages.ts` | wire messages: image request/share, item content, item-removed, image outputs |
-| `packages/protocol/src/images.ts` | gallery list wire types for api (`GalleryImage`, `GalleryPage`), limits |
-| `packages/protocol/src/rpc.ts` | `AgentRpc.drawImage`, `AgentRpc.imageForShare` |
-| `services/agent/migrations/0002_agent_images.sql` | `agent_images` table |
-| `services/agent/src/image-store.ts` | `ImageStore`: gallery references in D1 |
-| `services/agent/src/image-workflow.ts` | `ImageWorkflow`: prompt → generate → store → report |
-| `services/agent/src/image-prompt.ts` | the prompt-writing prompt |
-| `services/agent/src/user-agent.ts` | `drawImage`, workflow callbacks, `imageForShare` |
-| `services/room/migrations/0003_shared_items.sql` | share/delete log |
-| `services/room/src/shared-panels.ts` | `SharedPanels`: panels in DO storage |
-| `services/room/src/share-log.ts` | `ShareLog`: rows in `shared_items` |
-| `services/room/src/room.ts` | routes the new messages |
-| `services/api/src/images.ts` | `/images/:id` and `/me/images` |
-| `apps/mr-web/src/room/gallery.ts` | `Gallery`: the user's pictures and drawings in progress (no DOM) |
-| `apps/mr-web/src/room/panels.ts` | `Panels`: shared panels' state (no DOM) |
-| `apps/mr-web/src/room/panel-placement.ts` | `placePanel()`: the placement rule (pure) |
-| `apps/mr-web/src/room/images-api.ts` | fetches the gallery and picture bytes from api |
-| `apps/mr-web/src/scene/ui-strings.ts` | every UIKit string |
-| `apps/mr-web/src/scene/panel.ts` | the generic panel (UIKit frame + HTML content) |
-| `apps/mr-web/src/scene/images-page.tsx` | the window's Images page HTML |
-| `e2e/tests/images.spec.ts` | end to end |
+| File                                              | Responsibility                                                                |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `docs/specs/0011-agent-images.md`                 | the feature spec (new)                                                        |
+| `packages/protocol/src/messages.ts`               | wire messages: image request/share, item content, item-removed, image outputs |
+| `packages/protocol/src/images.ts`                 | gallery list wire types for api (`GalleryImage`, `GalleryPage`), limits       |
+| `packages/protocol/src/rpc.ts`                    | `AgentRpc.drawImage`, `AgentRpc.imageForShare`                                |
+| `services/agent/migrations/0002_agent_images.sql` | `agent_images` table                                                          |
+| `services/agent/src/image-store.ts`               | `ImageStore`: gallery references in D1                                        |
+| `services/agent/src/image-workflow.ts`            | `ImageWorkflow`: prompt → generate → store → report                           |
+| `services/agent/src/image-prompt.ts`              | the prompt-writing prompt                                                     |
+| `services/agent/src/user-agent.ts`                | `drawImage`, workflow callbacks, `imageForShare`                              |
+| `services/room/migrations/0003_shared_items.sql`  | share/delete log                                                              |
+| `services/room/src/shared-panels.ts`              | `SharedPanels`: panels in DO storage                                          |
+| `services/room/src/share-log.ts`                  | `ShareLog`: rows in `shared_items`                                            |
+| `services/room/src/room.ts`                       | routes the new messages                                                       |
+| `services/api/src/images.ts`                      | `/images/:id` and `/me/images`                                                |
+| `apps/mr-web/src/room/gallery.ts`                 | `Gallery`: the user's pictures and drawings in progress (no DOM)              |
+| `apps/mr-web/src/room/panels.ts`                  | `Panels`: shared panels' state (no DOM)                                       |
+| `apps/mr-web/src/room/panel-placement.ts`         | `placePanel()`: the placement rule (pure)                                     |
+| `apps/mr-web/src/room/images-api.ts`              | fetches the gallery and picture bytes from api                                |
+| `apps/mr-web/src/scene/ui-strings.ts`             | every UIKit string                                                            |
+| `apps/mr-web/src/scene/panel.ts`                  | the generic panel (UIKit frame + HTML content)                                |
+| `apps/mr-web/src/scene/images-page.tsx`           | the window's Images page HTML                                                 |
+| `e2e/tests/images.spec.ts`                        | end to end                                                                    |
 
 ---
 
 ### Task 1: The spec and the documents it changes
 
 **Files:**
+
 - Create: `docs/specs/0011-agent-images.md` (from `docs/specs/_template.md`)
 - Modify: `docs/adr/0028-*.md`, `docs/architecture.md`, `docs/specs/0010-moxia-window.md`
 
@@ -78,10 +79,12 @@
 ### Task 2: Bindings, tables, and the image model path
 
 **Files:**
+
 - Modify: `services/agent/cloudflare.config.ts`, `services/api/cloudflare.config.ts`, `services/agent/src/models.ts`, `services/agent/src/index.ts`
 - Create: `services/agent/migrations/0002_agent_images.sql`, `services/agent/src/image-workflow.ts` (skeleton), `services/images.ts` at the repo's config level or beside `database.ts` (`IMAGES_BUCKET = { name: 'moxia-images' }`)
 
 **Interfaces:**
+
 - Produces: `env.IMAGES: R2Bucket` (agent: read/write; api: read), `env.IMAGE_WORKFLOW: Workflow` (agent), `env.AGENT_DB: D1Database` (api, read), `MODELS.image`, `imageModel(env): ImageModel`.
 
 - [ ] **Step 1:** Find the `cf/config` binding helpers for R2 and Workflows. Load the `cloudflare:cf-cli` skill and read `cf/config`'s types. Do not guess them. Add `IMAGES` and `IMAGE_WORKFLOW` (class `ImageWorkflow`, exported from `src/index.ts`) to agent, and `IMAGES` and `AGENT_DB` to api. Run `pnpm types`.
@@ -110,16 +113,19 @@ CREATE INDEX agent_images_user_requested ON agent_images (user_id, requested_at 
 ```
 
 (`agent_outputs` stays one row per finished text output; a drawing needs a row while it is in progress.)
+
 - [ ] **Step 3:** Find out how to reach `gpt-image-2.6-flare`. Look up the `agents/models/ai-sdk` `routed()` docs and the AI Gateway catalog with Context7 or the Cloudflare docs MCP. The candidates, in order:
   1. `createAI({ binding: env.AI, id: 'moxia' }).routed(createOpenAI({ apiKey: 'unused' }).image('gpt-image-2.6-flare'))` (Unified Billing, no key);
   2. `env.AI.run('openai/gpt-image-2.6-flare', …, { gateway: { id: 'moxia' } })`.
 
   Implement `imageModel(env)` with the first one that works. Prove it with one call in `pnpm dev` (`generateImage`, size `1536x1024`, quality `low`, `prompt: 'a red cube on a table'`). This costs one image. Record the path you chose in ADR 0020's Consequences.
+
 - [ ] **Step 4:** Apply the migration locally (`pnpm --filter @moxia/agent db:migrate:local`). Run `pnpm check && pnpm test`. Expected: pass. Commit `feat(agent): images bucket, image workflow binding, agent_images`.
 
 ### Task 3: Protocol
 
 **Files:**
+
 - Modify: `packages/protocol/src/messages.ts`, `packages/protocol/src/messages.test.ts`, `packages/protocol/src/rpc.ts`, `packages/protocol/src/index.ts`
 - Create: `packages/protocol/src/images.ts`, `packages/protocol/src/images.test.ts`
 
@@ -160,6 +166,7 @@ AgentRpc.imageForShare(userId: string, imageId: string): Promise<{ aspect: numbe
   - `item` without `content` is rejected.
 
   In `images.test.ts`, test that `galleryPage` parses a page with `next: null`.
+
 - [ ] **Step 2:** Run `pnpm --filter @moxia/protocol test`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Keep `AgentOutput` = the message without `type`, now a union, and add `ImageOutput = Extract<AgentOutput, { kind: 'image' }>`. `ItemState` gains `content`.
 - [ ] **Step 4:** Run the tests. Expected: PASS. `pnpm check` now fails in room, agent and mr-web, where they build `item` without `content` and narrow `AgentOutput`. Fix those call sites minimally: the cube sends `content: { kind: 'cube' }`; summary code narrows on `kind === 'summary'`. Expected: `pnpm check && pnpm test` pass. Commit `feat(protocol): image messages, item content, v5`.
@@ -167,10 +174,12 @@ AgentRpc.imageForShare(userId: string, imageId: string): Promise<{ aspect: numbe
 ### Task 4: The agent: drawing, the gallery, sharing checks
 
 **Files:**
+
 - Create: `services/agent/src/image-store.ts`, `services/agent/src/image-store.test.ts`
 - Modify: `services/agent/src/user-agent.ts`, `services/agent/src/user-agent.test.ts`, `services/agent/test/fake-room.ts`
 
 **Interfaces:**
+
 - Consumes: Task 3 types, `env.IMAGE_WORKFLOW`, `env.DB`.
 - Produces:
 
@@ -207,6 +216,7 @@ startWorkflow: (params: ImageParams) => Promise<void> = (p) => this.runWorkflow(
   - `onWorkflowError records error reason failed and delivers error`;
   - `a drawing finished after its user left is recorded and delivery failures are ignored` (`failDeliver` set);
   - `imageForShare returns the aspect for the owner's done picture, null for another user's, a pending one, or an unknown id`.
+
 - [ ] **Step 2:** Run `pnpm --filter @moxia/agent test`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `drawImage` makes `imageId = crypto.randomUUID()`. It counts `inProgress(userId, now - IMAGE_IN_PROGRESS_MS)`. At 10 or more it delivers `error`/`busy` with `imageId: null` and stops. Otherwise it calls `start`, then `startWorkflow`, then delivers `pending`. If `startWorkflow` throws, it calls `finish` with error `failed` and delivers `error`. The callbacks find the row by `workflowId` (= `imageId`). `aspect = width / height`.
 - [ ] **Step 4:** Run the tests. Expected: PASS. Commit `feat(agent): draw images through a workflow, gallery references`.
@@ -214,10 +224,12 @@ startWorkflow: (params: ImageParams) => Promise<void> = (p) => this.runWorkflow(
 ### Task 5: The image Workflow
 
 **Files:**
+
 - Create: `services/agent/src/image-prompt.ts`, `services/agent/src/image-prompt.test.ts`
 - Modify: `services/agent/src/image-workflow.ts`, add `services/agent/src/image-workflow.test.ts`
 
 **Interfaces:**
+
 - Consumes: `ImageParams`, `ImageResult` (Task 4), `MODELS.image`, `imageModel(env)`, `thinkingModel(env)`, `roomStub(env, roomId).transcript`.
 - Produces: `class ImageWorkflow extends AgentWorkflow<UserAgent, ImageParams>`; `imagePrompt(lines: TranscriptLine[]): { system: string; prompt: string }`; `IMAGE = { transcriptLimit: 200, size: '1536x1024', quality: 'low' }` in `models.ts`.
 
@@ -235,15 +247,18 @@ startWorkflow: (params: ImageParams) => Promise<void> = (p) => this.runWorkflow(
   4. `step.reportComplete({ status: 'done', prompt, width, height })`.
 
   Models go through overridable seams for tests, as `UserAgent.model` does. Unhandled errors reach `onWorkflowError` through the SDK.
+
 - [ ] **Step 4:** Run the tests. Expected: PASS. (The first real run is Task 12's end-to-end test.) Commit `feat(agent): the image workflow`.
 
 ### Task 6: The room: forwarding, panels, the share log
 
 **Files:**
+
 - Create: `services/room/migrations/0003_shared_items.sql`, `services/room/src/shared-panels.ts`, `services/room/src/shared-panels.test.ts`, `services/room/src/share-log.ts`, `services/room/src/share-log.test.ts`
 - Modify: `services/room/src/room.ts`, `services/room/src/room.test.ts`, `services/room/test/fake-agent.ts`
 
 **Interfaces:**
+
 - Consumes: Task 3 messages, `AgentRpc.drawImage`, `AgentRpc.imageForShare`.
 - Produces:
 
@@ -300,10 +315,12 @@ CREATE INDEX shared_items_image ON shared_items (image_id);
 ### Task 7: api: pictures and the gallery list
 
 **Files:**
+
 - Create: `services/api/src/images.ts`, `services/api/src/images.test.ts`
 - Modify: `services/api/src/index.ts`, `services/api/test/apply-migrations.ts` (also apply agent's migrations to `AGENT_DB`)
 
 **Interfaces:**
+
 - Produces: `GET /images/:imageId` returns the bytes with their content type and `Cache-Control: private, max-age=31536000, immutable`. `GET /me/images?before=<ms>` returns a `GalleryPage`. Both are behind `requireUser`.
 
 - [ ] **Step 1:** Write the failing tests:
@@ -324,10 +341,12 @@ CREATE INDEX shared_items_image ON shared_items (image_id);
 ### Task 8: Client state: gallery, panels, placement, sending
 
 **Files:**
+
 - Create: `apps/mr-web/src/room/gallery.ts` (+test), `apps/mr-web/src/room/panels.ts` (+test), `apps/mr-web/src/room/panel-placement.ts` (+test), `apps/mr-web/src/room/images-api.ts` (+test)
 - Modify: `apps/mr-web/src/room/room-link.ts` (+test), `apps/mr-web/src/room/room-connection.ts` (`onItemRemoved`), `apps/mr-web/src/room/agent-outputs.ts` (summary only)
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -372,11 +391,13 @@ imagesApi.objectUrl(imageId: string): Promise<string>  // cached per id; revoked
   - the placement seen from above, with 2 and 3 people.
 
   Use the visual companion or an Artifact.
+
 - [ ] **Step 2:** The user picks. Write the choices into spec 0011's Behavior and commit `docs: spec 0011 UI as chosen`. Tasks 10 and 11 follow those choices.
 
 ### Task 10: The room's 2D page
 
 **Files:**
+
 - Modify: `apps/mr-web/src/pages/scene-page.tsx` (+test), `apps/mr-web/src/scene/scene-controls.ts`
 - Create: `apps/mr-web/src/pages/gallery-list.tsx` (+test), `apps/mr-web/src/pages/panel-list.tsx` (+test)
 
@@ -389,11 +410,13 @@ imagesApi.objectUrl(imageId: string): Promise<string>  // cached per id; revoked
   - キャンセル does nothing.
 
   Expose `data-` attributes for e2e (`data-gallery-item`, `data-status`, `data-panel`).
+
 - [ ] **Step 2:** Run the tests and see them fail. Implement. See them pass. Commit `feat(mr-web): images on the room page`.
 
 ### Task 11: In mixed reality: the Images page and panels
 
 **Files:**
+
 - Create: `apps/mr-web/src/scene/ui-strings.ts`, `apps/mr-web/src/scene/panel.ts`, `apps/mr-web/src/scene/images-page.tsx` (+test)
 - Modify: `apps/mr-web/src/scene/window-content.ts` (+test: `Page` gains `'images'`), `apps/mr-web/src/scene/user-window.ts`, `apps/mr-web/src/scene/start-scene.ts`, `apps/mr-web/src/scene/shared-item-component.ts`
 
@@ -413,6 +436,7 @@ Read `apps/mr-web/AGENTS.md`, `apps/mr-web/src/html-panel/AGENTS.md`, and the `i
 ### Task 12: End to end
 
 **Files:**
+
 - Create: `e2e/tests/images.spec.ts`
 
 - [ ] **Step 1:** Write the tests, following `summary.spec.ts`. Each run makes one real image, which costs a little.

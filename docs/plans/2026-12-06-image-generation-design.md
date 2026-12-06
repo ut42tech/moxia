@@ -165,10 +165,10 @@ Where pictures are kept:
   Workflow and never changed. The key has no user or room in it. R2 has no per-user
   ownership; who has a picture is said only by records in D1.
 - **References** (each a row pointing at an `imageId`):
-  - *in a gallery*: for now, the agent's record of the picture it drew for its user
+  - _in a gallery_: for now, the agent's record of the picture it drew for its user
     (`agent_outputs`, kind `image`). When adding others' pictures to one's gallery comes, a
     gallery table of its own takes this role.
-  - *shared into a room*: the room's log row for that share.
+  - _shared into a room_: the room's log row for that share.
 - **Who may read a file**: its owner (a gallery reference), and any signed-in user once it
   has been shared into some room (rooms are open to every signed-in user, spec 0002).
 - **Deleting** (later): removing a gallery entry or a share deletes only that reference. A
@@ -177,12 +177,12 @@ Where pictures are kept:
   with the removal. The room log keeps its
   rows for good, so a picture that was ever shared keeps its file. Not built now.
 
-| What | Where | Written by | Lifetime |
-| --- | --- | --- | --- |
-| Picture files | R2, `images/<imageId>` | the image Workflow | until nothing refers to it (cleanup later) |
-| Gallery references, prompts, status | D1 `moxia-agent`, `agent_outputs` (kind `image`, image id, prompt as `text`, model, times) | agent | kept |
-| Share and delete log | D1 `moxia-room`, a new table of shared items (id, room, kind, image id, shared by, shared at, deleted by, deleted at) | room | kept |
-| Panels in the space (pose, holder) | Room DO storage | room | the room session |
+| What                                | Where                                                                                                                 | Written by         | Lifetime                                   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------ |
+| Picture files                       | R2, `images/<imageId>`                                                                                                | the image Workflow | until nothing refers to it (cleanup later) |
+| Gallery references, prompts, status | D1 `moxia-agent`, `agent_outputs` (kind `image`, image id, prompt as `text`, model, times)                            | agent              | kept                                       |
+| Share and delete log                | D1 `moxia-room`, a new table of shared items (id, room, kind, image id, shared by, shared at, deleted by, deleted at) | room               | kept                                       |
+| Panels in the space (pose, holder)  | Room DO storage                                                                                                       | room               | the room session                           |
 
 ### Flow
 

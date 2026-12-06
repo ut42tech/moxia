@@ -76,6 +76,8 @@ Moxia has four kinds of things, and the code is split the same way (ADR 0010).
    Nothing is stored in both. Each D1 table has one writing service (ADR 0010). The room's
    state and log are public; what an agent makes for its user is kept by the agent
    (ADR 0028).
+   Picture files in R2 are written once and owned through references: a gallery row in
+   the agent's scope, a share row in the room's log (ADR 0028).
 4. **Durable Objects only for live coordination.** The Room DO and Agent DOs hold live
    state; everything kept goes to D1 and R2, so it can be listed and exported across rooms.
 5. **Poses are in room coordinates.** A co-located MR client uses the session's shared space
@@ -143,7 +145,7 @@ mr-web ──HTTPS──▶ auth (Worker, Better Auth) ──▶ D1 moxia-auth (
    └────WebSocket─────▼
                  Room DO ──events──▶ Agent DO ──▶ AI Gateway ──▶ Jev (decisions), OpenAI (language, images)
                   │  ▲ │   ◀─intents──    │
-                  │  │ └──▶ D1 moxia-room (rooms, utterances, room items)   └──▶ D1 moxia-agent (agent_outputs; agent memory later), R2 (images)
+                  │  │ └──▶ D1 moxia-room (rooms, utterances, shared items)   └──▶ D1 moxia-agent (agent_outputs, agent_images; agent memory later), R2 (images/)
                   │  └──── state, captions, intents to clients
                   └──▶ Deepgram Nova-3 (one stream per open microphone)
 
