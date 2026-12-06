@@ -253,3 +253,21 @@ describe('moving and deleting panels (spec 0011)', () => {
     expect(panels(room.b.got)[0]).toMatchObject({ ...moved, heldBy: null });
   });
 });
+
+test('a cube stored before items had content still reaches clients as the cube', async () => {
+  const id = crypto.randomUUID();
+  const stub = exports.Room.getByName(id);
+  await runInDurableObject(stub, async (_room, state) => {
+    await state.storage.put('test-object', {
+      itemId: 'test-object',
+      position: [0.5, 1, -1],
+      quaternion: [0, 0, 0, 1],
+      heldBy: null,
+    });
+  });
+  const a = await join(id, 'u1', '上原');
+  expect(a.got.find((m) => m.type === 'item' && m.itemId === 'test-object')).toMatchObject({
+    position: [0.5, 1, -1],
+    content: { kind: 'cube' },
+  });
+});
