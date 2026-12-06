@@ -58,7 +58,7 @@ them.
     as it does the cube.
 12. A panel is a generic part: a frame to grab and delete, around content drawn as HTML. Like
     the summary, the content needs the browser's `html-in-canvas` feature; without it the
-    frame shows and says so, and Draw is disabled in immersive sessions.
+    frame shows and says so.
 13. Buttons in the frame and the window are in English for now; texts drawn as HTML are in
     Japanese.
 
