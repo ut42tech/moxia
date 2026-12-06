@@ -26,6 +26,7 @@ import { WindowRecall } from './window-recall';
 import { WindowReport } from './window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
+import { SpacePanelsSystem } from './space-panels';
 
 /**
  * IWSDK's options with Quest Browser's shared space as the reference space (ADR 0003). The
@@ -85,6 +86,15 @@ export async function startScene(
   });
   const mic = new MicController(new Microphone(), connection);
   let created: World | undefined;
+  const bearer = value ?? '';
+  const images = new ImagesControl(
+    link,
+    {
+      page: (before) => fetchGallery(urls.api, bearer, before),
+      image: (imageId) => fetchImage(urls.api, bearer, imageId),
+    },
+    () => (created === undefined ? null : ownHead(created, link)),
+  );
   const windowReport = new WindowReport();
   showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session), windowReport);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
@@ -103,6 +113,7 @@ export async function startScene(
   const world = await World.create(container, sharedSpaceOptions());
   created = world;
   world.globals.room = link;
+  world.globals.images = images;
   world.globals.mic = mic;
   world.globals.userWindow = windowReport;
   world.globals.windowRecall = new WindowRecall();
@@ -116,6 +127,7 @@ export async function startScene(
   // Before the systems that create drawn HTML.
   world.registerSystem(HtmlPanelSystem);
   world.registerSystem(UserWindowSystem);
+  world.registerSystem(SpacePanelsSystem);
   world.registerSystem(PalmButtonSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
@@ -135,14 +147,5 @@ export async function startScene(
   // The page keys on the session's grant only (see HtmlPanels), so desktop browsers keep it.
   const panels = htmlPanelsOf(world);
   const summary = new SummaryControl(link, () => !panels.sessionGranted());
-  const bearer = value ?? '';
-  const images = new ImagesControl(
-    link,
-    {
-      page: (before) => fetchGallery(urls.api, bearer, before),
-      image: (imageId) => fetchImage(urls.api, bearer, imageId),
-    },
-    () => ownHead(world, link),
-  );
   return { entry, summary, images };
 }

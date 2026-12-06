@@ -1,0 +1,24 @@
+import type { MicState } from '../speech/mic-controller';
+import type { Page } from './window-content';
+
+/**
+ * Every text UIKit shows, in one place. English for now: UIKit's font has no Japanese
+ * glyphs (ADR 0030). When it does, these become Japanese here and nowhere else. Text drawn
+ * as HTML is Japanese already.
+ */
+export const UI = {
+  pages: {
+    summary: 'Summary',
+    captions: 'Captions',
+    images: 'Images',
+    status: 'Status',
+  } satisfies Record<Page, string>,
+  mic: { on: 'Mic on', off: 'Mic off', unavailable: 'No mic' } satisfies Record<MicState, string>,
+  summarize: 'Summarize',
+  draw: 'Draw',
+  share: 'Share',
+  delete: 'Delete',
+  cancel: 'Cancel',
+  confirmDelete: 'Delete this picture from the space?',
+  needsFlag: 'NEEDS THE WEBXR FLAG (HTML IN CANVAS)',
+} as const;

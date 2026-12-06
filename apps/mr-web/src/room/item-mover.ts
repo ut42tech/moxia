@@ -23,12 +23,14 @@ export class ItemMover {
   constructor(
     private readonly send: (msg: Exclude<ClientMessage, { type: 'hello' }>) => void,
     private readonly selfId: () => string | null,
+    /** The item this mover is for: the cube, or a shared panel (spec 0011). */
+    private readonly itemId: string = TEST_OBJECT_ID,
   ) {}
 
   grabbed(): void {
     this.grabUnanswered = true;
     this.holding = true;
-    this.send({ type: 'grab', itemId: TEST_OBJECT_ID });
+    this.send({ type: 'grab', itemId: this.itemId });
   }
 
   moved(pose: Pose, nowMs: number): void {
@@ -36,7 +38,7 @@ export class ItemMover {
     if (nowMs - this.lastMoveAt < MIN_INTERVAL_MS) return;
     this.lastMoveAt = nowMs;
     this.lastGood = pose;
-    this.send({ type: 'move', itemId: TEST_OBJECT_ID, ...pose });
+    this.send({ type: 'move', itemId: this.itemId, ...pose });
   }
 
   released(pose: Pose): void {
@@ -45,7 +47,7 @@ export class ItemMover {
     if (!wasHolding) return;
     const at = isFinitePose(pose) ? pose : this.lastGood;
     if (at === null) return;
-    this.send({ type: 'release', itemId: TEST_OBJECT_ID, ...at });
+    this.send({ type: 'release', itemId: this.itemId, ...at });
   }
 
   itemChanged(state: ItemState): 'mine' | 'refused' | 'ignore' | 'follow' {
@@ -61,7 +63,7 @@ export class ItemMover {
       // Let go before the room answered: hand it back where the room has it.
       this.send({
         type: 'release',
-        itemId: TEST_OBJECT_ID,
+        itemId: this.itemId,
         position: state.position,
         quaternion: state.quaternion,
       });

@@ -51,4 +51,19 @@ describe('windowLook', () => {
     expect(off['mic-label']?.text).toBe('Mic off');
     expect(windowLook({ ...base, mic: 'unavailable' })['mic-label']?.text).toBe('No mic');
   });
+
+  test('the images page: the image and the Draw button, not Summarize (spec 0011)', () => {
+    const look = windowLook({ page: 'images', narrow: false, supported: true, mic: 'on' });
+    expect(look.title).toEqual({ text: 'Images' });
+    expect(look.draw).toEqual({ display: 'flex' });
+    expect(look.summarize).toEqual({ display: 'none' });
+    expect(look.body).toEqual({ display: 'flex' });
+    expect(look['nav-images']?.backgroundColor).toBeDefined();
+  });
+
+  test('Draw shows only on the images page', () => {
+    expect(windowLook({ page: 'summary', narrow: false, supported: true, mic: 'on' }).draw).toEqual(
+      { display: 'none' },
+    );
+  });
 });
