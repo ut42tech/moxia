@@ -156,6 +156,7 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
     expect(await welcomedRoom(b.page)).toBe(roomId);
     const errorsOfA = frameErrors(a.page);
     const errorsOfB = frameErrors(b.page);
+    let imageId = '';
     await enterXR(a.page);
     await enterXR(b.page);
 
@@ -170,7 +171,11 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
 
     await test.step('A’s picture is drawn and shows only in A’s gallery', async () => {
       await press(a.page.getByRole('button', { name: '画像', exact: true }));
-      const slot = gallery(a.page).locator('[data-gallery-item]').first();
+      // The account may keep pictures from earlier runs, so follow this drawing by its id.
+      const pending = gallery(a.page).locator('[data-status="pending"]').first();
+      await expect(pending).toHaveAttribute('data-image-id', /.+/, { timeout: 20_000 });
+      imageId = (await pending.getAttribute('data-image-id')) ?? '';
+      const slot = gallery(a.page).locator(`[data-image-id="${imageId}"]`);
       await expect(slot).toHaveAttribute('data-status', 'done', { timeout: 150_000 });
       await expect(slot.locator('img')).toHaveAttribute('src', /^blob:/);
       await expect(gallery(b.page).locator('[data-gallery-item]')).toHaveCount(0);
@@ -251,7 +256,10 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
       for (const page of [a.page, b.page]) {
         await expect(space(page).locator('[data-panel]')).toHaveCount(0);
       }
-      await expect(gallery(a.page).locator('[data-status="done"]')).toHaveCount(1);
+      await expect(gallery(a.page).locator(`[data-image-id="${imageId}"]`)).toHaveAttribute(
+        'data-status',
+        'done',
+      );
     });
 
     await test.step('neither scene threw', async () => {
