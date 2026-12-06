@@ -10,13 +10,19 @@ import {
   type Entity,
   type World,
 } from '@iwsdk/core';
-import type { ItemState, Pose, Vec3 } from '@moxia/protocol';
+import {
+  PANEL_WIDTH,
+  PANEL_WIDTH_LIMITS,
+  type ItemState,
+  type Pose,
+  type Vec3,
+} from '@moxia/protocol';
 import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
 import { ItemMover } from '../room/item-mover';
-import { PANEL_WIDTH, type PanelState } from '../room/panels';
+import type { PanelState } from '../room/panels';
 import type { PanelStatus } from '../room/room-status';
 import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf, windowReportOf } from './room-globals';
 import { SharedPicture } from './shared-picture';
@@ -28,10 +34,13 @@ import { PX_PER_M } from './window-size';
 const SCALE = 100 / PX_PER_M;
 /** The frame's padding round the content, in UIKit units (`.frame`). */
 const PADDING = 12;
-/** The panel's outer width in UIKit units; the content is this less the padding. */
-const OUTER = Math.round(PANEL_WIDTH * PX_PER_M);
-const CONTENT_WIDTH = OUTER - PADDING * 2;
+/**
+ * The drawn HTML's width in CSS px: a panel's first width less the padding. A panel resized
+ * shows the same drawing larger or smaller (a picture needs no new layout).
+ */
+const CONTENT_WIDTH = Math.round(PANEL_WIDTH * PX_PER_M) - PADDING * 2;
 const BAR = { rest: 10, near: 16 };
+const clamp = (n: number) => Math.min(PANEL_WIDTH_LIMITS.max, Math.max(PANEL_WIDTH_LIMITS.min, n));
 
 type Listener = (event: { stopPropagation(): void }) => void;
 type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
@@ -98,9 +107,18 @@ class SpacePanel {
   /** Moved by a hand on the bar, in the world; its offset since the grab began moves the panel. */
   private readonly moveProxy = new Object3D();
   private readonly moveFrom = new Vector3();
+  private readonly resize: HandleStore<unknown>;
+  /** Moved by a hand on the resize arc, in the world; its offset since the grab sizes it. */
+  private readonly resizeProxy = new Object3D();
+  private readonly resizeFrom = { width: 0, centre: new Vector3() };
+  private readonly axis = { right: new Vector3(), up: new Vector3(), offset: new Vector3() };
+  private resizing = false;
+  /** The width shown, in metres: the room's, or this client's while it resizes. */
+  private widthM: number;
+  /** The width the frame was last laid out at. */
+  private laidOutAt = 0;
   private readonly head = new Vector3();
   private readonly cleanups: (() => void)[] = [];
-  private readonly height: number;
   private wired = false;
   private moving = false;
   /** Show the room's pose; false while this client moves it, until the room confirms. */
@@ -125,9 +143,9 @@ class SpacePanel {
     this.entity.addComponent(OneHandGrabbable, { translate: true, rotate: false });
 
     const images = imagesOf(world);
-    this.height = Math.round(CONTENT_WIDTH / content.aspect);
+    this.widthM = content.width;
     this.content = htmlPanelsOf(world).create({ className: 'rounded-xl bg-card' });
-    this.content.setSize(CONTENT_WIDTH, this.height);
+    this.content.setSize(CONTENT_WIDTH, Math.round(CONTENT_WIDTH / content.aspect));
     this.view = renderInto(
       this.content,
       createElement(SharedPicture, {
@@ -149,7 +167,13 @@ class SpacePanel {
       translate: true as const,
       multitouch: false,
     }));
-    world.scene.add(this.moveProxy);
+    this.resize = new HandleStore(this.resizeProxy, () => ({
+      rotate: false as const,
+      scale: false as const,
+      translate: true as const,
+      multitouch: false,
+    }));
+    world.scene.add(this.moveProxy, this.resizeProxy);
     this.place(state);
   }
 
@@ -163,10 +187,16 @@ class SpacePanel {
     this.holder.visible = visible;
     if (!visible) {
       this.move.cancel();
+      this.resize.cancel();
       return;
     }
     this.followMove(time);
-    if (!this.moving && this.followRoom) this.place(state);
+    this.followResize(time);
+    if (!this.moving && !this.resizing && this.followRoom) {
+      this.place(state);
+      this.widthM = state.content.width;
+    }
+    if (document !== undefined && this.wired) this.layOut(document);
   }
 
   /** The room's answer for this panel (a grab, a move, a release). */
@@ -174,7 +204,10 @@ class SpacePanel {
     const answer = this.mover.itemChanged(state);
     if (answer === 'ignore') return;
     this.followRoom = answer !== 'mine';
-    if (answer === 'refused') this.move.cancel();
+    if (answer === 'refused') {
+      this.move.cancel();
+      this.resize.cancel();
+    }
   }
 
   /** Where it and its controls are in the room, as drawn; null until its document exists. */
@@ -190,12 +223,16 @@ class SpacePanel {
       confirmDelete: at('confirm-delete'),
       cancel: at('cancel'),
       bar: at('bar'),
+      resize: at('resize'),
+      width: this.widthM,
       confirming: this.confirming,
     };
   }
 
   dispose(): void {
     this.move.cancel();
+    this.resize.cancel();
+    this.resizeProxy.removeFromParent();
     for (const cleanup of this.cleanups) cleanup();
     this.view.unmount();
     this.content.dispose();
@@ -219,25 +256,15 @@ class SpacePanel {
     this.cleanups.push(() => element.removeEventListener(type, listener));
   }
 
-  /** Once the document exists: the texture, sizes, texts, and which part takes which pointer. */
+  /** Once the document exists: the texture, texts, and which part takes which pointer. */
   private wire(document: Document): void {
     if (this.wired) return;
     this.wired = true;
-    const inner = { width: CONTENT_WIDTH, height: this.height };
     this.element(document, 'image').setProperties({
       src: this.content.texture as Texture,
       keepAspectRatio: false,
-      ...inner,
     });
-    this.element(document, 'frame').setProperties({
-      width: OUTER,
-      height: this.height + PADDING * 2,
-    });
-    this.element(document, 'top').setProperties({ width: OUTER });
-    this.element(document, 'confirm').setProperties({
-      width: OUTER - 4,
-      height: this.height + PADDING * 2 - 4,
-    });
+    this.layOut(document);
     for (const [id, text] of Object.entries({
       'shared-by-label': UI.sharedBy(this.state.content.sharedBy),
       'delete-label': UI.delete,
@@ -257,6 +284,8 @@ class SpacePanel {
     }
     const bar = this.element(document, 'bar');
     bar.setProperties({ pointerEventsType: { deny: 'touch' } });
+    const resize = this.element(document, 'resize');
+    resize.setProperties({ pointerEventsType: { deny: 'touch' } });
     this.listen(root, 'pointerdown', (event) => event.stopPropagation());
     this.listen(this.element(document, 'delete'), 'click', () => this.confirm(document, true));
     this.listen(this.element(document, 'cancel'), 'click', () => this.confirm(document, false));
@@ -267,8 +296,27 @@ class SpacePanel {
     const mark = this.element(document, 'bar-mark');
     this.listen(bar, 'pointerenter', () => mark.setProperties({ height: BAR.near }));
     this.listen(bar, 'pointerleave', () => mark.setProperties({ height: BAR.rest }));
-    this.cleanups.push(grabFirstOf(this.world).add(bar as unknown as Object3D));
+    for (const handle of [bar, resize]) {
+      this.cleanups.push(grabFirstOf(this.world).add(handle as unknown as Object3D));
+    }
     this.cleanups.push(this.move.bind(bar as unknown as Object3D));
+    this.cleanups.push(this.resize.bind(resize as unknown as Object3D));
+  }
+
+  /** The frame, the picture, the top row and the confirmation at `widthM`, when it changed. */
+  private layOut(document: Document): void {
+    if (this.laidOutAt === this.widthM) return;
+    this.laidOutAt = this.widthM;
+    const outer = Math.round(this.widthM * PX_PER_M);
+    const inner = outer - PADDING * 2;
+    const height = Math.round(inner / this.state.content.aspect);
+    this.element(document, 'image').setProperties({ width: inner, height });
+    this.element(document, 'frame').setProperties({ width: outer, height: height + PADDING * 2 });
+    this.element(document, 'top').setProperties({ width: outer });
+    this.element(document, 'confirm').setProperties({
+      width: outer - 4,
+      height: height + PADDING * 2 - 4,
+    });
   }
 
   private buttons(): string[] {
@@ -291,7 +339,7 @@ class SpacePanel {
     if (this.interactive === on) return;
     this.interactive = on;
     const value = on ? 'auto' : 'none';
-    for (const id of ['root', 'bar', 'confirm-delete', 'cancel']) {
+    for (const id of ['root', 'bar', 'resize', 'confirm-delete', 'cancel']) {
       this.element(document, id).setProperties({ pointerEvents: value });
     }
     this.element(document, 'delete').setProperties({
@@ -336,6 +384,42 @@ class SpacePanel {
       if (this.moving) this.mover.released(this.pose());
     }
     this.moving = moving;
+  }
+
+  /**
+   * The resize arc's movement since its grab began sizes the panel, keeping its top-left
+   * corner where it was (so the corner stays under the hand); the height follows the
+   * picture. The room hears the size with the centre (one holder at a time).
+   */
+  private followResize(time: number): void {
+    this.resize.update(time);
+    const resizing = this.resize.inputState.size > 0 && !this.moving;
+    const { right, up, offset } = this.axis;
+    if (resizing && !this.resizing) {
+      this.resizeFrom.width = this.widthM;
+      this.resizeFrom.centre.copy(this.holder.position);
+      this.followRoom = false;
+      this.mover.grabbed();
+    }
+    if (resizing) {
+      right.set(1, 0, 0).applyQuaternion(this.holder.quaternion);
+      up.set(0, 1, 0).applyQuaternion(this.holder.quaternion);
+      const width = clamp(this.resizeFrom.width + this.resizeProxy.position.dot(right));
+      const grown = width - this.resizeFrom.width;
+      const aspect = this.state.content.aspect;
+      // The top-left corner stays: the centre moves half the growth right and down.
+      offset
+        .copy(right)
+        .multiplyScalar(grown / 2)
+        .addScaledVector(up, -grown / aspect / 2);
+      this.holder.position.copy(this.resizeFrom.centre).add(offset);
+      this.widthM = width;
+      this.mover.moved(this.pose(), time * 1000, width);
+    } else {
+      this.resizeProxy.position.set(0, 0, 0);
+      if (this.resizing) this.mover.released(this.pose(), this.widthM);
+    }
+    this.resizing = resizing;
   }
 
   /** The panel's centre and turn (the root is anchored at its centre). */

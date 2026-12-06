@@ -9,6 +9,8 @@ import {
   MAX_DRAWINGS_IN_PROGRESS,
   MAX_AGENT_OUTPUT_LENGTH,
   MAX_AUDIO_FRAME_BYTES,
+  PANEL_WIDTH,
+  PANEL_WIDTH_LIMITS,
   PROTOCOL_VERSION,
   SUMMARY_CLIENT_WAIT_MS,
   SUMMARY_IN_FLIGHT_MS,
@@ -42,6 +44,8 @@ describe('parseClientMessage', () => {
     ['grab', { type: 'grab', itemId: TEST_OBJECT_ID }],
     ['move', { type: 'move', itemId: TEST_OBJECT_ID, ...pose }],
     ['release', { type: 'release', itemId: TEST_OBJECT_ID, ...pose }],
+    ['a move that resizes', { type: 'move', itemId: TEST_OBJECT_ID, ...pose, width: 0.9 }],
+    ['a release that resizes', { type: 'release', itemId: TEST_OBJECT_ID, ...pose, width: 0.3 }],
   ])('accepts %s', (_, msg) => {
     expect(parseClientMessage(json(msg))).toEqual(msg);
   });
@@ -55,6 +59,14 @@ describe('parseClientMessage', () => {
     ['an unknown item', { type: 'grab', itemId: 'other' }],
     ['an empty uuid', { type: 'space', uuid: '' }],
     ['a 129-character uuid', { type: 'space', uuid: 'x'.repeat(129) }],
+    [
+      'a panel narrower than the limit',
+      { type: 'move', itemId: TEST_OBJECT_ID, ...pose, width: PANEL_WIDTH_LIMITS.min - 0.01 },
+    ],
+    [
+      'a panel wider than the limit',
+      { type: 'release', itemId: TEST_OBJECT_ID, ...pose, width: PANEL_WIDTH_LIMITS.max + 0.01 },
+    ],
   ])('refuses %s', (_, msg) => {
     expect(parseClientMessage(typeof msg === 'string' ? msg : json(msg))).toBeNull();
   });
@@ -213,8 +225,8 @@ describe('agent summary (spec 0009)', () => {
 describe('images (spec 0011)', () => {
   const uuid = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 
-  test('the protocol is version 5', () => {
-    expect(PROTOCOL_VERSION).toBe(5);
+  test('the protocol is version 6', () => {
+    expect(PROTOCOL_VERSION).toBe(6);
     expect(MAX_DRAWINGS_IN_PROGRESS).toBe(10);
     expect(IMAGE_IN_PROGRESS_MS).toBe(300_000);
   });
@@ -248,7 +260,7 @@ describe('images (spec 0011)', () => {
 
   test('an item carries its content', () => {
     const base = { type: 'item', itemId: uuid, ...pose, heldBy: null };
-    const image = { kind: 'image', imageId: uuid, aspect: 1.5, sharedBy: 'A' };
+    const image = { kind: 'image', imageId: uuid, aspect: 1.5, sharedBy: 'A', width: 0.6 };
     expect(parseServerMessage(json({ ...base, content: image }))).toEqual({
       ...base,
       content: image,
@@ -287,5 +299,31 @@ describe('images (spec 0011)', () => {
         json({ type: 'agent-output', requestId: uuid, kind: 'summary', status: 'done', text: 'x' }),
       ),
     ).not.toBeNull();
+  });
+});
+
+describe('panel sizes (spec 0011)', () => {
+  test('a new panel’s width lies within the limits', () => {
+    expect(PANEL_WIDTH).toBeGreaterThanOrEqual(PANEL_WIDTH_LIMITS.min);
+    expect(PANEL_WIDTH).toBeLessThanOrEqual(PANEL_WIDTH_LIMITS.max);
+  });
+
+  test('a picture item carries its width', () => {
+    const msg = {
+      type: 'item',
+      itemId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      ...pose,
+      heldBy: null,
+      content: {
+        kind: 'image',
+        imageId: '8d0f7780-8536-41ef-a55c-f18ad2a01bf8',
+        aspect: 1.5,
+        sharedBy: 'A',
+        width: 0.8,
+      },
+    };
+    expect(parseServerMessage(json(msg))).toEqual(msg);
+    const { width: _width, ...withoutWidth } = msg.content;
+    expect(parseServerMessage(json({ ...msg, content: withoutWidth }))).toBeNull();
   });
 });

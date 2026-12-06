@@ -8,7 +8,7 @@
   Above the frame, one row: who shared it at the left, Delete at the right. Delete dims the
   frame and shows a confirmation card a little in front of it; the card's Delete is at its
   left, away from where the first press was. Under the frame, as the user window's, a bar to
-  grab and move it.
+  grab and move it, and just outside its bottom-right corner an arc to grab and resize it.
 -->
 <style>
   .root {
@@ -145,6 +145,33 @@
     gap: 64px;
   }
 
+  .resize {
+    position-type: absolute;
+    position-right: -36px;
+    position-bottom: -36px;
+    width: 72px;
+    height: 72px;
+    border-radius: 36px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+    align-items: flex-end;
+    justify-content: flex-end;
+    background-color: rgba(236, 238, 242, 0.02);
+  }
+
+  .resize:hover {
+    background-color: rgba(201, 203, 209, 0.35);
+  }
+
+  .resize-mark {
+    width: 52px;
+    height: 52px;
+    border-right-width: 6px;
+    border-bottom-width: 6px;
+    border-bottom-right-radius: 40px;
+    border-color: #b4b7bf;
+  }
+
   .bar {
     width: 160px;
     height: 44px;
@@ -186,6 +213,9 @@
           </div>
         </div>
       </div>
+    </div>
+    <div id="resize" class="resize">
+      <div class="resize-mark"></div>
     </div>
   </div>
   <div id="bar" class="bar">

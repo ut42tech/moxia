@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vite-plus/test';
 import type { GalleryPage, ItemMessage, Pose } from '@moxia/protocol';
 import { Gallery } from '../room/gallery';
-import { Panels, PANEL_WIDTH } from '../room/panels';
+import { PANEL_WIDTH } from '@moxia/protocol';
+import { Panels } from '../room/panels';
 import { START } from '../room/panel-placement';
 import { ImagesControl, type ImagesApi, type ImagesLink } from './images-control';
 
@@ -73,19 +74,21 @@ describe('ImagesControl', () => {
     expect(link.shareImage).toHaveBeenCalledWith('a', START);
   });
 
-  test('share places beside the panels already there', () => {
+  test('share places beside the panels already there, by their own widths', () => {
     const link = fakeLink();
     const existing: ItemMessage = {
       type: 'item',
       itemId: 'p1',
       ...START,
       heldBy: null,
-      content: { kind: 'image', imageId: 'x', aspect: 1.5, sharedBy: '上原' },
+      content: { kind: 'image', imageId: 'x', aspect: 1.5, sharedBy: '上原', width: 1.2 },
     };
     link.panels.apply(existing);
     new ImagesControl(link, fakeApi([]), () => null).share('a');
     const pose = vi.mocked(link.shareImage).mock.calls[0]?.[1] as Pose;
-    expect(Math.abs(pose.position[0] - START.position[0])).toBeGreaterThanOrEqual(PANEL_WIDTH);
+    expect(Math.abs(pose.position[0] - START.position[0])).toBeGreaterThanOrEqual(
+      (1.2 + PANEL_WIDTH) / 2,
+    );
   });
 
   test('url fetches a picture once and reuses its object URL', async () => {

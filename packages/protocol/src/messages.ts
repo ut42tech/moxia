@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Bump on any breaking change to the message shapes. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 const protocol = z.literal(PROTOCOL_VERSION);
 
@@ -43,7 +43,13 @@ export const MAX_DRAWINGS_IN_PROGRESS = 10;
  */
 export const IMAGE_IN_PROGRESS_MS = 300_000;
 
+/** A shared panel's width when it is shared, in metres (spec 0011). */
+export const PANEL_WIDTH = 0.6;
+/** How narrow and how wide anyone can make a panel, in metres (spec 0011). */
+export const PANEL_WIDTH_LIMITS = { min: 0.3, max: 1.2 } as const;
+
 const finite = z.number().finite();
+const panelWidth = finite.min(PANEL_WIDTH_LIMITS.min).max(PANEL_WIDTH_LIMITS.max);
 /** Metres in room coordinates (architecture rule 5): `[x, y, z]`. */
 const vec3 = z.tuple([finite, finite, finite]);
 /** A rotation as a quaternion `[x, y, z, w]`. */
@@ -62,6 +68,8 @@ export const itemContent = z.discriminatedUnion('kind', [
     aspect: finite.positive(),
     /** The name of the participant who shared it. */
     sharedBy: z.string(),
+    /** The panel's width in metres; its height follows from `aspect`. */
+    width: panelWidth,
   }),
 ]);
 
@@ -73,10 +81,10 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('head'), ...pose }),
   /** Asks to hold an item; the room answers with the item's state. */
   z.object({ type: z.literal('grab'), itemId }),
-  /** Moves the item this connection holds. */
-  z.object({ type: z.literal('move'), itemId, ...pose }),
-  /** Lets go of the item this connection holds, where it was let go. */
-  z.object({ type: z.literal('release'), itemId, ...pose }),
+  /** Moves the item this connection holds; `width` resizes a panel (the cube ignores it). */
+  z.object({ type: z.literal('move'), itemId, ...pose, width: panelWidth.optional() }),
+  /** Lets go of the item this connection holds, where (and as wide as) it was let go. */
+  z.object({ type: z.literal('release'), itemId, ...pose, width: panelWidth.optional() }),
   /** This connection's microphone is on or off; audio frames are accepted only while on. */
   z.object({ type: z.literal('mic'), on: z.boolean() }),
   /** The voiced segment this connection was sending has ended. */

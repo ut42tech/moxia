@@ -19,6 +19,8 @@ export class ItemMover {
   private holding = false;
   private lastMoveAt = -Infinity;
   private lastGood: Pose | null = null;
+  /** The width last sent with a move, for a release whose pose is not finite. */
+  private lastWidth: number | undefined;
 
   constructor(
     private readonly send: (msg: Exclude<ClientMessage, { type: 'hello' }>) => void,
@@ -33,21 +35,25 @@ export class ItemMover {
     this.send({ type: 'grab', itemId: this.itemId });
   }
 
-  moved(pose: Pose, nowMs: number): void {
+  /** `width` resizes a panel as it moves (spec 0011). */
+  moved(pose: Pose, nowMs: number, width?: number): void {
     if (!this.holding || this.grabUnanswered || !isFinitePose(pose)) return;
     if (nowMs - this.lastMoveAt < MIN_INTERVAL_MS) return;
     this.lastMoveAt = nowMs;
     this.lastGood = pose;
-    this.send({ type: 'move', itemId: this.itemId, ...pose });
+    this.lastWidth = width;
+    this.send({ type: 'move', itemId: this.itemId, ...pose, ...sized(width) });
   }
 
-  released(pose: Pose): void {
+  released(pose: Pose, width?: number): void {
     const wasHolding = this.holding && !this.grabUnanswered;
     this.holding = false;
     if (!wasHolding) return;
-    const at = isFinitePose(pose) ? pose : this.lastGood;
+    const good = isFinitePose(pose);
+    const at = good ? pose : this.lastGood;
     if (at === null) return;
-    this.send({ type: 'release', itemId: this.itemId, ...at });
+    const size = good ? width : this.lastWidth;
+    this.send({ type: 'release', itemId: this.itemId, ...at, ...sized(size) });
   }
 
   itemChanged(state: ItemState): 'mine' | 'refused' | 'ignore' | 'follow' {
@@ -75,4 +81,9 @@ export class ItemMover {
     }
     return 'follow';
   }
+}
+
+/** The width field when there is one: a move without it leaves the size alone. */
+function sized(width: number | undefined): { width?: number } {
+  return width === undefined ? {} : { width };
 }

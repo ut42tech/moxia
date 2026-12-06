@@ -110,3 +110,22 @@ test('a mover for a panel sends that panel’s id', () => {
   mover.grabbed();
   expect(sent).toEqual([{ type: 'grab', itemId: 'panel-1' }]);
 });
+
+test('a panel being resized sends its width with each move and with the release', () => {
+  const { sent, mover } = setup();
+  mover.grabbed();
+  mover.itemChanged(state('me'));
+  mover.moved(at(0.1), 100, 0.8);
+  expect(sent.at(-1)).toEqual({ type: 'move', itemId: 'test-object', ...at(0.1), width: 0.8 });
+  mover.released(at(0.2), 0.9);
+  expect(sent.at(-1)).toEqual({ type: 'release', itemId: 'test-object', ...at(0.2), width: 0.9 });
+});
+
+test('a release with a pose that is not finite keeps the last width sent', () => {
+  const { sent, mover } = setup();
+  mover.grabbed();
+  mover.itemChanged(state('me'));
+  mover.moved(at(0.1), 100, 0.8);
+  mover.released({ position: [Number.NaN, 0, 0], quaternion: [0, 0, 0, 1] }, 0.9);
+  expect(sent.at(-1)).toEqual({ type: 'release', itemId: 'test-object', ...at(0.1), width: 0.8 });
+});

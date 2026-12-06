@@ -1,4 +1,4 @@
-import type { ItemState, Pose } from '@moxia/protocol';
+import { PANEL_WIDTH, type ItemState, type Pose } from '@moxia/protocol';
 
 const KEY = 'panels';
 
@@ -28,18 +28,28 @@ export class SharedPanels {
     return this.write({ ...current, heldBy: connectionId });
   }
 
-  /** Null unless `connectionId` holds it. */
-  async move(itemId: string, connectionId: string, pose: Pose): Promise<ItemState | null> {
+  /** Null unless `connectionId` holds it. A `width` resizes it (the schema bounds it). */
+  async move(
+    itemId: string,
+    connectionId: string,
+    pose: Pose,
+    width?: number,
+  ): Promise<ItemState | null> {
     const current = (await this.load()).get(itemId);
     if (current === undefined || current.heldBy !== connectionId) return null;
-    return this.write({ ...current, ...pose });
+    return this.write({ ...current, ...pose, content: resized(current, width) });
   }
 
-  /** Null unless `connectionId` holds it. */
-  async release(itemId: string, connectionId: string, pose: Pose): Promise<ItemState | null> {
+  /** Null unless `connectionId` holds it. A `width` resizes it. */
+  async release(
+    itemId: string,
+    connectionId: string,
+    pose: Pose,
+    width?: number,
+  ): Promise<ItemState | null> {
     const current = (await this.load()).get(itemId);
     if (current === undefined || current.heldBy !== connectionId) return null;
-    return this.write({ ...current, ...pose, heldBy: null });
+    return this.write({ ...current, ...pose, heldBy: null, content: resized(current, width) });
   }
 
   /** Lets go in place of everything `connectionId` held (it left); returns what changed. */
@@ -66,7 +76,7 @@ export class SharedPanels {
 
   private async load(): Promise<Map<string, ItemState>> {
     this.cached ??= new Map(
-      ((await this.storage.get<ItemState[]>(KEY)) ?? []).map((p) => [p.itemId, p]),
+      ((await this.storage.get<ItemState[]>(KEY)) ?? []).map((p) => [p.itemId, withWidth(p)]),
     );
     return this.cached;
   }
@@ -77,4 +87,16 @@ export class SharedPanels {
     await this.storage.put(KEY, [...panels.values()]);
     return next;
   }
+}
+
+/** A panel's content at `width`, or as it was. */
+function resized({ content }: ItemState, width: number | undefined): ItemState['content'] {
+  return content.kind === 'image' && width !== undefined ? { ...content, width } : content;
+}
+
+/** A panel stored before panels had a width (protocol 5) gets the width they were. */
+function withWidth(panel: ItemState): ItemState {
+  const { content } = panel;
+  if (content.kind !== 'image' || typeof content.width === 'number') return panel;
+  return { ...panel, content: { ...content, width: PANEL_WIDTH } };
 }

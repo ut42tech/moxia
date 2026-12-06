@@ -303,7 +303,7 @@ const panelItem = (itemId: string): ItemMessage => ({
   position: [0, 1.6, 0],
   quaternion: [0, 0, 0, 1],
   heldBy: null,
-  content: { kind: 'image', imageId: IMAGE_ID, aspect: 1.5, sharedBy: '上原' },
+  content: { kind: 'image', imageId: IMAGE_ID, aspect: 1.5, sharedBy: '上原', width: 0.6 },
 });
 
 test('requestImage sends an image request once joined, and not before', () => {

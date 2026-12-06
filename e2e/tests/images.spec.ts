@@ -39,6 +39,8 @@ type PanelLine = {
   confirmDelete: Vec3;
   cancel: Vec3;
   bar: Vec3;
+  resize: Vec3;
+  width: number;
   asking: boolean;
 };
 
@@ -47,11 +49,11 @@ async function panelsIn(page: Page): Promise<PanelLine[]> {
   const text = (await status(page).textContent()) ?? '';
   const v = String.raw`\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)`;
   const line = new RegExp(
-    String.raw`^panel: \S+ ${v} delete ${v} confirm-delete ${v} cancel ${v} bar ${v} asking (yes|no)`,
+    String.raw`^panel: \S+ ${v} delete ${v} confirm-delete ${v} cancel ${v} bar ${v} resize ${v} width ([\d.]+) asking (yes|no)`,
     'gm',
   );
   return [...text.matchAll(line)].map((m) => {
-    const n = m.slice(1, 16).map(Number);
+    const n = m.slice(1, 20).map(Number);
     const at = (i: number): Vec3 => ({ x: n[i]!, y: n[i + 1]!, z: n[i + 2]! });
     return {
       position: at(0),
@@ -59,7 +61,9 @@ async function panelsIn(page: Page): Promise<PanelLine[]> {
       confirmDelete: at(6),
       cancel: at(9),
       bar: at(12),
-      asking: m[16] === 'yes',
+      resize: at(15),
+      width: n[18]!,
+      asking: m[20] === 'yes',
     };
   });
 }
@@ -284,6 +288,20 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
       await expect
         .poll(async () => (await onePanel(b.page)).position.y - atB.position.y)
         .toBeGreaterThan(0.15);
+    });
+
+    await test.step('A widens it by its corner, and B sees it wider', async () => {
+      const before = await onePanel(a.page);
+      expect(before.width).toBeCloseTo(0.6);
+      const at = rightControllerForGrip(before.resize);
+      await grabWithRightController(a.page, at);
+      await a.page.waitForTimeout(800);
+      // The panel faces A, who stands on its +z side: its right is +x.
+      await moveRightController(a.page, { ...at, x: at.x + 0.2 });
+      await a.page.waitForTimeout(500);
+      await releaseRightController(a.page);
+      await expect.poll(async () => (await onePanel(a.page)).width).toBeGreaterThan(0.7);
+      await expect.poll(async () => (await onePanel(b.page)).width).toBeGreaterThan(0.7);
     });
 
     await test.step('B deletes it after confirming; A’s gallery keeps the picture', async () => {
