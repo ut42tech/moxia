@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>moxia architecture</title>
+<title>Moxia architecture</title>
 <style>
 /* engineered-paper theme (cool near-white, one accent, mono labels)
  * All colors/fonts flow through the :root tokens — tweak tokens, not scattered values. */
@@ -142,6 +142,14 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
   paint-order: stroke; stroke: var(--color-paper); stroke-width:4px; stroke-linejoin:round; }  /* halo */
 .el.a { fill: var(--color-accent); }
 
+/* planned: designed but not built yet — faded tile, dotted edge */
+.node.planned .tile { border-style: dashed; border-color: var(--color-muted); box-shadow:none; opacity: .5; }
+.node.planned .tile img { filter: grayscale(1); }
+.node.planned .name { color: var(--color-muted); font-weight:500; }
+.p  { stroke: var(--color-muted); stroke-width:1.3; fill:none; stroke-dasharray:1.5 4; stroke-linecap:round; }
+.el.p { fill: var(--color-muted); stroke: var(--color-paper); stroke-dasharray:none; }
+.legend .sw.p { border-color: var(--color-muted); border-top-style: dotted; border-top-width:2px; }
+.legend .tile-sw { display:inline-block; width:14px; height:14px; border:1px dashed var(--color-rule-2); border-radius:4px; vertical-align:middle; margin-right:6px; }
 .legend { display:flex; gap: var(--space-lg); align-items:center; margin-top: var(--space-md);
   font-family: var(--font-mono); font-size:10px; color: var(--color-muted); flex-wrap:wrap; }
 .legend .sw { display:inline-block; width:30px; vertical-align:middle; margin-right:6px;
@@ -161,10 +169,10 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
   <header class="head">
     <div>
-      <div class="kicker">moxia / architecture / 2026-12</div>
-      <h1>moxia architecture</h1>
+      <div class="kicker">moxia / architecture / 2026-12-06</div>
+      <h1>Moxia architecture</h1>
     </div>
-    <p class="lede">Co-located MR with a personal AI agent per user. Rooms and agents are Durable Objects; long jobs are Workflows; everything kept lives in D1, R2 and Vectorize.</p>
+    <p class="lede">Co-located MR with a personal AI agent per user. Rooms and agents are Durable Objects; each service keeps its record in its own D1. Faded parts are designed but not built yet.</p>
   </header>
 
   <div class="scroller">
@@ -184,7 +192,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Room DO · one per room</div>
     </div>
     <div class="group ga-nested" style="left:834px; top:268px; width:320px; height:190px;">
-      <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO · one per agent</div>
+      <div class="g-label"><img src="%%ICON_cfdo%%" alt="">Agent DO · one per user</div>
     </div>
     <div class="group gb" style="left:24px; top:756px; width:648px; height:160px;">
       <div class="g-label"><img class="lt" src="%%ICON_threejs%%" alt=""><img class="dk" src="%%ICON_threejs_dark%%" alt="">MR client</div>
@@ -214,8 +222,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
           <path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/>
         </marker>
       </defs>
-      <path class="e" d="M150 178 H318" marker-end="url(#ar)"/>
-      <text class="el a" x="234" y="170" text-anchor="middle">operator</text>
+      <path class="p" d="M150 178 H318" marker-end="url(#ar)"/>
+      <text class="el p" x="234" y="170" text-anchor="middle">operator</text>
       <path class="e" d="M150 334 H216 V200 H318" marker-end="url(#ar)"/>
       <text class="el a" x="267" y="194" text-anchor="middle">HTTPS · WSS</text>
       <path class="e" d="M150 356 H318" marker-end="url(#ar)"/>
@@ -231,42 +239,40 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <path class="e" d="M390 178 H528" marker-end="url(#ar)"/>
       <text class="el a" x="501" y="170" text-anchor="middle">routes</text>
       <path class="n" d="M390 200 H459 V558 H668" marker-end="url(#ar)"/>
-      <text class="el" x="600" y="550" text-anchor="middle">users · rooms</text>
+      <text class="el" x="600" y="550" text-anchor="middle">room list</text>
       <path class="n" d="M600 178 H668" marker-end="url(#ar)"/>
       <text class="el" x="634" y="170" text-anchor="middle">audio</text>
       <path class="n" d="M564 254 V322" marker-end="url(#ar)"/>
       <text class="el" x="574" y="312" text-anchor="start">grab</text>
       <path class="n" d="M704 254 V322" marker-end="url(#ar)"/>
       <text class="el" x="714" y="312" text-anchor="start">utterances</text>
-      <path class="e" d="M740 166 H1340 V348 H1388" marker-end="url(#ar)"/>
-      <text class="el a" x="1040" y="158" text-anchor="middle">audio stream</text>
-      <path class="e" d="M1424 322 V260" marker-end="url(#ar)"/>
-      <text class="el a" x="1434" y="312" text-anchor="start">STT</text>
+      <path class="e" d="M740 178 H1608" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <text class="el a" x="1180" y="170" text-anchor="middle">audio ⇄ text · Deepgram API</text>
       <path class="e" d="M740 358 H888" marker-start="url(#ar)" marker-end="url(#ar)"/>
       <text class="el a" x="814" y="350" text-anchor="middle">events ⇄ intents</text>
       <path class="n" d="M704 434 V522" marker-end="url(#ar)"/>
       <text class="el" x="714" y="512" text-anchor="start">log</text>
       <path class="n" d="M960 358 H1028" marker-end="url(#ar)"/>
-      <path class="e" d="M1100 368 H1388" marker-end="url(#ar)"/>
-      <text class="el a" x="1244" y="360" text-anchor="middle">model calls</text>
+      <path class="e" d="M1064 322 V240 H1424 V322" marker-end="url(#ar)"/>
+      <text class="el a" x="1244" y="232" text-anchor="middle">model calls</text>
       <path class="n" d="M924 434 V522" marker-end="url(#ar)"/>
-      <text class="el" x="934" y="512" text-anchor="start">starts</text>
-      <path class="n" d="M1064 434 V522" marker-end="url(#ar)"/>
-      <text class="el" x="1074" y="512" text-anchor="start">search</text>
-      <path class="n" d="M888 558 H740" marker-end="url(#ar)"/>
-      <text class="el" x="814" y="550" text-anchor="middle">memories</text>
-      <path class="n" d="M960 558 H1028" marker-end="url(#ar)"/>
-      <text class="el" x="994" y="550" text-anchor="middle">vectors</text>
-      <path class="n" d="M924 634 V654 H1204 V640" marker-end="url(#ar)"/>
-      <text class="el" x="1064" y="646" text-anchor="middle">images</text>
-      <path class="e" d="M1424 434 V522" marker-end="url(#ar)"/>
-      <text class="el a" x="1434" y="512" text-anchor="start">embed</text>
-      <path class="e" d="M1460 346 H1540 V178 H1608" marker-end="url(#ar)"/>
-      <text class="el a" x="1574" y="170" text-anchor="middle">think</text>
-      <path class="e" d="M1460 358 H1608" marker-end="url(#ar)"/>
-      <text class="el a" x="1574" y="350" text-anchor="middle">decide</text>
-      <path class="e" d="M1460 370 H1540 V558 H1608" marker-end="url(#ar)"/>
-      <text class="el a" x="1574" y="550" text-anchor="middle">draw</text>
+      <text class="el" x="934" y="512" text-anchor="start">outputs</text>
+      <path class="p" d="M1064 434 V522" marker-end="url(#ar)"/>
+      <text class="el p" x="1074" y="512" text-anchor="start">search</text>
+      <path class="p" d="M960 558 H1028" marker-end="url(#ar)"/>
+      <text class="el p" x="994" y="550" text-anchor="middle">vectors</text>
+      <path class="p" d="M1100 358 H1208" marker-end="url(#ar)"/>
+      <text class="el p" x="1154" y="350" text-anchor="middle">starts</text>
+      <path class="p" d="M1244 434 V522" marker-end="url(#ar)"/>
+      <text class="el p" x="1254" y="512" text-anchor="start">images</text>
+      <path class="e" d="M1460 346 H1540 V298 H1608" marker-end="url(#ar)"/>
+      <text class="el a" x="1574" y="290" text-anchor="middle">think</text>
+      <path class="p" d="M1460 370 H1540 V418 H1608" marker-end="url(#ar)"/>
+      <text class="el p" x="1574" y="410" text-anchor="middle">decide</text>
+      <path class="p" d="M1460 382 H1520 V558 H1608" marker-end="url(#ar)"/>
+      <text class="el p" x="1564" y="550" text-anchor="middle">draw</text>
+      <path class="p" d="M1424 434 V522" marker-end="url(#ar)"/>
+      <text class="el p" x="1434" y="512" text-anchor="start">embed</text>
       <path class="n dash" d="M1425 830 H1341" marker-end="url(#ar)"/>
       <text class="el" x="1383" y="822" text-anchor="middle">push</text>
       <path class="n dash" d="M1497 830 H1581" marker-end="url(#ar)"/>
@@ -277,7 +283,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
 
     <!-- NODES ============================================================= -->
     <!-- node: left = centerX-66 -->
-    <div class="node" style="left:48px;top:148px">
+    <div class="node planned" style="left:48px;top:148px">
       <div class="tile"><img src="%%ICON_console%%" alt=""></div>
       <div class="name"><span>console</span></div><div class="role"><span>PC browser</span></div>
     </div>
@@ -329,43 +335,47 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_vercel%%" alt=""></div>
       <div class="name"><span>AI SDK</span></div><div class="role"><span>model per job</span></div>
     </div>
-    <div class="node" style="left:618px;top:528px;width:172px">
+    <div class="node" style="left:638px;top:528px">
       <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
-      <div class="name"><span>D1</span></div><div class="role"><span>rooms · log · outputs</span></div>
+      <div class="name"><span>D1 · room</span></div><div class="role"><span>rooms · log</span></div>
     </div>
-    <div class="node" style="left:858px;top:528px">
-      <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
-      <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
+    <div class="node" style="left:838px;top:528px;width:172px">
+      <div class="tile"><img src="%%ICON_cfd1%%" alt=""></div>
+      <div class="name"><span>D1 · agent</span></div><div class="role"><span>outputs · memories</span></div>
     </div>
-    <div class="node" style="left:998px;top:528px">
+    <div class="node planned" style="left:978px;top:528px;width:172px">
       <div class="tile"><img src="%%ICON_cfvectorize%%" alt=""></div>
       <div class="name"><span>Vectorize</span></div><div class="role"><span>memory index</span></div>
     </div>
-    <div class="node" style="left:1138px;top:528px">
+    <div class="node planned" style="left:1178px;top:328px">
+      <div class="tile"><img src="%%ICON_cfworkflows%%" alt=""></div>
+      <div class="name"><span>Workflows</span></div><div class="role"><span>images · memories</span></div>
+    </div>
+    <div class="node planned" style="left:1178px;top:528px">
       <div class="tile"><img src="%%ICON_cfr2%%" alt=""></div>
       <div class="name"><span>R2</span></div><div class="role"><span>images</span></div>
-    </div>
-    <div class="node" style="left:1338px;top:528px;width:172px">
-      <div class="tile"><img src="%%ICON_gemma%%" alt=""></div>
-      <div class="name"><span>EmbeddingGemma 2</span></div><div class="role"><span>Workers AI · 768-d</span></div>
-    </div>
-    <div class="node" style="left:1358px;top:148px">
-      <div class="tile"><img src="%%ICON_deepgram%%" alt=""></div>
-      <div class="name"><span>Deepgram Nova-3</span></div><div class="role"><span>Workers AI · ja</span></div>
     </div>
     <div class="node" style="left:1358px;top:328px">
       <div class="tile"><img src="%%ICON_cfgateway%%" alt=""></div>
       <div class="name"><span>AI Gateway</span></div><div class="role"><span>logs · limits</span></div>
     </div>
+    <div class="node planned" style="left:1338px;top:528px;width:172px">
+      <div class="tile"><img src="%%ICON_gemma%%" alt=""></div>
+      <div class="name"><span>EmbeddingGemma 2</span></div><div class="role"><span>Workers AI · 768-d</span></div>
+    </div>
     <div class="node" style="left:1578px;top:148px">
+      <div class="tile"><img src="%%ICON_deepgram%%" alt=""></div>
+      <div class="name"><span>Deepgram Nova-3</span></div><div class="role"><span>streaming STT · ja</span></div>
+    </div>
+    <div class="node" style="left:1578px;top:268px">
       <div class="tile"><img src="%%ICON_openai%%" alt=""></div>
       <div class="name"><span>GPT-6.2 Sol</span></div><div class="role"><span>OpenAI · think</span></div>
     </div>
-    <div class="node" style="left:1578px;top:328px">
+    <div class="node planned" style="left:1578px;top:388px">
       <div class="tile"><img src="%%ICON_jev%%" alt=""></div>
       <div class="name"><span>Jev</span></div><div class="role"><span>TypeSafe · decide</span></div>
     </div>
-    <div class="node" style="left:1578px;top:528px">
+    <div class="node planned" style="left:1578px;top:528px">
       <div class="tile"><img src="%%ICON_openai%%" alt=""></div>
       <div class="name"><span>GPT Image 2.6</span></div><div class="role"><span>OpenAI · draw</span></div>
     </div>
@@ -379,11 +389,11 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     </div>
     <div class="node" style="left:360px;top:800px">
       <div class="tile"><img src="%%ICON_uikit%%" alt=""></div>
-      <div class="name"><span>UIKit</span></div><div class="role"><span>controls</span></div>
+      <div class="name"><span>UIKit</span></div><div class="role"><span>what is operated</span></div>
     </div>
     <div class="node" style="left:516px;top:800px">
       <div class="tile"><img src="%%ICON_htmlpanel%%" alt=""></div>
-      <div class="name"><span>HTML in Canvas</span></div><div class="role"><span>text panels</span></div>
+      <div class="name"><span>HTML in Canvas</span></div><div class="role"><span>what is read</span></div>
     </div>
     <div class="node" style="left:720px;top:800px">
       <div class="tile"><img src="%%ICON_react%%" alt=""></div>
@@ -413,17 +423,21 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile"><img src="%%ICON_pnpm%%" alt=""></div>
       <div class="name"><span>pnpm</span></div><div class="role"><span>workspaces</span></div>
     </div>
-    <div class="node" style="left:265px;top:976px">
+    <div class="node" style="left:210px;top:976px">
       <div class="tile"><img src="%%ICON_typescript%%" alt=""></div>
       <div class="name"><span>TypeScript</span></div><div class="role"><span>one language</span></div>
     </div>
-    <div class="node" style="left:482px;top:976px">
+    <div class="node" style="left:372px;top:976px">
       <div class="tile"><img src="%%ICON_zod%%" alt=""></div>
       <div class="name"><span>Zod</span></div><div class="role"><span>protocol</span></div>
     </div>
-    <div class="node" style="left:699px;top:976px">
+    <div class="node" style="left:534px;top:976px">
       <div class="tile"><img src="%%ICON_cloudflare%%" alt=""></div>
       <div class="name"><span>cf</span></div><div class="role"><span>Cloudflare CLI</span></div>
+    </div>
+    <div class="node" style="left:696px;top:976px">
+      <div class="tile"><img src="%%ICON_playwright%%" alt=""></div>
+      <div class="name"><span>Playwright</span></div><div class="role"><span>e2e · local / prod</span></div>
     </div>
     <div class="node" style="left:903px;top:976px">
       <div class="tile"><img src="%%ICON_vite%%" alt=""></div>
@@ -449,11 +463,12 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     <span><span class="sw"></span>request path</span>
     <span><span class="sw n"></span>internal</span>
     <span><span class="sw n dash"></span>dev / deploy</span>
+    <span><span class="sw p"></span><span class="tile-sw"></span>planned, not built yet</span>
   </div>
 
   <div class="foot">
     <span>github.com/ut42tech/moxia</span>
-    <span>icons: svgl / devicon / gilbarbara logos / Cloudflare docs and workers-sdk / deepgram.com / deepmind.google / Vite+ repo / typesafe.ai / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
+    <span>icons: svgl / devicon / gilbarbara logos / Cloudflare docs / deepgram.com / deepmind.google / Vite+ repo / typesafe.ai / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 
 </div>
