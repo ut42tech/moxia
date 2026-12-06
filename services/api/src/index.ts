@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { health } from './health';
+import { images } from './images';
 import { allowedOrigins } from './origins';
 import { rooms } from './rooms';
 
@@ -13,5 +14,6 @@ app.use(
 );
 app.route('/health', health);
 app.route('/rooms', rooms);
+app.route('/', images);
 
 export default app;

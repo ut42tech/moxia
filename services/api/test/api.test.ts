@@ -1,11 +1,11 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
 import { PROTOCOL_VERSION, type RoomSummary } from '@moxia/protocol';
-
-const HELLO = JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION });
 import type { AuthRpc } from '@moxia/protocol/rpc';
 import app from '../src/index';
 import { issueTicket, verifyTicket } from '../src/tickets';
+
+const HELLO = JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION });
 
 const allowed = 'https://app.moxia.dev';
 const dev = { ...env, ENVIRONMENT: 'development' };
