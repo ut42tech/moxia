@@ -48,15 +48,33 @@ type Stored = {
 export class ImageStore {
   constructor(private readonly db: D1Database) {}
 
-  /** A drawing that has started; pending until `finish`. */
-  async start(row: ImageStart): Promise<void> {
-    await this.db
+  /**
+   * A drawing that has started; pending until `finish`. With `limit`, it is refused (false)
+   * when the user already has `limit` pending drawings requested after `since`. The count
+   * and the insert are one statement, so drawings asked for at once cannot pass the limit.
+   */
+  async start(row: ImageStart, limit?: { limit: number; since: number }): Promise<boolean> {
+    const outcome = await this.db
       .prepare(
         `INSERT INTO agent_images (id, user_id, room_id, request_id, status, model, requested_at)
-         VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+         SELECT ?1, ?2, ?3, ?4, 'pending', ?5, ?6
+         WHERE ?7 IS NULL OR (
+           SELECT COUNT(*) FROM agent_images
+           WHERE user_id = ?2 AND status = 'pending' AND requested_at > ?8
+         ) < ?7`,
       )
-      .bind(row.id, row.userId, row.roomId, row.requestId, row.model, row.requestedAt)
+      .bind(
+        row.id,
+        row.userId,
+        row.roomId,
+        row.requestId,
+        row.model,
+        row.requestedAt,
+        limit?.limit ?? null,
+        limit?.since ?? 0,
+      )
       .run();
+    return outcome.meta.changes > 0;
   }
 
   /** Ends a pending drawing. False when it had already ended (or does not exist). */
@@ -79,18 +97,6 @@ export class ImageStore {
       )
       .run();
     return outcome.meta.changes > 0;
-  }
-
-  /** How many of the user's drawings are pending and were requested after `since`. */
-  async inProgress(userId: string, since: number): Promise<number> {
-    const row = await this.db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM agent_images
-         WHERE user_id = ? AND status = 'pending' AND requested_at > ?`,
-      )
-      .bind(userId, since)
-      .first<{ n: number }>();
-    return row?.n ?? 0;
   }
 
   async get(id: string): Promise<ImageRow | null> {

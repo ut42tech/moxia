@@ -81,6 +81,14 @@ describe('drawImage (spec 0011)', () => {
     });
   });
 
+  test('drawings asked for at the same moment never pass the limit', async () => {
+    const room = new FakeRoom();
+    const { stub, request, started } = await agentWith(room);
+    await Promise.all(Array.from({ length: 14 }, () => stub.drawImage(request())));
+    expect(started).toHaveLength(MAX_DRAWINGS_IN_PROGRESS);
+    expect(imageOutputs(room).filter((o) => o.reason === 'busy')).toHaveLength(4);
+  });
+
   test('an in-progress drawing older than IMAGE_IN_PROGRESS_MS no longer counts', async () => {
     const room = new FakeRoom();
     const { stub, request, started, clock } = await agentWith(room);

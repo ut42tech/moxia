@@ -53,21 +53,13 @@ test('finish changes only a pending drawing', async () => {
   expect(await store().get(row.id)).toMatchObject({ status: 'error', reason: 'failed' });
 });
 
-test('inProgress counts only the user’s pending rows requested after since', async () => {
+test('start refuses past the limit, counting only pending rows after since', async () => {
   const userId = crypto.randomUUID();
-  await store().start(started(userId, 100));
-  await store().start(started(userId, 500));
-  await store().start(started(crypto.randomUUID(), 500));
-  const done = started(userId, 600);
-  await store().start(done);
-  await store().finish(done.id, {
-    status: 'error',
-    reason: 'failed',
-    prompt: '',
-    completedAt: 700,
-  });
-  expect(await store().inProgress(userId, 200)).toBe(1);
-  expect(await store().inProgress(userId, 0)).toBe(2);
+  const old = started(userId, 100);
+  expect(await store().start(old, { limit: 2, since: 0 })).toBe(true);
+  expect(await store().start(started(userId, 500), { limit: 2, since: 0 })).toBe(true);
+  expect(await store().start(started(userId, 600), { limit: 2, since: 0 })).toBe(false);
+  expect(await store().start(started(userId, 700), { limit: 2, since: 200 })).toBe(true);
 });
 
 test('get is null for an unknown id', async () => {

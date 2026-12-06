@@ -34,7 +34,7 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   now: () => number = Date.now;
   /** Starts one drawing's Workflow, whose id is the image id (ADR 0013); tests replace it. */
   startWorkflow: (params: ImageParams) => Promise<void> = async (params) => {
-    await this.runWorkflow('IMAGE_WORKFLOW', params, { id: params.imageId });
+    await this.runWorkflow('IMAGE_WORKFLOW', params, { id: params.imageId, agentBinding: 'AGENT' });
   };
 
   async ping(): Promise<'pong'> {
@@ -66,19 +66,15 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     const tell = (output: Omit<ImageOutput, 'requestId' | 'kind'>) =>
       this.tell(roomId, userId, { requestId, kind: 'image', ...output });
 
-    if ((await store.inProgress(userId, now - IMAGE_IN_PROGRESS_MS)) >= MAX_DRAWINGS_IN_PROGRESS) {
+    const imageId = crypto.randomUUID();
+    const started = await store.start(
+      { id: imageId, userId, roomId, requestId, model: MODELS.image, requestedAt: now },
+      { limit: MAX_DRAWINGS_IN_PROGRESS, since: now - IMAGE_IN_PROGRESS_MS },
+    );
+    if (!started) {
       await tell({ status: 'error', imageId: null, reason: 'busy' });
       return;
     }
-    const imageId = crypto.randomUUID();
-    await store.start({
-      id: imageId,
-      userId,
-      roomId,
-      requestId,
-      model: MODELS.image,
-      requestedAt: now,
-    });
     try {
       await this.startWorkflow({ imageId, userId, roomId, requestId });
     } catch (error) {

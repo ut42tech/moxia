@@ -10,6 +10,16 @@ export const SUMMARY = {
   batchMs: 150,
 } as const;
 
+/** How a drawing reads the room and what it asks for (spec 0011). */
+export const IMAGE = {
+  /** The latest utterances the prompt is written from. */
+  transcriptLimit: 200,
+  /** Landscape, so a panel sits like a sheet on a board. */
+  size: '1536x1024',
+  /** Fast and cheap; a drawing is a sketch of an idea. */
+  quality: 'low',
+} as const;
+
 /**
  * Model ids are configuration (ADR 0007, ADR 0020), in the AI Gateway catalog's spelling.
  * `think`: the model that reads the conversation and writes for the user. `image`: the model
