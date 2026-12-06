@@ -132,6 +132,41 @@ describe('sharing (spec 0011)', () => {
   });
 });
 
+describe('sharing is logged before anyone sees it', () => {
+  test('a share whose log row cannot be written adds no panel', async () => {
+    const room = await imageRoom();
+    const imageId = crypto.randomUUID();
+    room.agent.shareable.set(`u1:${imageId}`, 1.5);
+    await env.DB.exec('ALTER TABLE shared_items RENAME TO shared_items_away');
+    try {
+      send(room.a.ws, { type: 'image-share', imageId, ...pose });
+      await settle();
+    } finally {
+      await env.DB.exec('ALTER TABLE shared_items_away RENAME TO shared_items');
+    }
+    expect(panels(room.b.got)).toEqual([]);
+  });
+
+  test('a share answered after everyone left leaves no panel for the next session', async () => {
+    const room = await imageRoom();
+    const imageId = crypto.randomUUID();
+    room.agent.shareable.set(`u1:${imageId}`, 1.5);
+    let answer = () => {};
+    room.agent.hold = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    send(room.a.ws, { type: 'image-share', imageId, ...pose });
+    await settle();
+    room.a.ws.close(1000, 'bye');
+    room.b.ws.close(1000, 'bye');
+    await settle();
+    answer();
+    await settle();
+    const c = await join(room.id, 'u3', '三人目');
+    expect(panels(c.got)).toEqual([]);
+  });
+});
+
 describe('moving and deleting panels (spec 0011)', () => {
   test('anyone can grab, move and release a panel; one holder at a time', async () => {
     const room = await imageRoom();

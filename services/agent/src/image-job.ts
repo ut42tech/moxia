@@ -24,6 +24,8 @@ export async function drawAndStore(
     prompt,
     n: 1,
     size: IMAGE.size,
+    // The Workflow step retries (ADR 0013); a retry here would pay again within one try.
+    maxRetries: 0,
     providerOptions: { openai: { quality: IMAGE.quality } },
   });
   await bucket.put(`images/${imageId}`, image.uint8Array, {

@@ -1,4 +1,4 @@
-import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
+import { APICallError, type LanguageModelV4StreamPart } from '@ai-sdk/provider';
 import { MockImageModelV4, MockLanguageModelV4 } from 'ai/test';
 import { env } from 'cloudflare:workers';
 import { expect, test } from 'vite-plus/test';
@@ -51,4 +51,22 @@ test('drawAndStore writes images/<id> once and returns the size it asked for', a
   const stored = await env.IMAGES.get(`images/${imageId}`);
   expect(stored?.httpMetadata?.contentType).toBe('image/png');
   expect(new Uint8Array((await stored?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(PNG);
+});
+
+test('drawAndStore asks the model once; the Workflow step owns the retries (ADR 0013)', async () => {
+  let calls = 0;
+  const model = new MockImageModelV4({
+    doGenerate: async () => {
+      calls++;
+      throw new APICallError({
+        message: 'overloaded',
+        url: 'https://api.openai.com/v1/images/generations',
+        requestBodyValues: {},
+        statusCode: 529,
+        isRetryable: true,
+      });
+    },
+  });
+  await expect(drawAndStore(model, env.IMAGES, crypto.randomUUID(), 'x')).rejects.toThrow();
+  expect(calls).toBe(1);
 });

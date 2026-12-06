@@ -1,4 +1,9 @@
-import type { GalleryImage, GalleryPage, ImageOutput } from '@moxia/protocol';
+import {
+  IMAGE_IN_PROGRESS_MS,
+  type GalleryImage,
+  type GalleryPage,
+  type ImageOutput,
+} from '@moxia/protocol';
 
 /** One slot of the user's gallery (spec 0011): a picture, a drawing, or a refused request. */
 export interface GalleryItem {
@@ -30,8 +35,19 @@ export class Gallery {
     private readonly now: () => number = Date.now,
   ) {}
 
+  /**
+   * Newest first. A drawing still pending `IMAGE_IN_PROGRESS_MS` after it was asked for
+   * shows as failed (its job died without reporting); a later `done` still replaces it.
+   */
   get items(): GalleryItem[] {
-    return [...this.byKey.values()].sort((a, b) => b.requestedAt - a.requestedAt);
+    const stale = this.now() - IMAGE_IN_PROGRESS_MS;
+    return [...this.byKey.values()]
+      .map((item) =>
+        item.status === 'pending' && item.requestedAt < stale
+          ? { ...item, status: 'error' as const, reason: 'failed' as const }
+          : item,
+      )
+      .sort((a, b) => b.requestedAt - a.requestedAt);
   }
 
   /** How many drawings are in progress here. */

@@ -18,6 +18,19 @@ export const IMAGE = {
   size: '1536x1024',
   /** Fast and cheap; a drawing is a sketch of an idea. */
   quality: 'low',
+  /**
+   * The Workflow's steps, each tried twice at most (a retried generation costs again, ADR
+   * 0013) and bounded so a drawing ends within IMAGE_IN_PROGRESS_MS (5 min) even in the
+   * worst case: 2 × 45 s + 5 s + 2 × 90 s + 5 s = 280 s.
+   */
+  promptStep: {
+    retries: { limit: 1, delay: '5 seconds', backoff: 'constant' },
+    timeout: '45 seconds',
+  },
+  drawStep: {
+    retries: { limit: 1, delay: '5 seconds', backoff: 'constant' },
+    timeout: '90 seconds',
+  },
 } as const;
 
 /**

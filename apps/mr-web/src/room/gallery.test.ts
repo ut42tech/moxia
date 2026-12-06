@@ -68,4 +68,14 @@ describe('Gallery', () => {
     g.load({ images: [stored({ id: 'i1', prompt: '海の教室' })], next: null });
     expect(g.items[0]).toMatchObject({ prompt: '海の教室' });
   });
+
+  test('a drawing still pending after IMAGE_IN_PROGRESS_MS shows as failed, and done still wins', () => {
+    let now = 1000;
+    const g = new Gallery(here, () => now);
+    g.apply(out({}));
+    now += 300_001;
+    expect(g.items[0]).toMatchObject({ status: 'error', reason: 'failed' });
+    g.apply(out({ status: 'done' }));
+    expect(g.items[0]).toMatchObject({ status: 'done' });
+  });
 });

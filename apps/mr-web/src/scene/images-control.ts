@@ -4,6 +4,9 @@ import { placePanel } from '../room/panel-placement';
 import { PANEL_WIDTH, type PanelState } from '../room/panels';
 import type { RoomLink } from '../room/room-link';
 
+/** How long after a failed gallery load before trying again. */
+const RETRY_MS = 10_000;
+
 /** The parts of `RoomLink` the images use; tests pass a stand-in. */
 export type ImagesLink = Pick<
   RoomLink,
@@ -25,6 +28,8 @@ export class ImagesControl {
   private readonly listeners = new Set<() => void>();
   private readonly urls = new Map<string, Promise<string>>();
   private loading: Promise<void> | null = null;
+  /** When a failed load may be tried again (ms on `now`'s clock). */
+  private retryAt = -Infinity;
   /** Grows on every change, for views that redraw on a snapshot. */
   version = 0;
 
@@ -33,6 +38,7 @@ export class ImagesControl {
     private readonly api: ImagesApi,
     /** This user's head in mixed reality, or null outside it. */
     private readonly ownHead: () => Pose | null,
+    private readonly now: () => number = () => performance.now(),
   ) {
     link.onChange(() => this.changed());
   }
@@ -54,16 +60,22 @@ export class ImagesControl {
     this.link.requestImage();
   }
 
-  /** Loads the next page of the gallery; one load at a time. */
+  /**
+   * Loads the next page of the gallery; one load at a time, and after a failure not again
+   * for `RETRY_MS` (the window asks every frame while its view is near the end).
+   */
   loadMore(): Promise<void> {
-    if (!this.hasMore) return Promise.resolve();
+    if (!this.hasMore || this.now() < this.retryAt) return Promise.resolve();
     this.loading ??= this.api
       .page(this.link.gallery.loaded ? this.link.gallery.next : null)
       .then((page) => {
         this.link.gallery.load(page);
         this.changed();
       })
-      .catch((error: unknown) => console.error('could not load the gallery', error))
+      .catch((error: unknown) => {
+        this.retryAt = this.now() + RETRY_MS;
+        console.error('could not load the gallery', error);
+      })
       .finally(() => {
         this.loading = null;
       });

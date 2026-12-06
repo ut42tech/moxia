@@ -8,6 +8,8 @@ export class FakeAgent implements AgentRpc {
   readonly summaries: SummaryRequest[] = [];
   readonly drawings: ImageRequest[] = [];
   readonly shareable = new Map<string, number>();
+  /** While set, `imageForShare` waits for it before answering. */
+  hold: Promise<void> | null = null;
   failWith: Error | null = null;
 
   async ping(): Promise<'pong'> {
@@ -29,6 +31,7 @@ export class FakeAgent implements AgentRpc {
   }
 
   async imageForShare(userId: string, imageId: string): Promise<{ aspect: number } | null> {
+    if (this.hold !== null) await this.hold;
     const aspect = this.shareable.get(`${userId}:${imageId}`);
     return aspect === undefined ? null : { aspect };
   }

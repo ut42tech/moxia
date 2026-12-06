@@ -298,8 +298,24 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       console.error('could not check a picture to share', error);
       return;
     }
-    if (shareable === null) return;
+    // The room may have emptied while the agent answered: its panels are gone with it.
+    if (shareable === null || this.joined().length === 0) return;
     const itemId = crypto.randomUUID();
+    // Logged first: the log row is what lets others fetch the picture (ADR 0028), so a
+    // share that cannot be logged is not shown.
+    try {
+      await this.shares.shared({
+        id: itemId,
+        roomId,
+        imageId,
+        sharedBy: userId,
+        sharedAt: Date.now(),
+      });
+    } catch (error) {
+      console.error('could not log a share', error);
+      return;
+    }
+    if (this.joined().length === 0) return;
     const panel = await this.panels.add({
       itemId,
       ...pose,
@@ -307,9 +323,6 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       content: { kind: 'image', imageId, aspect: shareable.aspect, sharedBy: name },
     });
     this.sendItem(this.joined(), panel);
-    await this.shares
-      .shared({ id: itemId, roomId, imageId, sharedBy: userId, sharedAt: Date.now() })
-      .catch((error: unknown) => console.error('could not log a share', error));
   }
 
   /** Anyone deletes a panel from the space (spec 0011); the cube is not a panel. */

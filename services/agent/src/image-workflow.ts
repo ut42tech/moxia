@@ -34,7 +34,7 @@ export class ImageWorkflow extends AgentWorkflow<UserAgent, ImageParams> {
 
     // `text` is '' when nobody has spoken yet. (An object, not a bare string: a step's
     // result is stored, and an empty one would read as no result.)
-    const { text: prompt } = await step.do('prompt', async () => {
+    const { text: prompt } = await step.do('prompt', IMAGE.promptStep, async () => {
       const lines = await roomStub(this.env, roomId).transcript(roomId, IMAGE.transcriptLimit);
       return { text: lines.length === 0 ? '' : await writePrompt(this.thinker(), lines) };
     });
@@ -48,10 +48,8 @@ export class ImageWorkflow extends AgentWorkflow<UserAgent, ImageParams> {
     }
 
     // A retried generation costs again, so it is tried twice at most (ADR 0013).
-    const size = await step.do(
-      'generate-and-store',
-      { retries: { limit: 1, delay: '5 seconds', backoff: 'constant' } },
-      () => drawAndStore(this.drawer(), this.env.IMAGES, imageId, prompt),
+    const size = await step.do('generate-and-store', IMAGE.drawStep, () =>
+      drawAndStore(this.drawer(), this.env.IMAGES, imageId, prompt),
     );
     await step.reportComplete<ImageResult>({ status: 'done', prompt, ...size });
   }

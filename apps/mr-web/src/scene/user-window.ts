@@ -16,11 +16,12 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
+import type { GalleryItem } from '../room/gallery';
 import { linkStatus, panelText } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
-import { galleryGrid, shareButtons } from './gallery-grid';
+import { galleryGrid } from './gallery-grid';
 import { ImagesPage } from './images-page';
 import { sessionDepth } from './depth';
 import {
@@ -32,6 +33,7 @@ import {
   windowRecallOf,
   windowReportOf,
 } from './room-globals';
+import { ShareMap } from './share-map';
 import { SummaryButton } from './summary-button';
 import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
@@ -105,8 +107,8 @@ export class UserWindowSystem extends createSystem({}) {
   private readonly rendered = new WindowContent();
   private readonly summaryButton = new SummaryButton();
   private readonly drawButton = new SummaryButton();
-  /** The picture each Share button stands for, by pool slot. */
-  private shareTargets: (string | null)[] = Array.from({ length: SHARE_POOL }, () => null);
+  /** The picture each Share button stands for, from the gallery as last drawn. */
+  private readonly shareMap = new ShareMap(SHARE_POOL);
   /** The page's width in CSS px at the last layout, for the gallery's grid. */
   private contentWidth = 0;
   private page: Page = 'summary';
@@ -238,8 +240,8 @@ export class UserWindowSystem extends createSystem({}) {
     for (let slot = 0; slot < SHARE_POOL; slot++) {
       this.element(document, `share-${slot}-label`).setProperties({ text: UI.share });
       this.on(document, `share-${slot}`, () => {
-        const imageId = this.shareTargets[slot];
-        if (imageId !== null && imageId !== undefined) imagesOf(this.world).share(imageId);
+        const imageId = this.shareMap.target(slot);
+        if (imageId !== null) imagesOf(this.world).share(imageId);
       });
     }
     // A hand near the bar: its mark thickens, as Horizon OS's does.
@@ -348,7 +350,7 @@ export class UserWindowSystem extends createSystem({}) {
           ? createElement(CaptionsPage, { captions: next.captions })
           : next.kind === 'images'
             ? createElement(ImagesPage, {
-                items: images.items,
+                items: this.galleryShown(images.items),
                 width: next.width,
                 url: (imageId: string) => images.url(imageId),
               })
@@ -391,6 +393,12 @@ export class UserWindowSystem extends createSystem({}) {
     });
   }
 
+  /** Notes the gallery's items as they are drawn now, for the Share buttons over them. */
+  private galleryShown(items: GalleryItem[]): GalleryItem[] {
+    this.shareMap.rendered(items);
+    return items;
+  }
+
   /** The Draw button (spec 0011): unpressable where the session cannot draw the gallery. */
   private drawLook(document: Document): void {
     const look = this.drawButton.next({
@@ -412,24 +420,16 @@ export class UserWindowSystem extends createSystem({}) {
   private shareLook(look: WindowLook, width: number, viewHeight: number): void {
     const images = imagesOf(this.world);
     const onImages = this.page === 'images' && look.body?.display === 'flex';
-    const items = images.items;
     const buttons = onImages
-      ? shareButtons(
-          galleryGrid(width),
-          items.map((i) => i.status === 'done' && i.imageId !== null),
-          this.scroll.position,
-          viewHeight,
-          SHARE_POOL,
-        )
+      ? this.shareMap.layout(galleryGrid(width), this.scroll.position, viewHeight)
       : [];
-    this.shareTargets = Array.from({ length: SHARE_POOL }, () => null);
+    if (!onImages) this.shareMap.clear();
     for (let slot = 0; slot < SHARE_POOL; slot++) {
       const button = buttons[slot];
       if (button === undefined) {
         look[`share-${slot}`] = { display: 'none' };
         continue;
       }
-      this.shareTargets[slot] = items[button.index]?.imageId ?? null;
       look[`share-${slot}`] = {
         display: 'flex',
         positionLeft: Math.round(button.left),

@@ -98,4 +98,28 @@ describe('ImagesControl', () => {
     expect(image).toHaveBeenCalledTimes(1);
     expect(first.startsWith('blob:')).toBe(true);
   });
+
+  test('after a failed load it waits before asking api again', async () => {
+    let now = 0;
+    let calls = 0;
+    const api: ImagesApi = {
+      page: async () => {
+        calls++;
+        throw new Error('api down');
+      },
+      image: async () => new Blob(),
+    };
+    const images = new ImagesControl(
+      fakeLink(),
+      api,
+      () => null,
+      () => now,
+    );
+    await images.loadMore();
+    await images.loadMore();
+    expect(calls).toBe(1);
+    now += 10_001;
+    await images.loadMore();
+    expect(calls).toBe(2);
+  });
 });
