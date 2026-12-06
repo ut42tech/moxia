@@ -1,8 +1,7 @@
 # 0010: Durable Objects only for live coordination; the record lives in D1
 
-- Status: Accepted; user identity moved to `services/auth` by 0012 (Proposed); Vectorize
+- Status: Accepted; user identity moved to `services/auth` by 0012; Vectorize
   index for agent memory added by 0015; one D1 database per writing service by 0024
-  (Proposed)
 - Date: 2026-11-27
 - Amends: 0004 (where room and user data are stored), 0005 (adds `services/api`)
 
