@@ -175,8 +175,12 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
       const before = await onePanel(a.page);
       const atB = await onePanel(b.page);
       const at = rightControllerForGrip(before.bar);
+      // Held as a person holds it: the room names the holder before the moves count, and
+      // a release before that answer hands the panel back where the room has it.
       await grabWithRightController(a.page, at);
+      await a.page.waitForTimeout(800);
       await moveRightController(a.page, { ...at, y: at.y + 0.2 });
+      await a.page.waitForTimeout(500);
       await releaseRightController(a.page);
       await expect
         .poll(async () => (await onePanel(a.page)).position.y - before.position.y)
