@@ -17,8 +17,7 @@ import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
 import { ItemMover } from '../room/item-mover';
 import { PANEL_WIDTH, type PanelState } from '../room/panels';
-import { GrabFirst } from './pointers';
-import { htmlPanelsOf, imagesOf, roomLinkOf } from './room-globals';
+import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf } from './room-globals';
 import { SHARED_LABEL_PX, SharedPicture } from './shared-picture';
 import { UI } from './ui-strings';
 import { facing } from './window-placement';
@@ -51,7 +50,6 @@ type Document = { getElementById(id: string): unknown };
  */
 export class SpacePanelsSystem extends createSystem({}) {
   private readonly panels = new Map<string, SpacePanel>();
-  private readonly grabFirst = new GrabFirst();
 
   init(): void {
     const link = roomLinkOf(this.world);
@@ -78,12 +76,11 @@ export class SpacePanelsSystem extends createSystem({}) {
     for (const state of states) {
       let panel = this.panels.get(state.itemId);
       if (panel === undefined) {
-        panel = new SpacePanel(this.world, state, this.grabFirst);
+        panel = new SpacePanel(this.world, state);
         this.panels.set(state.itemId, panel);
       }
       panel.update(state, time, link.visible);
     }
-    if (this.world.renderer.xr.isPresenting) this.grabFirst.update(this.input);
   }
 }
 
@@ -112,7 +109,6 @@ class SpacePanel {
   constructor(
     private readonly world: World,
     private readonly state: PanelState,
-    private readonly grabFirst: GrabFirst,
   ) {
     const { itemId, content } = state;
     this.holder.name = `Shared Panel ${itemId}`;
@@ -251,7 +247,7 @@ class SpacePanel {
     const mark = this.element(document, 'bar-mark');
     this.listen(bar, 'pointerenter', () => mark.setProperties({ height: BAR.near }));
     this.listen(bar, 'pointerleave', () => mark.setProperties({ height: BAR.rest }));
-    this.cleanups.push(this.grabFirst.add(bar as unknown as Object3D));
+    this.cleanups.push(grabFirstOf(this.world).add(bar as unknown as Object3D));
     this.cleanups.push(this.move.bind(bar as unknown as Object3D));
   }
 

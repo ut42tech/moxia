@@ -12,6 +12,7 @@ import { Microphone } from '../speech/microphone';
 import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
 import { sessionDepth } from './depth';
+import { GrabFirstSystem } from './grab-first-system';
 import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
@@ -126,6 +127,7 @@ export async function startScene(
   world.registerSystem(TestObjectSystem);
   // Before the systems that create drawn HTML.
   world.registerSystem(HtmlPanelSystem);
+  world.registerSystem(GrabFirstSystem);
   world.registerSystem(UserWindowSystem);
   world.registerSystem(SpacePanelsSystem);
   world.registerSystem(PalmButtonSystem);

@@ -23,8 +23,8 @@ import { CaptionsPage } from './captions-page';
 import { galleryGrid, shareButtons } from './gallery-grid';
 import { ImagesPage } from './images-page';
 import { sessionDepth } from './depth';
-import { GrabFirst } from './pointers';
 import {
+  grabFirstOf,
   htmlPanelsOf,
   imagesOf,
   micOf,
@@ -100,7 +100,6 @@ export class UserWindowSystem extends createSystem({}) {
    */
   private readonly moveProxy = new Object3D();
   private readonly moveFrom = new Vector3();
-  private readonly grabFirst = new GrabFirst();
   private readonly size = new WindowSize();
   private readonly scroll = new TextScroll();
   private readonly rendered = new WindowContent();
@@ -185,7 +184,6 @@ export class UserWindowSystem extends createSystem({}) {
       this.recall();
       this.layout(document);
     }
-    if (this.world.renderer.xr.isPresenting) this.grabFirst.update(this.input);
     this.report();
   }
 
@@ -251,7 +249,7 @@ export class UserWindowSystem extends createSystem({}) {
     this.listen(bar, 'pointerleave', () => mark.setProperties({ height: BAR.rest }));
     // Near the bar and the arc a pinch grabs, even though the text a finger takes is close.
     for (const id of ['bar', 'resize']) {
-      this.cleanupFuncs.push(this.grabFirst.add(this.element<Object3D>(document, id)));
+      this.cleanupFuncs.push(grabFirstOf(this.world).add(this.element<Object3D>(document, id)));
     }
     this.cleanupFuncs.push(this.resize.bind(this.element<Object3D>(document, 'resize')));
     this.cleanupFuncs.push(this.drag.bind(this.element<Object3D>(document, 'body')));

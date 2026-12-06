@@ -1,6 +1,7 @@
 import type { World } from '@iwsdk/core';
 import type { RoomLink } from '../room/room-link';
 import type { ImagesControl } from './images-control';
+import type { GrabFirst } from './pointers';
 import type { HtmlPanels } from './html-panel-access';
 import type { MicController } from '../speech/mic-controller';
 import type { WindowRecall } from './window-recall';
@@ -46,4 +47,11 @@ export function imagesOf(world: World): ImagesControl {
   const images = world.globals.images as ImagesControl | undefined;
   if (images === undefined) throw new Error('startScene did not set world.globals.images');
   return images;
+}
+
+/** The scene's one `GrabFirst`, which `GrabFirstSystem` puts on the world. */
+export function grabFirstOf(world: World): GrabFirst {
+  const grabFirst = world.globals.grabFirst as GrabFirst | undefined;
+  if (grabFirst === undefined) throw new Error('GrabFirstSystem is not registered');
+  return grabFirst;
 }
