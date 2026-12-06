@@ -219,8 +219,8 @@ test('the user window is used by hand', async ({ browser }) => {
           await press(left(widthM, 16 + 75), top(heightM, fromTopPx));
           await expect.poll(async () => (await shown()).page, { timeout: 2000 }).toBe(page);
         }).toPass({ timeout: 30_000 });
-      // The third item (Status) is 16 + 2 × (48 + 6) + 24 px from the top; the first, 16 + 24.
-      await choose(16 + 108 + 24, 'status');
+      // The fourth item (Status) is 16 + 3 × (48 + 6) + 24 px from the top; the first, 16 + 24.
+      await choose(16 + 162 + 24, 'status');
       await choose(16 + 24, 'summary');
     });
 

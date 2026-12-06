@@ -43,7 +43,12 @@ function Picture({ images, imageId }: { images: ImagesView; imageId: string }) {
 function Slot({ images, item }: { images: ImagesView; item: GalleryItem }) {
   const text = slotText(item);
   return (
-    <li data-gallery-item data-status={item.status} className="flex flex-col gap-1">
+    <li
+      data-gallery-item
+      data-status={item.status}
+      data-image-id={item.imageId ?? undefined}
+      className="flex flex-col gap-1"
+    >
       {text === null && item.imageId !== null ? (
         <Picture images={images} imageId={item.imageId} />
       ) : (
