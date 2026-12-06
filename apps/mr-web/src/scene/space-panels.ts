@@ -17,7 +17,8 @@ import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
 import { ItemMover } from '../room/item-mover';
 import { PANEL_WIDTH, type PanelState } from '../room/panels';
-import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf } from './room-globals';
+import type { PanelStatus } from '../room/room-status';
+import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf, windowReportOf } from './room-globals';
 import { SHARED_LABEL_PX, SharedPicture } from './shared-picture';
 import { UI } from './ui-strings';
 import { facing } from './window-placement';
@@ -81,6 +82,8 @@ export class SpacePanelsSystem extends createSystem({}) {
       }
       panel.update(state, time, link.visible);
     }
+    const shown = link.visible ? [...this.panels.values()].flatMap((p) => p.status() ?? []) : [];
+    windowReportOf(this.world).setPanels(shown);
   }
 }
 
@@ -173,6 +176,23 @@ class SpacePanel {
     if (answer === 'ignore') return;
     this.followRoom = answer !== 'mine';
     if (answer === 'refused') this.move.cancel();
+  }
+
+  /** Where it and its controls are in the room, as drawn; null until its document exists. */
+  status(): PanelStatus | null {
+    const document = this.document();
+    if (document === undefined || !this.wired) return null;
+    const at = (id: string) =>
+      (this.element(document, id) as unknown as Object3D).getWorldPosition(this.head).toArray();
+    return {
+      itemId: this.state.itemId,
+      position: this.holder.position.toArray(),
+      delete: at('delete'),
+      confirmDelete: at('confirm-delete'),
+      cancel: at('cancel'),
+      bar: at('bar'),
+      confirming: this.confirming,
+    };
   }
 
   dispose(): void {

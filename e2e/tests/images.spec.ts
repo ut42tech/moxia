@@ -3,7 +3,15 @@ import { roomUtterances } from '../src/room-log';
 import { welcomedRoom } from '../src/rooms';
 import { originsFor, targetName } from '../src/target';
 import { closePair, consoleErrors, openTestRoom, signedInPair, type Fixture } from '../src/users';
-import { enterXR } from '../src/xr';
+import {
+  enterXR,
+  grabWithRightController,
+  headPosition,
+  moveRightController,
+  releaseRightController,
+  rightControllerForGrip,
+  type Vec3,
+} from '../src/xr';
 
 const target = targetName(process.env);
 const origins = originsFor(target);
@@ -23,6 +31,67 @@ const space = (page: Page) => page.getByRole('list', { name: '空間の画像' }
  * the page and would take a pointer click, so the click is sent to the button itself.
  */
 const press = (button: ReturnType<Page['getByRole']>) => button.dispatchEvent('click');
+
+type PanelLine = {
+  position: Vec3;
+  delete: Vec3;
+  confirmDelete: Vec3;
+  cancel: Vec3;
+  bar: Vec3;
+  asking: boolean;
+};
+
+/** The shared panels a page shows in mixed reality, from its status text (spec 0011). */
+async function panelsIn(page: Page): Promise<PanelLine[]> {
+  const text = (await status(page).textContent()) ?? '';
+  const v = String.raw`\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)`;
+  const line = new RegExp(
+    String.raw`^panel: \S+ ${v} delete ${v} confirm-delete ${v} cancel ${v} bar ${v} asking (yes|no)`,
+    'gm',
+  );
+  return [...text.matchAll(line)].map((m) => {
+    const n = m.slice(1, 16).map(Number);
+    const at = (i: number): Vec3 => ({ x: n[i]!, y: n[i + 1]!, z: n[i + 2]! });
+    return {
+      position: at(0),
+      delete: at(3),
+      confirmDelete: at(6),
+      cancel: at(9),
+      bar: at(12),
+      asking: m[16] === 'yes',
+    };
+  });
+}
+
+/**
+ * Taps `at` on a panel with the right controller's tip: in to 1 cm in front of it (toward the
+ * head; panels face whoever placed or moved them) and straight back, quickly, as the user
+ * window's test does.
+ */
+async function tap(page: Page, at: Vec3): Promise<void> {
+  const head = await headPosition(page);
+  const length = Math.hypot(head.x - at.x, head.z - at.z) || 1;
+  const toward = (d: number): Vec3 => ({
+    x: at.x + ((head.x - at.x) / length) * d,
+    y: at.y,
+    z: at.z + ((head.z - at.z) / length) * d,
+  });
+  await moveRightController(page, toward(0.05));
+  await page.waitForTimeout(200);
+  await moveRightController(page, toward(0.01));
+  await moveRightController(page, toward(0.05));
+}
+
+const onePanel = async (page: Page): Promise<PanelLine> => {
+  let found: PanelLine | undefined;
+  await expect
+    .poll(async () => {
+      found = (await panelsIn(page))[0];
+      return found !== undefined;
+    })
+    .toBe(true);
+  return found!;
+};
 
 /** Errors a page's frames throw: one stops three's render loop for good. */
 function frameErrors(page: Page): string[] {
@@ -81,6 +150,40 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
         await expect(space(page)).toContainText(`${a.name}さんが共有`);
       }
       await expect(space(b.page).locator('img')).toHaveAttribute('src', /^blob:/);
+    });
+
+    await test.step('in mixed reality, Delete asks first, and Cancel keeps the panel', async () => {
+      const panel = await onePanel(a.page);
+      expect(panel.asking).toBe(false);
+      await expect(async () => {
+        await tap(a.page, panel.delete);
+        await expect
+          .poll(async () => (await onePanel(a.page)).asking, { timeout: 2000 })
+          .toBe(true);
+      }).toPass({ timeout: 30_000 });
+      const asking = await onePanel(a.page);
+      await expect(async () => {
+        await tap(a.page, asking.cancel);
+        await expect
+          .poll(async () => (await onePanel(a.page)).asking, { timeout: 2000 })
+          .toBe(false);
+      }).toPass({ timeout: 30_000 });
+      await expect(space(b.page).locator('[data-panel]')).toHaveCount(1);
+    });
+
+    await test.step('A moves it by its bar, and B sees it move', async () => {
+      const before = await onePanel(a.page);
+      const atB = await onePanel(b.page);
+      const at = rightControllerForGrip(before.bar);
+      await grabWithRightController(a.page, at);
+      await moveRightController(a.page, { ...at, y: at.y + 0.2 });
+      await releaseRightController(a.page);
+      await expect
+        .poll(async () => (await onePanel(a.page)).position.y - before.position.y)
+        .toBeGreaterThan(0.15);
+      await expect
+        .poll(async () => (await onePanel(b.page)).position.y - atB.position.y)
+        .toBeGreaterThan(0.15);
     });
 
     await test.step('B deletes it after confirming; A’s gallery keeps the picture', async () => {
