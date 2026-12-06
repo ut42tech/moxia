@@ -24,34 +24,39 @@ them.
    「描けませんでした」 on failure, or 「まだ会話がありません。」 when nobody has spoken yet.
 3. Drawings run in parallel: the user can press Draw again while earlier ones are being
    drawn, up to 10 in progress. The 11th press is refused with 「同時に描けるのは10枚までです」.
-4. The gallery is the user's. It lasts as long as the user and is the same in every room. It
+4. The Images page shows Draw at the top and the gallery as a grid of thumbnails (two or
+   three columns, by the window's width) that scrolls with a finger. Under each picture are
+   the room it was drawn in and when, and a Share button. A slot being drawn shows
+   「描いています…」 and a failed one its reason; neither has Share.
+5. The gallery is the user's. It lasts as long as the user and is the same in every room. It
    lists every picture the user's agent has drawn for them, in any room, newest first, and
    loads more as the user scrolls to the end. Each picture shows, small, the room it was
    drawn in and when, and has a Share button. The owner can see the prompt the agent wrote
    for it. No one else sees a gallery or a prompt.
-5. Pressing Share puts the picture into the room the user is in, even if it was drawn in
+6. Pressing Share puts the picture into the room the user is in, even if it was drawn in
    another. That press is the user's approval: nothing the agent draws reaches anyone else
    without it. Only the picture and who shared it reach the room, never the prompt.
-6. A shared picture is a panel in the space with 「<name>さんが共有」 under it. Each share adds
+7. A shared picture is a panel in the space with 「<name>さんが共有」 under it. Each share adds
    a new panel; none replaces another. Sharing the same picture twice makes two panels.
-7. A new panel goes at the edge of the group, not between people. It is in the widest gap
+8. A new panel goes at the edge of the group, not between people. It is in the widest gap
    around the group, just outside the people, at eye level or a little above, facing the
    group's centre, so everyone turns a little to look at the same face of it. With two
    people this is to the side of the line between them. Later panels line up beside the
    earlier ones without overlapping. Alone, the panel goes about 1 m in front of the user.
    From the 2D page, it goes 1 m in front of the room's origin.
-8. Every participant can grab and move any panel (one holder at a time), and delete any
-   panel. Deleting asks first ("Delete this picture from the space?", Delete / Cancel); the
-   confirmation's Delete is not where the first press was.
-9. Deleting a panel removes it from the space for everyone. The picture stays in its owner's
-   gallery and can be shared again.
-10. The room's log keeps who shared which picture when, and who deleted it when, for good.
+9. Every participant can grab and move any panel (one holder at a time), and delete any
+   panel. A Delete button sits above the panel's top-right corner. Pressing it lays a
+   confirmation over the picture ("Delete this picture from the space?", Delete / Cancel);
+   the confirmation's Delete is not where the first press was.
+10. Deleting a panel removes it from the space for everyone. The picture stays in its owner's
+    gallery and can be shared again.
+11. The room's log keeps who shared which picture when, and who deleted it when, for good.
     Panels last for the room session: when the last participant leaves, the room clears them,
     as it does the cube.
-11. A panel is a generic part: a frame to grab and delete, around content drawn as HTML. Like
+12. A panel is a generic part: a frame to grab and delete, around content drawn as HTML. Like
     the summary, the content needs the browser's `html-in-canvas` feature; without it the
     frame shows and says so, and Draw is disabled in immersive sessions.
-12. Buttons in the frame and the window are in English for now; texts drawn as HTML are in
+13. Buttons in the frame and the window are in English for now; texts drawn as HTML are in
     Japanese.
 
 ## Acceptance criteria
@@ -72,7 +77,7 @@ them.
 - [ ] Share adds a panel for everyone in the room with 「<name>さんが共有」; sharing twice adds
       two panels; a share of a picture that is not the sharer's, or not finished, adds
       nothing.
-- [ ] A new panel is placed by the rule in Behavior 7 and overlaps no other panel.
+- [ ] A new panel is placed by the rule in Behavior 8 and overlaps no other panel.
 - [ ] Any participant can move any panel; one holder at a time.
 - [ ] Any participant can delete any panel after confirming; Cancel deletes nothing. The
       panel disappears for everyone; the owner's gallery keeps the picture.

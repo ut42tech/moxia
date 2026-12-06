@@ -1,6 +1,6 @@
 import type { Pose, Vec3 } from '@moxia/protocol';
 
-/** How far outside the farthest head a panel goes, in metres (spec 0011 Behavior 7). */
+/** How far outside the farthest head a panel goes, in metres (spec 0011 Behavior 8). */
 export const GAP_OUTSIDE = 0.6;
 /** How far above the group's mean eye height. */
 const ABOVE_EYES = 0.05;
@@ -37,7 +37,7 @@ function yawOf({ quaternion: [x, y, z, w] }: Pose): number {
 }
 
 /**
- * Where a newly shared panel goes (spec 0011 Behavior 7): at the edge of the group like a
+ * Where a newly shared panel goes (spec 0011 Behavior 8): at the edge of the group like a
  * whiteboard, never between people. With two or more heads, it goes along the bisector of
  * the widest angular gap around the heads' centre on the floor (on a tie, the one on the
  * sharer's right), `GAP_OUTSIDE` beyond the farthest head, a little above mean eye height,

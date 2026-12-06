@@ -16,7 +16,7 @@ function front({ quaternion: [, y, , w] }: Pose): [number, number] {
 
 const W = 0.6;
 
-describe('placePanel (spec 0011 Behavior 7)', () => {
+describe('placePanel (spec 0011 Behavior 8)', () => {
   test('two people: beside them on the sharer’s right, at eye level a little above, facing the centre', () => {
     const a: Vec3 = [-0.5, 1.6, 0];
     const b: Vec3 = [0.5, 1.6, 0];
