@@ -13,6 +13,8 @@ export type PanelState = ItemState & { content: Extract<ItemState['content'], { 
 export class Panels {
   private readonly byId = new Map<string, PanelState>();
   private readonly removed = new Set<string>();
+  /** Grows whenever a panel comes, changes or goes. */
+  version = 0;
 
   get all(): PanelState[] {
     return [...this.byId.values()];
@@ -21,10 +23,11 @@ export class Panels {
   apply({ type: _type, ...state }: ItemMessage): void {
     if (state.content.kind !== 'image' || this.removed.has(state.itemId)) return;
     this.byId.set(state.itemId, state as PanelState);
+    this.version++;
   }
 
   remove(itemId: string): void {
     this.removed.add(itemId);
-    this.byId.delete(itemId);
+    if (this.byId.delete(itemId)) this.version++;
   }
 }

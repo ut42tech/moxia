@@ -29,6 +29,8 @@ export class Gallery {
   next: number | null = null;
   /** True once the first page has been loaded. */
   loaded = false;
+  /** Grows whenever a slot is added or changes. */
+  version = 0;
 
   constructor(
     private readonly here: { roomId: string; roomTitle: string | null },
@@ -50,6 +52,20 @@ export class Gallery {
       .sort((a, b) => b.requestedAt - a.requestedAt);
   }
 
+  /**
+   * When the oldest drawing still pending will show as failed (ms on the gallery's clock),
+   * or null with none pending.
+   */
+  nextExpiry(): number | null {
+    let first: number | null = null;
+    for (const item of this.byKey.values()) {
+      if (item.status !== 'pending') continue;
+      const at = item.requestedAt + IMAGE_IN_PROGRESS_MS;
+      if (at > this.now() && (first === null || at < first)) first = at;
+    }
+    return first;
+  }
+
   /** How many drawings are in progress here. */
   get drawing(): number {
     return this.items.filter((i) => i.status === 'pending').length;
@@ -59,6 +75,7 @@ export class Gallery {
     for (const image of page.images) this.merge(fromStored(image));
     this.next = page.next;
     this.loaded = true;
+    this.version++;
   }
 
   apply(output: ImageOutput): void {
@@ -77,6 +94,7 @@ export class Gallery {
   }
 
   private merge(next: GalleryItem): void {
+    this.version++;
     const known = this.byKey.get(next.key);
     if (known === undefined) {
       this.byKey.set(next.key, next);

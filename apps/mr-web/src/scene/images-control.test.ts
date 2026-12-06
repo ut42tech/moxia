@@ -109,17 +109,65 @@ describe('ImagesControl', () => {
       },
       image: async () => new Blob(),
     };
-    const images = new ImagesControl(
-      fakeLink(),
-      api,
-      () => null,
-      () => now,
-    );
+    const images = new ImagesControl(fakeLink(), api, () => null, { now: () => now });
     await images.loadMore();
     await images.loadMore();
     expect(calls).toBe(1);
     now += 10_001;
     await images.loadMore();
     expect(calls).toBe(2);
+  });
+
+  test('a head or caption (any other room change) leaves the version as it is', () => {
+    const link = fakeLink();
+    const images = new ImagesControl(link, fakeApi([]), () => null);
+    const before = images.version;
+    link.changed();
+    expect(images.version).toBe(before);
+    link.gallery.apply({
+      requestId: 'q',
+      kind: 'image',
+      status: 'pending',
+      imageId: 'i',
+      reason: null,
+    });
+    link.changed();
+    expect(images.version).toBeGreaterThan(before);
+  });
+
+  test('a pending drawing turns failed on screen with only time passing', () => {
+    let wall = 1_000;
+    const link = fakeLink();
+    (link as { gallery: Gallery }).gallery = new Gallery(
+      { roomId: 'r1', roomTitle: null },
+      () => wall,
+    );
+    const tasks: { run: () => void; ms: number }[] = [];
+    const images = new ImagesControl(link, fakeApi([]), () => null, {
+      wall: () => wall,
+      schedule: (run, ms) => {
+        tasks.push({ run, ms });
+        return () => {};
+      },
+    });
+    const heard = vi.fn();
+    images.subscribe(heard);
+    link.gallery.apply({
+      requestId: 'q',
+      kind: 'image',
+      status: 'pending',
+      imageId: 'i',
+      reason: null,
+    });
+    link.changed();
+    const task = tasks.at(-1);
+    expect(task?.ms).toBeGreaterThanOrEqual(300_000);
+    heard.mockClear();
+    const before = images.version;
+    wall += 300_001;
+    task?.run();
+    expect(heard).toHaveBeenCalled();
+    expect(images.version).toBeGreaterThan(before);
+    expect(images.items[0]).toMatchObject({ status: 'error', reason: 'failed' });
   });
 });

@@ -2,7 +2,21 @@ import type { GalleryPage, Pose } from '@moxia/protocol';
 import type { GalleryItem } from '../room/gallery';
 import { placePanel } from '../room/panel-placement';
 import { PANEL_WIDTH, type PanelState } from '../room/panels';
-import type { RoomLink } from '../room/room-link';
+import type { RoomLink, Schedule } from '../room/room-link';
+
+/** Clocks and a timer; tests pass their own. */
+export interface ImagesClocks {
+  /** For waiting after a failed load. */
+  now?: () => number;
+  /** The gallery's clock (Unix ms), for when a pending drawing turns failed. */
+  wall?: () => number;
+  schedule?: Schedule;
+}
+
+const later: Schedule = (run, ms) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
 
 /** How long after a failed gallery load before trying again. */
 const RETRY_MS = 10_000;
@@ -28,6 +42,12 @@ export class ImagesControl {
   private readonly listeners = new Set<() => void>();
   private readonly urls = new Map<string, Promise<string>>();
   private loading: Promise<void> | null = null;
+  private readonly now: () => number;
+  private readonly wall: () => number;
+  private readonly schedule: Schedule;
+  /** The gallery's and the panels' versions when listeners were last told. */
+  private seen = '';
+  private stopExpiry: () => void = () => {};
   /** When a failed load may be tried again (ms on `now`'s clock). */
   private retryAt = -Infinity;
   /** Grows on every change, for views that redraw on a snapshot. */
@@ -38,9 +58,19 @@ export class ImagesControl {
     private readonly api: ImagesApi,
     /** This user's head in mixed reality, or null outside it. */
     private readonly ownHead: () => Pose | null,
-    private readonly now: () => number = () => performance.now(),
+    clocks: ImagesClocks = {},
   ) {
-    link.onChange(() => this.changed());
+    this.now = clocks.now ?? (() => performance.now());
+    this.wall = clocks.wall ?? Date.now;
+    this.schedule = clocks.schedule ?? later;
+    // Only the gallery and the panels matter here; heads and captions change the room often.
+    this.seen = `${link.gallery.version} ${link.panels.version}`;
+    link.onChange(() => {
+      const seen = `${link.gallery.version} ${link.panels.version}`;
+      if (seen === this.seen) return;
+      this.seen = seen;
+      this.changed();
+    });
   }
 
   get items(): GalleryItem[] {
@@ -119,5 +149,14 @@ export class ImagesControl {
   private changed(): void {
     this.version++;
     for (const listener of this.listeners) listener();
+    this.armExpiry();
+  }
+
+  /** Tells listeners again when the oldest pending drawing turns failed on screen. */
+  private armExpiry(): void {
+    this.stopExpiry();
+    const at = this.link.gallery.nextExpiry();
+    this.stopExpiry =
+      at === null ? () => {} : this.schedule(() => this.changed(), at - this.wall() + 1);
   }
 }
