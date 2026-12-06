@@ -8,6 +8,9 @@ import type { DeviceCode } from '../session/auth-api';
 import type { SignInState } from '../session/device-session';
 import { App, type AppSession } from './app';
 import type { RoomsApi } from './rooms-api';
+import { Gallery } from '../room/gallery';
+import { Panels } from '../room/panels';
+import { ImagesControl } from '../scene/images-control';
 
 afterEach(cleanup);
 
@@ -48,6 +51,22 @@ const rooms: RoomsApi = {
   rename: async () => room,
 };
 
+/** Images with nothing in them, for pages that do not look at them. */
+const idleImages = () =>
+  new ImagesControl(
+    {
+      gallery: new Gallery({ roomId: 'r', roomTitle: null }),
+      panels: new Panels(),
+      requestImage: () => false,
+      shareImage: () => {},
+      deletePanel: () => {},
+      freshHeads: () => new Map(),
+      onChange: () => () => {},
+    },
+    { page: async () => ({ images: [], next: null }), image: async () => new Blob() },
+    () => null,
+  );
+
 function renderApp(state: SignInState, roomId: string | null = null, api: RoomsApi = rooms) {
   const session = fakeSession(state);
   const startScene = vi.fn(async (_container: HTMLDivElement, _room: unknown) => ({
@@ -56,6 +75,7 @@ function renderApp(state: SignInState, roomId: string | null = null, api: RoomsA
       { outputs: new AgentOutputs(), requestSummary: () => false, onChange: () => () => {} },
       () => false,
     ),
+    images: idleImages(),
   }));
   const onRoomChange = vi.fn((_id: string | null) => {});
   render(

@@ -25,6 +25,7 @@ export function showStatus(
       ...status,
       window: windowReport.value,
       palm: windowReport.palm,
+      panels: windowReport.panels,
     }).join('\n');
   };
   link.onChange(render);

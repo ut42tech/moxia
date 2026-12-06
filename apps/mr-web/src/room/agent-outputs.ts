@@ -1,4 +1,4 @@
-import type { AgentOutput, AgentOutputMessage } from '@moxia/protocol';
+import type { AgentOutputMessage, SummaryOutput } from '@moxia/protocol';
 
 /**
  * The agent's latest output for this user (spec 0009), without rendering. Only the latest
@@ -8,10 +8,10 @@ import type { AgentOutput, AgentOutputMessage } from '@moxia/protocol';
  */
 export class AgentOutputs {
   private requestId: string | null = null;
-  private current: AgentOutput | null = null;
+  private current: SummaryOutput | null = null;
   private pending = false;
 
-  get latest(): AgentOutput | null {
+  get latest(): SummaryOutput | null {
     return this.current;
   }
 
@@ -26,7 +26,7 @@ export class AgentOutputs {
   }
 
   apply({ type: _type, ...output }: AgentOutputMessage): void {
-    if (!this.inFlight(output.requestId)) return;
+    if (output.kind !== 'summary' || !this.inFlight(output.requestId)) return;
     this.current = output;
     this.pending = output.status === 'streaming';
   }

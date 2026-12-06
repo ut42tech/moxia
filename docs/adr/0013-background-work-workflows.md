@@ -1,6 +1,6 @@
 # 0013: Long model jobs run as Workflows; the agent schedules light work itself
 
-- Status: Accepted (not implemented yet)
+- Status: Accepted (image generation implemented, spec 0011; writing memories not yet)
 - Date: 2026-11-27
 - Builds on: 0007 (AI SDK and AI Gateway), 0010 (Durable Objects and data placement)
 

@@ -11,6 +11,7 @@
     "db:migrate:remote": "cf d1 migrations apply fda54b37-f2c1-4b86-a2a8-49b2936ebf69"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.130",
     "@ai-sdk/provider": "^4.0.40",
     "@moxia/protocol": "workspace:*",
     "agents": "0.34.1",

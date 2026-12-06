@@ -1,15 +1,12 @@
 import type { MicState } from '../speech/mic-controller';
 import type { Page } from './window-content';
+import { UI } from './ui-strings';
 
 /** The menu's width in UIKit units (= CSS px): with labels, and icons only. */
 export const NAV_WIDTH = { wide: 150, narrow: 52 };
 
-const TITLES: Record<Page, string> = { summary: 'Summary', captions: 'Captions', status: 'Status' };
-const MIC_LABELS: Record<MicState, string> = {
-  on: 'Mic on',
-  off: 'Mic off',
-  unavailable: 'No mic',
-};
+const TITLES: Record<Page, string> = UI.pages;
+const MIC_LABELS: Record<MicState, string> = UI.mic;
 const SELECTED = 'rgba(201, 203, 209, 0.6)';
 
 export interface WindowLookState {
@@ -37,6 +34,7 @@ export function windowLook({ page, narrow, supported, mic }: WindowLookState): W
     nav: { width: narrow ? NAV_WIDTH.narrow : NAV_WIDTH.wide },
     title: { text: TITLES[page] },
     summarize: shown(page === 'summary'),
+    draw: shown(page === 'images'),
     body: shown(html && supported),
     note: shown(html && !supported),
     status: shown(!html),

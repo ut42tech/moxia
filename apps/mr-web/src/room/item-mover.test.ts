@@ -7,6 +7,7 @@ const state = (heldBy: string | null, x = 0): ItemState => ({
   itemId: 'test-object',
   ...at(x),
   heldBy,
+  content: { kind: 'cube' },
 });
 
 function setup() {
@@ -97,4 +98,15 @@ test('move echoes that arrive after a release are ignored, not taken as a late g
   expect(mover.itemChanged(state('me', 0.2))).toBe('ignore');
   expect(sent.length).toBe(count);
   expect(mover.itemChanged(state(null, 0.3))).toBe('follow');
+});
+
+test('a mover for a panel sends that panel’s id', () => {
+  const sent: ClientMessage[] = [];
+  const mover = new ItemMover(
+    (m) => sent.push(m),
+    () => 'self',
+    'panel-1',
+  );
+  mover.grabbed();
+  expect(sent).toEqual([{ type: 'grab', itemId: 'panel-1' }]);
 });

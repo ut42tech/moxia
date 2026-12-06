@@ -52,3 +52,19 @@ private content without saying it keeps none.
 - A second RPC per batch (about every 150 ms while streaming) from agent to room.
 - `moxia-agent` needs a migration set and its own binding, like `moxia-room`.
 - Agent-initiated features reuse the same path unchanged.
+
+## Amended 2026-12-06 (spec 0011)
+
+- **Pictures** are a second kind of output. A picture's file is in R2 at `images/<imageId>`,
+  written once by the agent's image Workflow (ADR 0013) and never changed; the key names no
+  user or room. The agent's record of it is a row in `agent_images` in `moxia-agent` (one row
+  per drawing, from the request on, so a drawing in progress is listed too). `agent_outputs`
+  stays one row per finished text output.
+- **Sharing is by reference, not pasting.** Sharing a picture adds a row to the room's
+  `shared_items` that points at the same image id; no file is copied. This replaces "Sharing
+  is pasting" above for pictures: files are immutable, so a copy per share would only cost
+  storage, and a later "add to my gallery" becomes one more reference.
+- **Who has a file is said by references** (a gallery row, a share row). R2 itself has no
+  owner. Who may read a file follows from them: its owner, and any signed-in user once it has
+  been shared into a room. Removing a reference never removes the file under another; files
+  nothing refers to are removed later by a background job (not built yet).

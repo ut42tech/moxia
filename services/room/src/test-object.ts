@@ -8,6 +8,7 @@ const START: ItemState = {
   position: [0, 1, -1],
   quaternion: [0, 0, 0, 1],
   heldBy: null,
+  content: { kind: 'cube' },
 };
 
 /**
@@ -22,7 +23,8 @@ export class TestObject {
   constructor(private readonly storage: DurableObjectStorage) {}
 
   async state(): Promise<ItemState> {
-    this.cached ??= (await this.storage.get<ItemState>(KEY)) ?? START;
+    // A cube stored before items had `content` (protocol 4) gets it from START.
+    this.cached ??= { ...START, ...(await this.storage.get<ItemState>(KEY)) };
     return this.cached;
   }
 

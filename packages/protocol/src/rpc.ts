@@ -18,6 +18,9 @@ export type TranscriptLine = { speaker: string; startedAt: number; text: string 
 /** A user's request for a summary of a room's conversation (spec 0009). */
 export type SummaryRequest = { roomId: string; userId: string; requestId: string };
 
+/** A user's request for a picture of what a room is discussing (spec 0011). */
+export type ImageRequest = { roomId: string; userId: string; requestId: string };
+
 export interface RoomRpc {
   pong(): Promise<'pong'>;
   /** Writes the room's row in `moxia-room` (ADR 0024). Rejects if the id exists. */
@@ -37,6 +40,13 @@ export interface AgentRpc {
   pingRoom(roomName: string): Promise<'pong'>;
   /** Summarizes the room's conversation for the user; returns once the work has started. */
   summarize(request: SummaryRequest): Promise<void>;
+  /** Starts drawing for the user; returns once the drawing has started or been refused. */
+  drawImage(request: ImageRequest): Promise<void>;
+  /**
+   * The aspect of `imageId` when it is `userId`'s own finished picture, which they may share;
+   * null otherwise (someone else's, unfinished, failed or unknown).
+   */
+  imageForShare(userId: string, imageId: string): Promise<{ aspect: number } | null>;
 }
 
 /** A signed-in user as other services know them: no email address (spec 0003). */

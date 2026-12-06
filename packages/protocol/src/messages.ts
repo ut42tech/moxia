@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Bump on any breaking change to the message shapes. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 const protocol = z.literal(PROTOCOL_VERSION);
 
@@ -32,8 +32,16 @@ export const SUMMARY_TIMEOUT_MS = 90_000;
 export const SUMMARY_IN_FLIGHT_MS = 120_000;
 export const SUMMARY_CLIENT_WAIT_MS = 125_000;
 
-/** The one shared item for now: a cube anyone in the room can grab (spec 0001). */
+/** The cube anyone in the room can grab (spec 0001). */
 export const TEST_OBJECT_ID = 'test-object';
+
+/** At most this many drawings in progress per user (spec 0011). */
+export const MAX_DRAWINGS_IN_PROGRESS = 10;
+/**
+ * A drawing still in progress after this long counts as failed (spec 0011): its job died
+ * without reporting. It no longer holds one of the user's places, and lists as failed.
+ */
+export const IMAGE_IN_PROGRESS_MS = 300_000;
 
 const finite = z.number().finite();
 /** Metres in room coordinates (architecture rule 5): `[x, y, z]`. */
@@ -41,7 +49,21 @@ const vec3 = z.tuple([finite, finite, finite]);
 /** A rotation as a quaternion `[x, y, z, w]`. */
 const quat = z.tuple([finite, finite, finite, finite]);
 const pose = { position: vec3, quaternion: quat };
-const itemId = z.literal(TEST_OBJECT_ID);
+/** The cube, or a panel's id (a UUID the room makes). */
+const itemId = z.union([z.literal(TEST_OBJECT_ID), z.string().uuid()]);
+
+/** What an item is: the cube, or a picture someone shared (spec 0011). */
+export const itemContent = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('cube') }),
+  z.object({
+    kind: z.literal('image'),
+    imageId: z.string().uuid(),
+    /** Width over height. */
+    aspect: finite.positive(),
+    /** The name of the participant who shared it. */
+    sharedBy: z.string(),
+  }),
+]);
 
 export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), protocol }),
@@ -61,6 +83,12 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('speech-end') }),
   /** Asks this user's agent to summarize the conversation so far (spec 0009). */
   z.object({ type: z.literal('summary-request'), requestId: z.string().uuid() }),
+  /** Asks this user's agent to draw what is being discussed (spec 0011). */
+  z.object({ type: z.literal('image-request'), requestId: z.string().uuid() }),
+  /** Shares one of this user's pictures into the room, at a pose the client chose. */
+  z.object({ type: z.literal('image-share'), imageId: z.string().uuid(), ...pose }),
+  /** Deletes a panel from the space; the client has asked for confirmation. */
+  z.object({ type: z.literal('item-delete'), itemId }),
 ]);
 
 /**
@@ -73,6 +101,33 @@ export const participant = z.object({
   name: z.string(),
   space: z.string().nullable(),
 });
+
+/** What a user's agent sends back to that user (spec 0009, 0011), one schema per kind. */
+export const agentOutputMessage = z.discriminatedUnion('kind', [
+  /**
+   * What a user's agent says back, sent only to the connections of the user who asked (spec 0009).
+   * `text` is the whole output so far; `status` is `streaming` until it ends in `done` or `error`.
+   */
+  z.object({
+    type: z.literal('agent-output'),
+    requestId: z.string(),
+    kind: z.literal('summary'),
+    status: z.enum(['streaming', 'done', 'error']),
+    text: z.string().max(MAX_AGENT_OUTPUT_LENGTH),
+  }),
+  /**
+   * A drawing's progress (spec 0011), to the requester's connections only. `imageId` is null
+   * only when the drawing never started (`busy`, or the agent could not start it).
+   */
+  z.object({
+    type: z.literal('agent-output'),
+    requestId: z.string(),
+    kind: z.literal('image'),
+    status: z.enum(['pending', 'done', 'error']),
+    imageId: z.string().uuid().nullable(),
+    reason: z.enum(['busy', 'no-conversation', 'failed']).nullable(),
+  }),
+]);
 
 export const serverMessage = z.discriminatedUnion('type', [
   /** `connectionId` is this connection's entry in `participants`. */
@@ -87,7 +142,15 @@ export const serverMessage = z.discriminatedUnion('type', [
   /** Another participant's head; never sent back to the connection it came from. */
   z.object({ type: z.literal('head'), connectionId: z.string(), ...pose }),
   /** An item's state: on join, and on each grab, move and release. */
-  z.object({ type: z.literal('item'), itemId, ...pose, heldBy: z.string().nullable() }),
+  z.object({
+    type: z.literal('item'),
+    itemId,
+    ...pose,
+    heldBy: z.string().nullable(),
+    content: itemContent,
+  }),
+  /** A panel was deleted from the space; `by` is the name of who deleted it. */
+  z.object({ type: z.literal('item-removed'), itemId, by: z.string() }),
   /**
    * What a participant is saying, sent to everyone including the speaker. `text` is the whole
    * utterance so far; `final` is true once, when the utterance ends.
@@ -99,17 +162,7 @@ export const serverMessage = z.discriminatedUnion('type', [
     text: z.string().max(MAX_CAPTION_LENGTH),
     final: z.boolean(),
   }),
-  /**
-   * What a user's agent says back, sent only to the connections of the user who asked (spec 0009).
-   * `text` is the whole output so far; `status` is `streaming` until it ends in `done` or `error`.
-   */
-  z.object({
-    type: z.literal('agent-output'),
-    requestId: z.string(),
-    kind: z.literal('summary'),
-    status: z.enum(['streaming', 'done', 'error']),
-    text: z.string().max(MAX_AGENT_OUTPUT_LENGTH),
-  }),
+  agentOutputMessage,
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
@@ -122,8 +175,13 @@ export type HeadMessage = Extract<ServerMessage, { type: 'head' }>;
 export type ItemMessage = Extract<ServerMessage, { type: 'item' }>;
 export type CaptionMessage = Extract<ServerMessage, { type: 'caption' }>;
 export type AgentOutputMessage = Extract<ServerMessage, { type: 'agent-output' }>;
+export type ItemRemovedMessage = Extract<ServerMessage, { type: 'item-removed' }>;
+export type ItemContent = z.infer<typeof itemContent>;
+type WithoutType<T> = T extends unknown ? Omit<T, 'type'> : never;
 /** An agent's output as the agent hands it to the room: the message without its type. */
-export type AgentOutput = Omit<AgentOutputMessage, 'type'>;
+export type AgentOutput = WithoutType<AgentOutputMessage>;
+export type SummaryOutput = Extract<AgentOutput, { kind: 'summary' }>;
+export type ImageOutput = Extract<AgentOutput, { kind: 'image' }>;
 /** An item's state as the room keeps it: the `item` message without its type. */
 export type ItemState = Omit<ItemMessage, 'type'>;
 

@@ -1,4 +1,5 @@
 import type { RoomLink } from '../room/room-link';
+import type { ImagesControl } from './images-control';
 import type { MixedRealityEntry } from './mixed-reality-entry';
 
 /** What the room's 2D page can do with its scene, once the scene has started. */
@@ -7,6 +8,8 @@ export interface SceneControls {
   entry: MixedRealityEntry;
   /** Asking the agent for a summary (spec 0009). */
   summary: SummaryControl;
+  /** Drawing, the gallery, and the pictures in the space (spec 0011). */
+  images: ImagesControl;
 }
 
 /**

@@ -1,6 +1,8 @@
 import { networkInterfaces } from 'node:os';
 import { bindings, defineConfig } from 'cf/config';
 import { CLOUDFLARE_ACCOUNT } from '../../cloudflare-account.ts';
+import { AGENT_DATABASE } from '../agent/database.ts';
+import { IMAGES_BUCKET } from '../agent/images-bucket.ts';
 import { ROOM_DATABASE } from '../room/database.ts';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
@@ -40,6 +42,13 @@ export default defineConfig(({ mode }) => {
           id: dev ? ROOM_DATABASE.localId : ROOM_DATABASE.productionId,
         }),
         AGENT: bindings.durableObject({ worker: 'moxia-agent', exportName: 'UserAgent' }),
+        // agent's database, read for galleries (spec 0011); only the UserAgent DO writes it.
+        AGENT_DB: bindings.d1({
+          name: AGENT_DATABASE.name,
+          id: dev ? AGENT_DATABASE.localId : AGENT_DATABASE.productionId,
+        }),
+        // Picture files, read only (spec 0011, ADR 0028).
+        IMAGES: bindings.r2({ name: IMAGES_BUCKET.name }),
       },
     },
   };

@@ -27,7 +27,7 @@ the window back; it is otherwise left for talking to the agent in a later featur
    (or a controller's tip) puts the window in front of their chest again, as on entering,
    at once; its size and page stay. The button shows nothing else and hides when the palm
    turns away or they look elsewhere.
-3. On its left is a vertical menu: Summary, Captions, Status, each an icon with a short
+3. On its left is a vertical menu: Summary, Captions, Images, Status, each an icon with a short
    label, and the microphone button at the bottom (it shows whether the microphone is on).
    The chosen page is highlighted and fills the rest of the window. When the window is
    narrow, the menu shows only the icons.
@@ -36,6 +36,7 @@ the window back; it is otherwise left for talking to the agent in a later featur
      the summary (no `html-in-canvas`), where the page says why.
    - **Captions**: the latest caption of each person in the room, with names (spec 0005).
      Without `html-in-canvas` the page says it cannot show them.
+   - **Images**: the user's gallery and a Draw button (spec 0011).
    - **Status**: whether the shared space is aligned (spec 0001), the space's id, depth
      (spec 0007), how many people are in the room, the microphone's state and its level
      against the threshold (spec 0005).

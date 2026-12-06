@@ -1,0 +1,146 @@
+<!--
+  A panel shared into the room (spec 0011): a generic frame around drawn HTML (ADR 0030),
+  the first of which is a picture and who shared it. One UIKit unit is one CSS pixel of the
+  drawn HTML: src/scene/space-panels.ts scales it to PX_PER_M, sets the frame's and the
+  image's sizes, the image's texture, the texts (src/scene/ui-strings.ts) and which parts
+  take which pointer. ASCII only (UIKit's font has no Japanese glyphs).
+
+  Delete sits above the frame's top-right corner. It lays the confirmation over the content;
+  the confirmation's Delete is at its left, away from where the first press was. Under the
+  frame, as the user window's, a bar to grab and move it.
+-->
+<style>
+  .root {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .top {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .frame {
+    position-type: relative;
+    padding: 12px;
+    border-radius: 24px;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #d4d6dc;
+  }
+
+  .frame:dark {
+    background-color: #1c1d20;
+    border-color: #3a3b40;
+  }
+
+  .button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding-left: 18px;
+    padding-right: 20px;
+    border-radius: 24px;
+    background-color: #eceef2;
+    border-width: 2px;
+    border-color: #c4c7ce;
+    color: #1c1d20;
+  }
+
+  .button:dark {
+    background-color: #2c2d31;
+    border-color: #4a4b50;
+    color: #fafaf7;
+  }
+
+  .button:hover {
+    background-color: #c9cbd1;
+  }
+
+  .danger {
+    background-color: #e03131;
+    border-color: #c92a2a;
+    color: #ffffff;
+  }
+
+  .danger:hover {
+    background-color: #c92a2a;
+  }
+
+  .label {
+    font-size: 20px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .icon {
+    pointer-events: none;
+  }
+
+  .confirm {
+    position-type: absolute;
+    position-left: 0px;
+    position-top: 0px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    border-radius: 24px;
+    background-color: rgba(28, 29, 32, 0.86);
+  }
+
+  .question {
+    color: #fafaf7;
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  .choices {
+    flex-direction: row;
+    gap: 120px;
+  }
+
+  .bar {
+    width: 160px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bar-mark {
+    width: 120px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: #c4c7ce;
+  }
+</style>
+<div id="root" class="root">
+  <div id="top" class="top">
+    <div id="delete" class="button">
+      <Trash2 class="icon" width="20" height="20"></Trash2>
+      <span id="delete-label" class="label">Delete</span>
+    </div>
+  </div>
+  <div id="frame" class="frame">
+    <img id="image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+    <span id="note" class="label">NEEDS THE WEBXR FLAG (HTML IN CANVAS)</span>
+    <div id="confirm" class="confirm">
+      <span id="question" class="question">Delete this picture from the space?</span>
+      <div class="choices">
+        <div id="confirm-delete" class="button danger">
+          <span id="confirm-delete-label" class="label">Delete</span>
+        </div>
+        <div id="cancel" class="button">
+          <span id="cancel-label" class="label">Cancel</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="bar" class="bar">
+    <div id="bar-mark" class="bar-mark"></div>
+  </div>
+</div>

@@ -1,11 +1,12 @@
 import { Button } from '@moxia/ui/components/button';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { SceneControls } from '../scene/scene-controls';
+import { ImagesSection } from './images-section';
 
 /**
  * The IWSDK scene's container. The scene is started once, when the page first mounts, and
  * gives back how to enter mixed reality from the page (spec 0006) and how to ask for a
- * summary (spec 0009). 「ルーム一覧へ」 leaves it; the World cannot be stopped, so the app
+ * summary (spec 0009) or a picture (spec 0011). 「ルーム一覧へ」 leaves it; the World cannot be stopped, so the app
  * reloads the page.
  */
 export function ScenePage({
@@ -62,6 +63,7 @@ export function ScenePage({
             要約
           </Button>
         )}
+        {controls !== null && <ImagesSection images={controls.images} />}
         {entry?.supported && !active && <Button onClick={() => entry.enter()}>MRに入る</Button>}
         <Button variant="outline" onClick={onLeave}>
           ルーム一覧へ

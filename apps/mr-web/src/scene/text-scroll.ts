@@ -29,7 +29,7 @@ export class TextScroll {
     this.content = contentPx;
     this.max = Math.max(0, contentPx - viewPx);
     this.top = this.following ? this.max : Math.min(this.top, this.max);
-    if (this.top === this.max) this.following = true;
+    if (this.top === this.max && this.max > 0) this.following = true;
   }
 
   /** A drag on the text starts: later moves are measured from here. */
@@ -41,6 +41,12 @@ export class TextScroll {
   dragTo(upPx: number): void {
     this.top = clamp(this.from + upPx, 0, this.max);
     this.following = this.top === this.max;
+  }
+
+  /** Show the start and stay there (the newest pictures are at the top). */
+  toTop(): void {
+    this.following = false;
+    this.top = 0;
   }
 
   /** Follow the end again (a new summary). */

@@ -1,4 +1,4 @@
-import type { WindowStatus } from '../room/room-status';
+import type { PanelStatus, WindowStatus } from '../room/room-status';
 
 /**
  * Where the user's window is and which page it shows, and where the palm's button is while it
@@ -12,6 +12,9 @@ export class WindowReport {
   palm: readonly number[] | null = null;
   private key = 'hidden';
   private palmKey = 'hidden';
+  /** The shared panels in view, as drawn (spec 0011). */
+  panels: PanelStatus[] = [];
+  private panelsKey = '';
   private readonly listeners = new Set<() => void>();
 
   set(value: WindowStatus | null): void {
@@ -31,6 +34,21 @@ export class WindowReport {
     if (key === this.palmKey) return;
     this.palmKey = key;
     this.palm = position;
+    for (const listener of this.listeners) listener();
+  }
+
+  setPanels(panels: PanelStatus[]): void {
+    const key = panels
+      .map(
+        (p) =>
+          [p.itemId, ...[p.position, p.delete, p.confirmDelete, p.cancel, p.bar].flat()]
+            .map((n) => (typeof n === 'number' ? n.toFixed(2) : n))
+            .join(' ') + (p.confirming ? ' asking' : ''),
+      )
+      .join('|');
+    if (key === this.panelsKey) return;
+    this.panelsKey = key;
+    this.panels = panels;
     for (const listener of this.listeners) listener();
   }
 

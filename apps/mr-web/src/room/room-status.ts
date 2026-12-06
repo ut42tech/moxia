@@ -1,4 +1,4 @@
-import type { AgentOutput, Vec3 } from '@moxia/protocol';
+import type { SummaryOutput, Vec3 } from '@moxia/protocol';
 import type { MicState } from '../speech/mic-controller';
 import type { RoomLink } from './room-link';
 import type { Alignment } from './shared-space';
@@ -22,11 +22,25 @@ export type StatusInput = {
   /** Captions shown now, the user's own included (spec 0005). */
   captions: { name: string; text: string }[];
   /** The latest summary's status (spec 0009), `none` before the first output. */
-  summary: AgentOutput['status'] | 'none';
+  summary: SummaryOutput['status'] | 'none';
   /** The user's window: centre, size and page, or null while hidden; absent prints no line. */
   window?: WindowStatus | null;
   /** The palm's button's centre, or null while hidden (spec 0010); absent prints no line. */
   palm?: Vec3 | readonly number[] | null;
+  /** The panels shared into the room as this client shows them (spec 0011); absent prints no line. */
+  panels?: PanelStatus[];
+};
+
+/** A shared panel and its controls' centres in room coordinates, as drawn (spec 0011). */
+export type PanelStatus = {
+  itemId: string;
+  position: Vec3 | readonly number[];
+  delete: Vec3 | readonly number[];
+  confirmDelete: Vec3 | readonly number[];
+  cancel: Vec3 | readonly number[];
+  bar: Vec3 | readonly number[];
+  /** Whether its delete confirmation shows. */
+  confirming: boolean;
 };
 
 /** Where the user's window is, how big, and which page it shows (spec 0010). */
@@ -85,6 +99,14 @@ export function statusLines(s: StatusInput): string[] {
     ...(s.palm === undefined
       ? []
       : [s.palm === null ? 'palm button: hidden' : `palm button: ${at(s.palm as Vec3)}`]),
+    ...(s.panels === undefined
+      ? []
+      : s.panels.length === 0
+        ? ['panels: none']
+        : s.panels.map(
+            (p) =>
+              `panel: ${p.itemId.slice(0, 8)} ${at(p.position as Vec3)} delete ${at(p.delete as Vec3)} confirm-delete ${at(p.confirmDelete as Vec3)} cancel ${at(p.cancel as Vec3)} bar ${at(p.bar as Vec3)} asking ${p.confirming ? 'yes' : 'no'}`,
+          )),
   ];
 }
 

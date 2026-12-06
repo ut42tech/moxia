@@ -6,10 +6,13 @@ import {
   parseClientMessage,
   PROTOCOL_VERSION,
   SUMMARY_IN_FLIGHT_MS,
+  TEST_OBJECT_ID,
+  type ImageOutput,
   type AgentOutput,
   type ClientMessage,
   type ItemState,
   type Participant,
+  type Pose,
   type ServerMessage,
 } from '@moxia/protocol';
 import {
@@ -23,6 +26,8 @@ import {
 } from '@moxia/protocol/rpc';
 import { RoomLog } from './room-log';
 import { RoomRecord } from './room-record';
+import { ShareLog } from './share-log';
+import { SharedPanels } from './shared-panels';
 import { speechTranscriber } from './speech-config';
 import { SpeechStream } from './speech-stream';
 import { TestObject } from './test-object';
@@ -50,6 +55,8 @@ export class Room extends DurableObject<Env> implements RoomRpc {
   private readonly record = new RoomRecord(this.env.DB);
   private readonly testObject = new TestObject(this.ctx.storage);
   private readonly log = new RoomLog(this.env.DB);
+  private readonly panels = new SharedPanels(this.ctx.storage);
+  private readonly shares = new ShareLog(this.env.DB);
   private readonly speakers = new Speakers(this.ctx.storage);
   /** A user's agent; tests replace it with a fake. */
   agents: (userId: string) => AgentRpc = (userId) => agentStub(this.env, userId);
@@ -133,6 +140,7 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     await this.speakers.remember(attachment.userId, attachment.name);
     this.broadcastParticipants();
     this.broadcast([ws], { type: 'item', ...(await this.testObject.state()) });
+    for (const panel of await this.panels.all()) this.sendItem([ws], panel);
   }
 
   /** A message from a socket that has said hello. */
@@ -156,6 +164,18 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       case 'summary-request':
         this.summarize(ws, attachment, msg.requestId);
         return;
+      case 'image-request':
+        this.draw(ws, attachment, msg.requestId);
+        return;
+      case 'image-share':
+        await this.share(attachment, msg.imageId, {
+          position: msg.position,
+          quaternion: msg.quaternion,
+        });
+        return;
+      case 'item-delete':
+        await this.deletePanel(attachment, msg.itemId);
+        return;
       case 'head': {
         // Poses are relayed, never stored (ADR 0010).
         const others = this.joined().filter((other) => other !== ws);
@@ -168,19 +188,41 @@ export class Room extends DurableObject<Env> implements RoomRpc {
         return;
       }
       case 'grab': {
-        const held = await this.testObject.grab(attachment.connectionId);
-        // Refused: only the asker hears who holds it, so its client can let go.
-        if (held === null) this.sendItem([ws], await this.testObject.state());
-        else this.sendItem(this.joined(), held);
+        const { connectionId } = attachment;
+        if (msg.itemId === TEST_OBJECT_ID) {
+          const held = await this.testObject.grab(connectionId);
+          // Refused: only the asker hears who holds it, so its client can let go.
+          if (held === null) this.sendItem([ws], await this.testObject.state());
+          else this.sendItem(this.joined(), held);
+          return;
+        }
+        const held = await this.panels.grab(msg.itemId, connectionId);
+        if (held !== null) {
+          this.sendItem(this.joined(), held);
+          return;
+        }
+        // Refused: the asker hears who holds it, or that it is gone.
+        const current = (await this.panels.all()).find((p) => p.itemId === msg.itemId);
+        if (current !== undefined) this.sendItem([ws], current);
+        else this.broadcast([ws], { type: 'item-removed', itemId: msg.itemId, by: '' });
         return;
       }
       case 'move':
       case 'release': {
         const pose = { position: msg.position, quaternion: msg.quaternion };
-        const next =
-          msg.type === 'move'
-            ? await this.testObject.move(attachment.connectionId, pose)
-            : await this.testObject.release(attachment.connectionId, pose);
+        const { connectionId } = attachment;
+        let next;
+        if (msg.itemId === TEST_OBJECT_ID) {
+          next =
+            msg.type === 'move'
+              ? await this.testObject.move(connectionId, pose)
+              : await this.testObject.release(connectionId, pose);
+        } else {
+          next =
+            msg.type === 'move'
+              ? await this.panels.move(msg.itemId, connectionId, pose)
+              : await this.panels.release(msg.itemId, connectionId, pose);
+        }
         if (next !== null) this.sendItem(this.joined(), next);
         return;
       }
@@ -221,6 +263,75 @@ export class Room extends DurableObject<Env> implements RoomRpc {
       .catch((error: unknown) => {
         console.error('could not tell the user the summary failed', error);
       });
+  }
+
+  /**
+   * Asks the user's agent to draw (spec 0011). The agent counts the user's drawings and
+   * answers through `deliver`; if it cannot be reached, only the socket that asked is told.
+   */
+  private draw(ws: WebSocket, { roomId, userId }: Attachment, requestId: string): void {
+    const failed: ImageOutput = {
+      requestId,
+      kind: 'image',
+      status: 'error',
+      imageId: null,
+      reason: 'failed',
+    };
+    Promise.resolve()
+      .then(() => this.agents(userId).drawImage({ roomId, userId, requestId }))
+      .catch((error: unknown) => {
+        console.error('the agent could not start a drawing', error);
+        this.broadcast([ws], { type: 'agent-output', ...failed });
+      });
+  }
+
+  /**
+   * Shares one of the user's finished pictures into the room as a new panel at `pose`
+   * (spec 0011, architecture rule 7: the share is the user's approval). The agent says
+   * whether it is theirs; the room keeps a reference, never a copy (ADR 0028).
+   */
+  private async share({ roomId, userId, name }: Attachment, imageId: string, pose: Pose) {
+    let shareable: { aspect: number } | null;
+    try {
+      shareable = await this.agents(userId).imageForShare(userId, imageId);
+    } catch (error) {
+      console.error('could not check a picture to share', error);
+      return;
+    }
+    // The room may have emptied while the agent answered: its panels are gone with it.
+    if (shareable === null || this.joined().length === 0) return;
+    const itemId = crypto.randomUUID();
+    // Logged first: the log row is what lets others fetch the picture (ADR 0028), so a
+    // share that cannot be logged is not shown.
+    try {
+      await this.shares.shared({
+        id: itemId,
+        roomId,
+        imageId,
+        sharedBy: userId,
+        sharedAt: Date.now(),
+      });
+    } catch (error) {
+      console.error('could not log a share', error);
+      return;
+    }
+    if (this.joined().length === 0) return;
+    const panel = await this.panels.add({
+      itemId,
+      ...pose,
+      heldBy: null,
+      content: { kind: 'image', imageId, aspect: shareable.aspect, sharedBy: name },
+    });
+    this.sendItem(this.joined(), panel);
+  }
+
+  /** Anyone deletes a panel from the space (spec 0011); the cube is not a panel. */
+  private async deletePanel({ userId, name }: Attachment, itemId: string): Promise<void> {
+    if (itemId === TEST_OBJECT_ID || !(await this.panels.remove(itemId))) return;
+    this.broadcast(this.joined(), { type: 'item-removed', itemId, by: name });
+    await this.shares
+      .deleted(itemId, userId, Date.now())
+      .catch((error: unknown) => console.error('could not log a delete', error));
   }
 
   /** A binary frame: voiced audio from a joined connection whose microphone is on. */
@@ -271,9 +382,13 @@ export class Room extends DurableObject<Env> implements RoomRpc {
     const speech = this.stopSpeech(connectionId);
     if (remaining.length === 0) {
       await this.testObject.clear();
+      await this.panels.clear();
     } else {
       const dropped = await this.testObject.dropHeldBy(connectionId);
       if (dropped !== null) this.sendItem(remaining, dropped);
+      for (const panel of await this.panels.dropHeldBy(connectionId)) {
+        this.sendItem(remaining, panel);
+      }
     }
     await speech;
   }

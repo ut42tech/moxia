@@ -16,16 +16,28 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
+import type { GalleryItem } from '../room/gallery';
 import { linkStatus, panelText } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
+import { galleryGrid } from './gallery-grid';
+import { ImagesPage } from './images-page';
 import { sessionDepth } from './depth';
-import { GrabFirst } from './pointers';
-import { htmlPanelsOf, micOf, roomLinkOf, windowRecallOf, windowReportOf } from './room-globals';
+import {
+  grabFirstOf,
+  htmlPanelsOf,
+  imagesOf,
+  micOf,
+  roomLinkOf,
+  windowRecallOf,
+  windowReportOf,
+} from './room-globals';
+import { ShareMap } from './share-map';
 import { SummaryButton } from './summary-button';
 import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
+import { UI } from './ui-strings';
 import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
 import { facing, windowPlacement } from './window-placement';
@@ -46,6 +58,10 @@ const METER_WIDTH = 300;
 const SCALE = 100 / PX_PER_M;
 /** Frames with a viewer pose before the window is placed: the camera follows a frame late. */
 const POSED_FRAMES = 3;
+/** How many Share buttons the window has (`share-0`…), over the gallery's cells in view. */
+const SHARE_POOL = 12;
+/** The gallery loads its next page when the view is this close to its end, in CSS px. */
+const LOAD_AHEAD_PX = 400;
 
 type Listener = (event: { stopPropagation(): void }) => void;
 type EventType = 'click' | 'pointerdown' | 'pointerenter' | 'pointerleave';
@@ -86,11 +102,15 @@ export class UserWindowSystem extends createSystem({}) {
    */
   private readonly moveProxy = new Object3D();
   private readonly moveFrom = new Vector3();
-  private readonly grabFirst = new GrabFirst();
   private readonly size = new WindowSize();
   private readonly scroll = new TextScroll();
   private readonly rendered = new WindowContent();
   private readonly summaryButton = new SummaryButton();
+  private readonly drawButton = new SummaryButton();
+  /** The picture each Share button stands for, from the gallery as last drawn. */
+  private readonly shareMap = new ShareMap(SHARE_POOL);
+  /** The page's width in CSS px at the last layout, for the gallery's grid. */
+  private contentWidth = 0;
   private page: Page = 'summary';
   private shown = false;
   /** Frames of the current session with a viewer pose, until the window is placed. */
@@ -157,6 +177,7 @@ export class UserWindowSystem extends createSystem({}) {
     if (document !== undefined) {
       this.statusPage(document);
       this.summarizeButton(document);
+      this.drawLook(document);
     }
     if (this.shown && document !== undefined) {
       this.followMove(time);
@@ -165,7 +186,6 @@ export class UserWindowSystem extends createSystem({}) {
       this.recall();
       this.layout(document);
     }
-    if (this.world.renderer.xr.isPresenting) this.grabFirst.update(this.input);
     this.report();
   }
 
@@ -207,11 +227,23 @@ export class UserWindowSystem extends createSystem({}) {
     // but the ray and would hold the window on it: on a fingertip it never lets go, since the
     // window follows the finger.
     this.listen(root, 'pointerdown', (event) => event.stopPropagation());
-    for (const page of ['summary', 'captions', 'status'] as const) {
+    for (const page of ['summary', 'captions', 'images', 'status'] as const) {
       this.on(document, `nav-${page}`, () => this.select(page));
+      this.element(document, `nav-${page}-label`).setProperties({ text: UI.pages[page] });
     }
     this.on(document, 'mic', () => void micOf(this.world).toggle());
     this.on(document, 'summarize', () => void roomLinkOf(this.world).requestSummary());
+    this.on(document, 'draw', () => imagesOf(this.world).draw());
+    this.element(document, 'summarize-label').setProperties({ text: UI.summarize });
+    this.element(document, 'draw-label').setProperties({ text: UI.draw });
+    this.element(document, 'note').setProperties({ text: UI.needsFlag });
+    for (let slot = 0; slot < SHARE_POOL; slot++) {
+      this.element(document, `share-${slot}-label`).setProperties({ text: UI.share });
+      this.on(document, `share-${slot}`, () => {
+        const imageId = this.shareMap.target(slot);
+        if (imageId !== null) imagesOf(this.world).share(imageId);
+      });
+    }
     // A hand near the bar: its mark thickens, as Horizon OS's does.
     const mark = this.element(document, 'bar-mark');
     const bar = this.element(document, 'bar');
@@ -219,7 +251,7 @@ export class UserWindowSystem extends createSystem({}) {
     this.listen(bar, 'pointerleave', () => mark.setProperties({ height: BAR.rest }));
     // Near the bar and the arc a pinch grabs, even though the text a finger takes is close.
     for (const id of ['bar', 'resize']) {
-      this.cleanupFuncs.push(this.grabFirst.add(this.element<Object3D>(document, id)));
+      this.cleanupFuncs.push(grabFirstOf(this.world).add(this.element<Object3D>(document, id)));
     }
     this.cleanupFuncs.push(this.resize.bind(this.element<Object3D>(document, 'resize')));
     this.cleanupFuncs.push(this.drag.bind(this.element<Object3D>(document, 'body')));
@@ -231,7 +263,17 @@ export class UserWindowSystem extends createSystem({}) {
   }
 
   private buttons(): string[] {
-    return ['nav-summary', 'nav-captions', 'nav-status', 'mic', 'summarize'];
+    const shares = Array.from({ length: SHARE_POOL }, (_, slot) => `share-${slot}`);
+    return [
+      'nav-summary',
+      'nav-captions',
+      'nav-images',
+      'nav-status',
+      'mic',
+      'summarize',
+      'draw',
+      ...shares,
+    ];
   }
 
   private listen(element: Element, type: EventType, listener: Listener): void {
@@ -246,7 +288,13 @@ export class UserWindowSystem extends createSystem({}) {
   private select(page: Page): void {
     if (page === this.page) return;
     this.page = page;
-    this.scroll.follow();
+    // The summary follows its end; the gallery starts at its newest pictures, at the top.
+    if (page === 'images') {
+      this.scroll.toTop();
+      void imagesOf(this.world).loadMore();
+    } else {
+      this.scroll.follow();
+    }
     this.scrolledTo = -1;
   }
 
@@ -286,11 +334,13 @@ export class UserWindowSystem extends createSystem({}) {
     const captions: CaptionLine[] = link.captions
       .all()
       .map((c) => ({ name: link.nameOf(c.connectionId), text: c.text, final: c.final }));
+    const images = imagesOf(this.world);
     const next = this.rendered.next({
       shown: this.shown,
       page: this.page,
       output: link.outputs.latest,
       captions,
+      gallery: { version: images.version, width: this.contentWidth },
     });
     if (next === null) return;
     this.view.update(
@@ -298,7 +348,13 @@ export class UserWindowSystem extends createSystem({}) {
         ? createElement(SummaryView, { output: next.output })
         : next.kind === 'captions'
           ? createElement(CaptionsPage, { captions: next.captions })
-          : null,
+          : next.kind === 'images'
+            ? createElement(ImagesPage, {
+                items: this.galleryShown(images.items),
+                width: next.width,
+                url: (imageId: string) => images.url(imageId),
+              })
+            : null,
     );
     // The browser repaints changed drawables; asking costs nothing where it already will.
     htmlPanelsOf(this.world).host.requestPaint();
@@ -335,6 +391,54 @@ export class UserWindowSystem extends createSystem({}) {
       pointerEvents: look.pointerEvents,
       opacity: look.opacity,
     });
+  }
+
+  /** Notes the gallery's items as they are drawn now, for the Share buttons over them. */
+  private galleryShown(items: GalleryItem[]): GalleryItem[] {
+    this.shareMap.rendered(items);
+    return items;
+  }
+
+  /** The Draw button (spec 0011): unpressable where the session cannot draw the gallery. */
+  private drawLook(document: Document): void {
+    const look = this.drawButton.next({
+      shown: this.shown && this.page === 'images',
+      idle: true,
+      supported: htmlPanelsOf(this.world).supportedInSession(),
+    });
+    if (look === null) return;
+    this.element(document, 'draw').setProperties({
+      pointerEvents: look.pointerEvents,
+      opacity: look.opacity,
+    });
+  }
+
+  /**
+   * The Share buttons over the gallery's cells in view (spec 0011), and the next page of the
+   * gallery when the view nears its end.
+   */
+  private shareLook(look: WindowLook, width: number, viewHeight: number): void {
+    const images = imagesOf(this.world);
+    const onImages = this.page === 'images' && look.body?.display === 'flex';
+    const buttons = onImages
+      ? this.shareMap.layout(galleryGrid(width), this.scroll.position, viewHeight)
+      : [];
+    if (!onImages) this.shareMap.clear();
+    for (let slot = 0; slot < SHARE_POOL; slot++) {
+      const button = buttons[slot];
+      if (button === undefined) {
+        look[`share-${slot}`] = { display: 'none' };
+        continue;
+      }
+      look[`share-${slot}`] = {
+        display: 'flex',
+        positionLeft: Math.round(button.left),
+        positionTop: Math.round(button.top),
+      };
+    }
+    const nearEnd =
+      this.scroll.position + viewHeight >= this.content.contentHeight() - LOAD_AHEAD_PX;
+    if (onImages && nearEnd && images.hasMore) void images.loadMore();
   }
 
   /** Puts the window in front of the user's chest, facing them (spec 0010). */
@@ -375,8 +479,9 @@ export class UserWindowSystem extends createSystem({}) {
     for (const id of ['root', 'window', 'body', 'bar', 'resize', ...this.buttons()]) {
       this.element(document, id).setProperties({ pointerEvents: value });
     }
-    // The Summarize button's own state is applied again when the window shows.
+    // The Summarize and Draw buttons' own states are applied again when the window shows.
     this.summaryButton.reset();
+    this.drawButton.reset();
   }
 
   /**
@@ -457,6 +562,7 @@ export class UserWindowSystem extends createSystem({}) {
     const viewHeight = Math.round(
       windowPx.height - CHROME.padding * 2 - CHROME.header - CHROME.headerGap,
     );
+    this.contentWidth = contentWidth;
     this.content.setSize(contentWidth, viewHeight);
     const laid = this.content.layoutSize();
     const key = `${windowPx.width}x${windowPx.height} ${laid.width}x${laid.height}`;
@@ -481,6 +587,7 @@ export class UserWindowSystem extends createSystem({}) {
               CHROME.padding + CHROME.header + CHROME.headerGap + thumb.start * laid.height,
             height: Math.max(12, thumb.size * laid.height),
           };
+    this.shareLook(look, laid.width, laid.height);
     this.apply(document, look);
   }
 

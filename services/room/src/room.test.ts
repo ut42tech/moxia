@@ -4,6 +4,9 @@ import { describe, expect, test } from 'vite-plus/test';
 import { FakeAgent } from '../test/fake-agent';
 import { FakeTranscriber } from '../test/fake-transcriber';
 import type { Room } from './room';
+import { PROTOCOL_VERSION } from '@moxia/protocol';
+
+const HELLO = JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION });
 
 async function connect(roomId: string, userId = 'u1', name = '上原拓也'): Promise<WebSocket> {
   const res = await exports.Room.getByName(roomId).fetch('https://room/connect', {
@@ -91,10 +94,10 @@ describe('Room WebSocket', () => {
   test('answers hello with welcome and its room id', async () => {
     const ws = await connect(R1);
     const reply = next(ws);
-    ws.send('{"type":"hello","protocol":4}');
+    ws.send(HELLO);
     expect(JSON.parse((await reply).message ?? '')).toEqual({
       type: 'welcome',
-      protocol: 4,
+      protocol: PROTOCOL_VERSION,
       roomId: R1,
       connectionId: expect.any(String),
     });
@@ -130,9 +133,7 @@ test('a hello queued behind a bad frame is dropped once the socket is closing', 
     deserializeAttachment: () => ({ roomId: R1 }),
   } as unknown as WebSocket;
   await runInDurableObject(exports.Room.getByName(R1), async (room) => {
-    await expect(
-      room.webSocketMessage(closing, '{"type":"hello","protocol":4}'),
-    ).resolves.toBeUndefined();
+    await expect(room.webSocketMessage(closing, HELLO)).resolves.toBeUndefined();
   });
   expect(sent).toEqual([]);
 });
@@ -158,11 +159,11 @@ describe('participants', () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
     const aGot = inbox(a);
-    a.send('{"type":"hello","protocol":4}');
+    a.send(HELLO);
     await settle();
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     await settle();
     expect((bGot as Listed[]).map((m) => m.type)).toEqual(['welcome', 'participants', 'item']);
     expect(lastList(bGot)).toHaveLength(2);
@@ -174,13 +175,13 @@ describe('participants', () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
     const aGot = inbox(a);
-    a.send('{"type":"hello","protocol":4}');
+    a.send(HELLO);
     const b = await connect(id);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     await settle();
     const before = aGot.length;
     const closed = next(b);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     expect((await closed).closeCode).toBe(1008);
     await settle();
     // a hears only that b left, not another join
@@ -191,10 +192,10 @@ describe('participants', () => {
   test('a closed socket leaves the list', async () => {
     const id = crypto.randomUUID();
     const a = await connect(id);
-    a.send('{"type":"hello","protocol":4}');
+    a.send(HELLO);
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     await settle();
     a.close(1000, 'bye');
     await settle();
@@ -207,7 +208,7 @@ describe('participants', () => {
     const silentGot = inbox(silent);
     const b = await connect(id);
     const bGot = inbox(b);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     await settle();
     expect(lastList(bGot)).toHaveLength(1);
     expect(silentGot).toEqual([]);
@@ -216,11 +217,11 @@ describe('participants', () => {
   test("another room never gets this room's list", async () => {
     const other = await connect(crypto.randomUUID());
     const otherGot = inbox(other);
-    other.send('{"type":"hello","protocol":4}');
+    other.send(HELLO);
     await settle();
     const id = crypto.randomUUID();
     const b = await connect(id);
-    b.send('{"type":"hello","protocol":4}');
+    b.send(HELLO);
     await settle();
     expect(lastList(otherGot)).toHaveLength(1);
   });
@@ -232,7 +233,7 @@ type Got = { type: string; [key: string]: unknown };
 async function join(id: string, userId = 'u1', name = '上原拓也') {
   const ws = await connect(id, userId, name);
   const got = inbox(ws) as Got[];
-  ws.send('{"type":"hello","protocol":4}');
+  ws.send(HELLO);
   await settle();
   const welcome = got.find((m) => m.type === 'welcome');
   return { ws, got, connectionId: String(welcome?.connectionId) };
@@ -297,6 +298,7 @@ const start = {
   position: [0, 1, -1],
   quaternion: [0, 0, 0, 1],
   heldBy: null,
+  content: { kind: 'cube' },
 };
 const moved = { position: [0.3, 1.2, -0.8], quaternion: [0, 0.7071, 0, 0.7071] };
 
@@ -375,7 +377,12 @@ describe('the test object', () => {
     const stored = await runInDurableObject(exports.Room.getByName(id), (_, state) =>
       state.storage.get('test-object'),
     );
-    expect(stored).toEqual({ itemId: 'test-object', ...moved, heldBy: null });
+    expect(stored).toEqual({
+      itemId: 'test-object',
+      ...moved,
+      heldBy: null,
+      content: { kind: 'cube' },
+    });
   });
 
   test('is back at the start when the room empties and someone joins again', async () => {

@@ -1,8 +1,8 @@
-import type { AgentOutput } from '@moxia/protocol';
+import type { SummaryOutput } from '@moxia/protocol';
 import { describe, expect, test } from 'vite-plus/test';
 import { WindowContent, type CaptionLine } from './window-content';
 
-const output = (text: string): AgentOutput => ({
+const output = (text: string): SummaryOutput => ({
   requestId: 'r1',
   kind: 'summary',
   status: 'streaming',
@@ -76,5 +76,36 @@ describe('WindowContent', () => {
       kind: 'none',
     });
     expect(content.next({ shown: false, page: 'summary', output: null, captions: [] })).toBeNull();
+  });
+});
+
+describe('the Images page (spec 0011)', () => {
+  const base = { shown: true, output: null, captions: [] };
+
+  test('renders the gallery, and again only when it or the width changes', () => {
+    const content = new WindowContent();
+    expect(content.next({ ...base, page: 'images', gallery: { version: 1, width: 500 } })).toEqual({
+      kind: 'images',
+      width: 500,
+    });
+    expect(
+      content.next({ ...base, page: 'images', gallery: { version: 1, width: 500 } }),
+    ).toBeNull();
+    expect(content.next({ ...base, page: 'images', gallery: { version: 2, width: 500 } })).toEqual({
+      kind: 'images',
+      width: 500,
+    });
+    expect(content.next({ ...base, page: 'images', gallery: { version: 2, width: 640 } })).toEqual({
+      kind: 'images',
+      width: 640,
+    });
+  });
+
+  test('other pages ignore the gallery', () => {
+    const content = new WindowContent();
+    content.next({ ...base, page: 'captions', gallery: { version: 1, width: 500 } });
+    expect(
+      content.next({ ...base, page: 'captions', gallery: { version: 9, width: 500 } }),
+    ).toBeNull();
   });
 });

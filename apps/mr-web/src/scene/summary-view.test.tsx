@@ -1,11 +1,11 @@
-import type { AgentOutput } from '@moxia/protocol';
+import type { SummaryOutput } from '@moxia/protocol';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vite-plus/test';
 import { SummaryView } from './summary-view';
 
 afterEach(cleanup);
 
-const output = (status: AgentOutput['status'], text: string): AgentOutput => ({
+const output = (status: SummaryOutput['status'], text: string): SummaryOutput => ({
   requestId: 'r1',
   kind: 'summary',
   status,

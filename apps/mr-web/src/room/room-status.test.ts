@@ -176,3 +176,24 @@ test('the user window’s place, size and page, for the end-to-end tests (spec 0
   );
   expect(statusLines(base).some((line) => line.startsWith('window'))).toBe(false);
 });
+
+test('each shared panel: where it and its controls are, and whether it asks to delete', () => {
+  const lines = statusLines({
+    ...base,
+    panels: [
+      {
+        itemId: 'abcdef12-0000-4000-8000-000000000000',
+        position: [0, 1.65, 1.1],
+        delete: [0.25, 1.9, 1.1],
+        confirmDelete: [-0.1, 1.6, 1.1],
+        cancel: [0.1, 1.6, 1.1],
+        bar: [0, 1.3, 1.1],
+        confirming: false,
+      },
+    ],
+  });
+  expect(lines).toContain(
+    'panel: abcdef12 (0.00, 1.65, 1.10) delete (0.25, 1.90, 1.10) confirm-delete (-0.10, 1.60, 1.10) cancel (0.10, 1.60, 1.10) bar (0.00, 1.30, 1.10) asking no',
+  );
+  expect(statusLines({ ...base, panels: [] })).toContain('panels: none');
+});

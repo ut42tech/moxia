@@ -1,9 +1,10 @@
-import type { RoomSummary } from '@moxia/protocol';
-import { DepthSensingSystem, World, type WorldOptions } from '@iwsdk/core';
+import type { Pose, RoomSummary } from '@moxia/protocol';
+import { DepthSensingSystem, Quaternion, Vector3, World, type WorldOptions } from '@iwsdk/core';
 import projectOptions from 'virtual:iwsdk-project';
 import { RoomConnection } from '../room/room-connection';
 import { roomLabel } from '../room/room-label';
 import { RoomLink } from '../room/room-link';
+import { fetchGallery, fetchImage } from '../session/images-api';
 import type { SpaceSource } from '../room/shared-space';
 import { serviceUrls } from '../service-urls';
 import { MicController } from '../speech/mic-controller';
@@ -11,9 +12,11 @@ import { Microphone } from '../speech/microphone';
 import { askBeforeMixedReality } from '../speech/mic-permission';
 import { CaptionViewSystem } from './caption-view';
 import { sessionDepth } from './depth';
+import { GrabFirstSystem } from './grab-first-system';
 import { HeadSyncSystem } from './head-sync';
 import { HtmlPanelSystem } from './html-panels';
 import { MixedRealityEntry } from './mixed-reality-entry';
+import { ImagesControl } from './images-control';
 import { SummaryControl, type SceneControls } from './scene-controls';
 import { hideCursors, turnOffRays } from './pointers';
 import { requestSessionFeatures, SESSION_FEATURES } from './session-features';
@@ -24,6 +27,7 @@ import { WindowRecall } from './window-recall';
 import { WindowReport } from './window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
+import { SpacePanelsSystem } from './space-panels';
 
 /**
  * IWSDK's options with Quest Browser's shared space as the reference space (ADR 0003). The
@@ -39,6 +43,20 @@ function sharedSpaceOptions(): WorldOptions {
       referenceSpace: { type: 'shared', fallbackOrder: ['local-floor'] },
     },
   } as unknown as WorldOptions;
+}
+
+/**
+ * This user's head in room coordinates while in mixed reality with the shared space
+ * settled (as head-sync sends it), or null: outside mixed reality a panel goes to the start.
+ */
+function ownHead(world: World, link: RoomLink): Pose | null {
+  if (!world.renderer.xr.isPresenting || !link.visible) return null;
+  const position = world.player.head.getWorldPosition(new Vector3());
+  const rotation = world.player.head.getWorldQuaternion(new Quaternion());
+  return {
+    position: [position.x, position.y, position.z],
+    quaternion: [rotation.x, rotation.y, rotation.z, rotation.w],
+  };
 }
 
 /** Whether this browser can open the immersive mixed-reality session the scene uses. */
@@ -63,9 +81,21 @@ export async function startScene(
   const urls = serviceUrls(location, import.meta.env);
   const value = token();
   const connection = new RoomConnection({ api: urls.api, token: value ?? '', roomId: room.id });
-  const link = new RoomLink(connection);
+  const link = new RoomLink(connection, undefined, undefined, {
+    roomId: room.id,
+    roomTitle: room.title,
+  });
   const mic = new MicController(new Microphone(), connection);
   let created: World | undefined;
+  const bearer = value ?? '';
+  const images = new ImagesControl(
+    link,
+    {
+      page: (before) => fetchGallery(urls.api, bearer, before),
+      image: (imageId) => fetchImage(urls.api, bearer, imageId),
+    },
+    () => (created === undefined ? null : ownHead(created, link)),
+  );
   const windowReport = new WindowReport();
   showStatus(link, roomLabel(room), mic, () => sessionDepth(created?.session), windowReport);
   (value === null ? Promise.reject(new Error('not signed in')) : connection.connect()).then(
@@ -84,6 +114,7 @@ export async function startScene(
   const world = await World.create(container, sharedSpaceOptions());
   created = world;
   world.globals.room = link;
+  world.globals.images = images;
   world.globals.mic = mic;
   world.globals.userWindow = windowReport;
   world.globals.windowRecall = new WindowRecall();
@@ -96,7 +127,9 @@ export async function startScene(
   world.registerSystem(TestObjectSystem);
   // Before the systems that create drawn HTML.
   world.registerSystem(HtmlPanelSystem);
+  world.registerSystem(GrabFirstSystem);
   world.registerSystem(UserWindowSystem);
+  world.registerSystem(SpacePanelsSystem);
   world.registerSystem(PalmButtonSystem);
   const entry = new MixedRealityEntry(await mixedRealitySupported(), () => world.launchXR());
   const xr = world.renderer.xr;
@@ -116,5 +149,5 @@ export async function startScene(
   // The page keys on the session's grant only (see HtmlPanels), so desktop browsers keep it.
   const panels = htmlPanelsOf(world);
   const summary = new SummaryControl(link, () => !panels.sessionGranted());
-  return { entry, summary };
+  return { entry, summary, images };
 }
