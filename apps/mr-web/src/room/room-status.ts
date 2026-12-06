@@ -27,10 +27,22 @@ export type StatusInput = {
   window?: WindowStatus | null;
   /** The palm's button's centre, or null while hidden (spec 0010); absent prints no line. */
   palm?: Vec3 | readonly number[] | null;
-  /** The window's gallery page and its Share buttons' centres (spec 0011); absent prints no line. */
-  gallery?: { label: string; shares: (Vec3 | readonly number[])[] } | null;
+  /**
+   * The window's gallery page, its Share buttons' centres and, while it asks, the share
+   * confirmation's buttons (spec 0011); absent prints no line.
+   */
+  gallery?: GalleryStatus | null;
   /** The panels shared into the room as this client shows them (spec 0011); absent prints no line. */
   panels?: PanelStatus[];
+};
+
+type Point = Vec3 | readonly number[];
+
+/** The window's gallery page as drawn (spec 0011). */
+export type GalleryStatus = {
+  label: string;
+  shares: Point[];
+  asking?: { yes: Point; no: Point } | null;
 };
 
 /** A shared panel and its controls' centres in room coordinates, as drawn (spec 0011). */
@@ -105,7 +117,10 @@ export function statusLines(s: StatusInput): string[] {
       ? []
       : [
           `gallery: ${s.gallery.label}` +
-            s.gallery.shares.map((p, i) => ` share-${i} ${at(p as Vec3)}`).join(''),
+            s.gallery.shares.map((p, i) => ` share-${i} ${at(p as Vec3)}`).join('') +
+            (s.gallery.asking
+              ? ` share-yes ${at(s.gallery.asking.yes as Vec3)} share-no ${at(s.gallery.asking.no as Vec3)}`
+              : ''),
         ]),
     ...(s.panels === undefined
       ? []

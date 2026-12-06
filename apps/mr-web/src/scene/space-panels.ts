@@ -19,7 +19,7 @@ import { ItemMover } from '../room/item-mover';
 import { PANEL_WIDTH, type PanelState } from '../room/panels';
 import type { PanelStatus } from '../room/room-status';
 import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf, windowReportOf } from './room-globals';
-import { SHARED_LABEL_PX, SharedPicture } from './shared-picture';
+import { SharedPicture } from './shared-picture';
 import { UI } from './ui-strings';
 import { facing } from './window-placement';
 import { PX_PER_M } from './window-size';
@@ -44,8 +44,8 @@ type Document = { getElementById(id: string): unknown };
 
 /**
  * The pictures shared into the room (spec 0011), each a panel in the space that everyone in
- * the room sees: a UIKit frame around its drawn HTML (the picture and who shared it), a
- * Delete button that asks first, and a bar under it to grab and move it. The room decides
+ * the room sees: a UIKit frame around its drawn HTML (the picture), who shared it and a
+ * Delete button that asks first above it, and a bar under it to grab and move it. The room decides
  * who holds a panel; while this client holds one, its moves are sent, and otherwise each
  * panel follows the room. Hidden while the shared space is pending.
  */
@@ -125,7 +125,7 @@ class SpacePanel {
     this.entity.addComponent(OneHandGrabbable, { translate: true, rotate: false });
 
     const images = imagesOf(world);
-    this.height = Math.round(CONTENT_WIDTH / content.aspect) + SHARED_LABEL_PX;
+    this.height = Math.round(CONTENT_WIDTH / content.aspect);
     this.content = htmlPanelsOf(world).create({ className: 'rounded-xl bg-card' });
     this.content.setSize(CONTENT_WIDTH, this.height);
     this.view = renderInto(
@@ -133,7 +133,6 @@ class SpacePanel {
       createElement(SharedPicture, {
         imageId: content.imageId,
         aspect: content.aspect,
-        sharedBy: content.sharedBy,
         width: CONTENT_WIDTH,
         url: (imageId: string) => images.url(imageId),
       }),
@@ -240,6 +239,7 @@ class SpacePanel {
       height: this.height + PADDING * 2 - 4,
     });
     for (const [id, text] of Object.entries({
+      'shared-by-label': UI.sharedBy(this.state.content.sharedBy),
       'delete-label': UI.delete,
       'confirm-delete-label': UI.delete,
       'cancel-label': UI.cancel,
@@ -275,11 +275,15 @@ class SpacePanel {
     return ['delete', 'confirm-delete', 'cancel'];
   }
 
-  /** Shows or hides the confirmation laid over the content. */
+  /**
+   * Shows or hides the confirmation card over the dimmed frame. The content is hidden while
+   * it shows, so nothing draws over the card.
+   */
   private confirm(document: Document, on: boolean): void {
     this.confirming = on;
     this.element(document, 'confirm').setProperties({ display: on ? 'flex' : 'none' });
     this.element(document, 'delete').setProperties({ pointerEvents: on ? 'none' : 'auto' });
+    this.showContent(document);
   }
 
   /** A hidden panel refuses every pointer (pointers reach hidden objects). */
@@ -299,8 +303,15 @@ class SpacePanel {
   private showSupport(document: Document, supported: boolean): void {
     if (this.supported === supported) return;
     this.supported = supported;
-    this.element(document, 'image').setProperties({ display: supported ? 'flex' : 'none' });
-    this.element(document, 'note').setProperties({ display: supported ? 'none' : 'flex' });
+    this.showContent(document);
+  }
+
+  /** The content, or the note saying why it is missing; neither while confirming. */
+  private showContent(document: Document): void {
+    const supported = this.supported === true;
+    const shown = (on: boolean) => ({ display: on && !this.confirming ? 'flex' : 'none' });
+    this.element(document, 'image').setProperties(shown(supported));
+    this.element(document, 'note').setProperties(shown(!supported));
   }
 
   /**

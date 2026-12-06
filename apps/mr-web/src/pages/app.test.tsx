@@ -60,7 +60,6 @@ const idleImages = () =>
       requestImage: () => false,
       shareImage: () => {},
       deletePanel: () => {},
-      freshHeads: () => new Map(),
       onChange: () => () => {},
     },
     { page: async () => ({ images: [], next: null }), image: async () => new Blob() },

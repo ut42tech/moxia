@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { GalleryItem } from '../room/gallery';
-import { galleryLayout, galleryPage, GALLERY_POOL } from './gallery-pages';
+import { CELL, galleryLayout, galleryPage, GALLERY_POOL, PAGER_ROW } from './gallery-pages';
 
 const item = (n: number, over: Partial<GalleryItem> = {}): GalleryItem => ({
   key: `k${n}`,
@@ -16,7 +16,7 @@ const item = (n: number, over: Partial<GalleryItem> = {}): GalleryItem => ({
 
 describe('galleryLayout (spec 0011 Behavior 4)', () => {
   test('three columns, as many rows of the pool as fit, 3:2 pictures', () => {
-    const layout = galleryLayout(600, 600);
+    const layout = galleryLayout(600, 700);
     expect(layout.columns).toBe(3);
     expect(layout.rows).toBe(2);
     expect(layout.imageHeight).toBe(Math.round(layout.cellWidth / 1.5));
@@ -24,8 +24,34 @@ describe('galleryLayout (spec 0011 Behavior 4)', () => {
   });
 
   test('a short window shows one row; never more cells than the pool', () => {
-    expect(galleryLayout(600, 200).rows).toBe(1);
+    expect(galleryLayout(600, 260).rows).toBe(1);
     expect(galleryLayout(600, 5000).perPage).toBeLessThanOrEqual(GALLERY_POOL);
+  });
+
+  test('fewer columns when cells would be narrower than a Share button allows', () => {
+    expect(galleryLayout(3 * CELL.minWidth + 2 * CELL.gap, 700).columns).toBe(3);
+    expect(galleryLayout(3 * CELL.minWidth + 2 * CELL.gap - 1, 700).columns).toBe(2);
+    expect(galleryLayout(2 * CELL.minWidth + CELL.gap - 1, 700).columns).toBe(1);
+    expect(galleryLayout(60, 700).columns).toBe(1);
+  });
+
+  test('the narrowest window: cells and the pager under them fit', () => {
+    // WINDOW_LIMITS' smallest window with the icon-only menu: 264 × 352 for the page.
+    const width = 264;
+    const height = 352;
+    const layout = galleryLayout(width, height);
+    expect(layout.columns).toBe(2);
+    expect(layout.cellWidth).toBeGreaterThanOrEqual(CELL.minWidth);
+    expect(layout.columns * layout.cellWidth + (layout.columns - 1) * CELL.gap).toBeLessThanOrEqual(
+      width,
+    );
+    expect(
+      layout.rows * layout.cellHeight + (layout.rows - 1) * CELL.gap + PAGER_ROW,
+    ).toBeLessThanOrEqual(height);
+  });
+
+  test('one column takes up to the whole pool in rows', () => {
+    expect(galleryLayout(200, 5000).perPage).toBe(GALLERY_POOL);
   });
 });
 

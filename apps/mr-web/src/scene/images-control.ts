@@ -24,7 +24,7 @@ const RETRY_MS = 10_000;
 /** The parts of `RoomLink` the images use; tests pass a stand-in. */
 export type ImagesLink = Pick<
   RoomLink,
-  'gallery' | 'panels' | 'requestImage' | 'shareImage' | 'deletePanel' | 'freshHeads' | 'onChange'
+  'gallery' | 'panels' | 'requestImage' | 'shareImage' | 'deletePanel' | 'onChange'
 >;
 
 /** api's pictures and gallery for this user (see `session/images-api.ts`). */
@@ -113,12 +113,8 @@ export class ImagesControl {
   }
 
   share(imageId: string): void {
-    const own = this.ownHead();
-    const heads = [...this.link.freshHeads().values()].map((h) => h.position);
-    if (own !== null) heads.push(own.position);
     const pose = placePanel({
-      heads,
-      sharer: own,
+      sharer: this.ownHead(),
       panels: this.link.panels.all.map((p) => ({ position: p.position, width: PANEL_WIDTH })),
       width: PANEL_WIDTH,
     });

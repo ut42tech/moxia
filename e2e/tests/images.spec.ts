@@ -83,15 +83,27 @@ async function tap(page: Page, at: Vec3): Promise<void> {
   await moveRightController(page, toward(0.05));
 }
 
-/** The window's gallery line: its page label and its Share buttons' centres. */
-async function galleryIn(page: Page): Promise<{ label: string; shares: Vec3[] } | null> {
+/**
+ * The window's gallery line: its page label, its Share buttons' centres and, while it asks,
+ * the share confirmation's Share and Cancel.
+ */
+async function galleryIn(
+  page: Page,
+): Promise<{ label: string; shares: Vec3[]; yes: Vec3 | null; no: Vec3 | null } | null> {
   const text = (await status(page).textContent()) ?? '';
   const line = /^gallery: (\S+)(.*)$/m.exec(text);
   if (line === null) return null;
-  const shares = [...line[2]!.matchAll(/share-\d+ \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)/g)].map(
-    (m) => ({ x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) }),
-  );
-  return { label: line[1]!, shares };
+  const point = (m: RegExpMatchArray) => ({ x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) });
+  const xyz = '\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)';
+  const shares = [...line[2]!.matchAll(new RegExp(`share-\\d+ ${xyz}`, 'g'))].map(point);
+  const yes = new RegExp(`share-yes ${xyz}`).exec(line[2]!);
+  const no = new RegExp(`share-no ${xyz}`).exec(line[2]!);
+  return {
+    label: line[1]!,
+    shares,
+    yes: yes === null ? null : point(yes),
+    no: no === null ? null : point(no),
+  };
 }
 
 /**
@@ -195,8 +207,35 @@ test('a picture is drawn for one user, shared into the room and deleted by the o
           return share !== undefined;
         })
         .toBe(true);
+      // Share asks first (spec 0011 Behavior 6); Cancel shares nothing.
+      const asked = async () => {
+        let answer: { yes: Vec3; no: Vec3 } | null = null;
+        await expect(async () => {
+          await tap(a.page, share!);
+          await expect
+            .poll(
+              async () => {
+                const g = await galleryIn(a.page);
+                answer = g?.yes && g.no ? { yes: g.yes, no: g.no } : null;
+                return answer !== null;
+              },
+              { timeout: 2000 },
+            )
+            .toBe(true);
+        }).toPass({ timeout: 30_000 });
+        return answer!;
+      };
+      const first = await asked();
       await expect(async () => {
-        await tap(a.page, share!);
+        await tap(a.page, first.no);
+        await expect
+          .poll(async () => (await galleryIn(a.page))?.yes ?? null, { timeout: 2000 })
+          .toBeNull();
+      }).toPass({ timeout: 30_000 });
+      await expect(space(a.page).locator('[data-panel]')).toHaveCount(0);
+      const second = await asked();
+      await expect(async () => {
+        await tap(a.page, second.yes);
         await expect(space(a.page).locator('[data-panel]')).toHaveCount(1, { timeout: 2000 });
       }).toPass({ timeout: 30_000 });
     });

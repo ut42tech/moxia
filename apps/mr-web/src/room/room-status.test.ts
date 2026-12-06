@@ -203,3 +203,16 @@ test('the window’s gallery page and its Share buttons', () => {
     'gallery: 1/2 share-0 (0.10, 1.20, -0.50)',
   );
 });
+
+test('the gallery’s share confirmation, while it asks', () => {
+  expect(
+    statusLines({
+      ...base,
+      gallery: {
+        label: '1/1',
+        shares: [],
+        asking: { yes: [0, 1, -0.5], no: [0.2, 1, -0.5] },
+      },
+    }),
+  ).toContain('gallery: 1/1 share-yes (0.00, 1.00, -0.50) share-no (0.20, 1.00, -0.50)');
+});

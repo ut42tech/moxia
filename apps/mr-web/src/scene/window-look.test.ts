@@ -57,7 +57,6 @@ describe('windowLook', () => {
       const look = windowLook({ page: 'images', narrow: false, supported, mic: 'on' });
       expect(look.title).toEqual({ text: 'Images' });
       expect(look.draw).toEqual({ display: 'flex' });
-      expect(look.pager).toEqual({ display: 'flex' });
       expect(look.gallery).toEqual({ display: 'flex' });
       expect(look.summarize).toEqual({ display: 'none' });
       expect(look.body).toEqual({ display: 'none' });
@@ -66,10 +65,9 @@ describe('windowLook', () => {
     }
   });
 
-  test('other pages hide the gallery and its pager', () => {
+  test('other pages hide the gallery (and the pager in it)', () => {
     const look = windowLook({ page: 'summary', narrow: false, supported: true, mic: 'on' });
     expect(look.gallery).toEqual({ display: 'none' });
-    expect(look.pager).toEqual({ display: 'none' });
   });
 
   test('Draw shows only on the images page', () => {

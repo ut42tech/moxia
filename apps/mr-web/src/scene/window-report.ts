@@ -1,4 +1,4 @@
-import type { PanelStatus, WindowStatus } from '../room/room-status';
+import type { GalleryStatus, PanelStatus, WindowStatus } from '../room/room-status';
 
 /**
  * Where the user's window is and which page it shows, and where the palm's button is while it
@@ -12,8 +12,11 @@ export class WindowReport {
   palm: readonly number[] | null = null;
   private key = 'hidden';
   private palmKey = 'hidden';
-  /** The gallery page and its Share buttons while the Images page shows (spec 0011). */
-  gallery: { label: string; shares: number[][] } | null = null;
+  /**
+   * The gallery page, its Share buttons and the share confirmation's buttons while the Images
+   * page shows (spec 0011).
+   */
+  gallery: GalleryStatus | null = null;
   private galleryKey = 'hidden';
   /** The shared panels in view, as drawn (spec 0011). */
   panels: PanelStatus[] = [];
@@ -40,14 +43,17 @@ export class WindowReport {
     for (const listener of this.listeners) listener();
   }
 
-  setGallery(gallery: { label: string; shares: number[][] } | null): void {
+  setGallery(gallery: GalleryStatus | null): void {
+    const points = (list: readonly (readonly number[])[]) =>
+      list
+        .flat()
+        .map((n) => n.toFixed(2))
+        .join(' ');
     const key =
       gallery === null
         ? 'hidden'
-        : `${gallery.label} ${gallery.shares
-            .flat()
-            .map((n) => n.toFixed(2))
-            .join(' ')}`;
+        : `${gallery.label} ${points(gallery.shares)}` +
+          (gallery.asking ? ` asking ${points([gallery.asking.yes, gallery.asking.no])}` : '');
     if (key === this.galleryKey) return;
     this.galleryKey = key;
     this.gallery = gallery;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { Pose, Vec3 } from '@moxia/protocol';
-import { GAP_OUTSIDE, placePanel, START } from './panel-placement';
+import { AHEAD, placePanel, START } from './panel-placement';
 
 /** A pose at `position` facing the point `at` on the floor plane. */
 function facing(position: Vec3, at: [number, number]): Pose {
@@ -17,88 +17,60 @@ function front({ quaternion: [, y, , w] }: Pose): [number, number] {
 const W = 0.6;
 
 describe('placePanel (spec 0011 Behavior 8)', () => {
-  test('two people: beside them on the sharer’s right, at eye level a little above, facing the centre', () => {
-    const a: Vec3 = [-0.5, 1.6, 0];
-    const b: Vec3 = [0.5, 1.6, 0];
-    const pose = placePanel({ heads: [a, b], sharer: facing(a, [0.5, 0]), panels: [], width: W });
-    expect(pose.position[0]).toBeCloseTo(0);
-    expect(pose.position[1]).toBeCloseTo(1.65);
-    expect(pose.position[2]).toBeCloseTo(0.5 + GAP_OUTSIDE);
-    const [fx, fz] = front(pose);
-    expect(fx).toBeCloseTo(0);
-    expect(fz).toBeCloseTo(-1);
-  });
-
-  test('the same two people with the other as sharer: the other side', () => {
-    const a: Vec3 = [-0.5, 1.6, 0];
-    const b: Vec3 = [0.5, 1.6, 0];
-    const pose = placePanel({ heads: [a, b], sharer: facing(b, [-0.5, 0]), panels: [], width: W });
-    expect(pose.position[2]).toBeCloseTo(-(0.5 + GAP_OUTSIDE));
-  });
-
-  test('three people: in the widest gap, just outside the group', () => {
-    const at = (deg: number): Vec3 => [
-      Math.cos((deg * Math.PI) / 180),
-      1.6,
-      Math.sin((deg * Math.PI) / 180),
-    ];
-    // The widest gap is from 300° round to 90°.
-    const heads = [at(90), at(210), at(300)];
-    const pose = placePanel({
-      heads,
-      sharer: facing(heads[0] as Vec3, [0, 0]),
-      panels: [],
-      width: W,
-    });
-    const cx = heads.reduce((s, h) => s + h[0], 0) / 3;
-    const cz = heads.reduce((s, h) => s + h[2], 0) / 3;
-    const angle = (p: Vec3) => (Math.atan2(p[2] - cz, p[0] - cx) * 180) / Math.PI;
-    const from = angle(heads[2] as Vec3); // about -60
-    const to = angle(heads[0] as Vec3); // about 97
-    expect(angle(pose.position)).toBeGreaterThan(from);
-    expect(angle(pose.position)).toBeLessThan(to);
-    const radius = Math.max(...heads.map((h) => Math.hypot(h[0] - cx, h[2] - cz)));
-    expect(Math.hypot(pose.position[0] - cx, pose.position[2] - cz)).toBeCloseTo(
-      radius + GAP_OUTSIDE,
-    );
-  });
-
-  test('alone: 1 m in front of the sharer at eye height, facing them', () => {
+  test('in front of the sharer, near, at eye height, facing them', () => {
     const me: Vec3 = [2, 1.5, 3];
-    const pose = placePanel({ heads: [me], sharer: facing(me, [2, 2]), panels: [], width: W });
+    const pose = placePanel({ sharer: facing(me, [2, 2]), panels: [], width: W });
     expect(pose.position[0]).toBeCloseTo(2);
     expect(pose.position[1]).toBeCloseTo(1.5);
-    expect(pose.position[2]).toBeCloseTo(2);
+    expect(pose.position[2]).toBeCloseTo(3 - AHEAD);
     const [fx, fz] = front(pose);
     expect(fx).toBeCloseTo(0);
     expect(fz).toBeCloseTo(1);
   });
 
-  test('no sharer pose (the 2D page): the cube’s start', () => {
-    expect(placePanel({ heads: [], sharer: null, panels: [], width: W })).toEqual(START);
+  test('a sharer turned sideways: in front of them all the same', () => {
+    const me: Vec3 = [0, 1.6, 0];
+    const pose = placePanel({ sharer: facing(me, [1, 0]), panels: [], width: W });
+    expect(pose.position[0]).toBeCloseTo(AHEAD);
+    expect(pose.position[2]).toBeCloseTo(0);
+    const [fx, fz] = front(pose);
+    expect(fx).toBeCloseTo(-1);
+    expect(fz).toBeCloseTo(0);
   });
 
-  test('a later panel steps sideways and overlaps none', () => {
-    const first = placePanel({ heads: [], sharer: null, panels: [], width: W });
+  test('no sharer pose (the 2D page): the cube’s start', () => {
+    expect(placePanel({ sharer: null, panels: [], width: W })).toEqual(START);
+  });
+
+  test('a later panel goes to the sharer’s right and overlaps none', () => {
+    const me: Vec3 = [0, 1.6, 0];
+    const sharer = facing(me, [0, -1]);
+    const first = placePanel({ sharer, panels: [], width: W });
     const second = placePanel({
-      heads: [],
-      sharer: null,
+      sharer,
       panels: [{ position: first.position, width: W }],
       width: W,
     });
     const third = placePanel({
-      heads: [],
-      sharer: null,
+      sharer,
       panels: [
         { position: first.position, width: W },
         { position: second.position, width: W },
       ],
       width: W,
     });
+    expect(second.position[0]).toBeGreaterThan(first.position[0]);
     const gap = (p: Pose, q: Pose) =>
       Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]);
     expect(gap(first, second)).toBeGreaterThanOrEqual(W);
     expect(gap(first, third)).toBeGreaterThanOrEqual(W);
     expect(gap(second, third)).toBeGreaterThanOrEqual(W);
+  });
+
+  test('panels of other widths are kept clear by their own widths', () => {
+    const sharer = facing([0, 1.6, 0], [0, -1]);
+    const wide = { position: [0, 1.6, -AHEAD] as Vec3, width: 1.2 };
+    const pose = placePanel({ sharer, panels: [wide], width: W });
+    expect(pose.position[0]).toBeGreaterThanOrEqual((1.2 + W) / 2);
   });
 });
