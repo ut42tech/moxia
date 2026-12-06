@@ -7,6 +7,7 @@ import {
   type ClientMessage,
   type HeadMessage,
   type ItemMessage,
+  type ItemRemovedMessage,
   type Participant,
 } from '@moxia/protocol';
 import { fetchRoomTicket } from '../session/room-ticket';
@@ -31,6 +32,7 @@ export class RoomConnection {
   connectionId: string | null = null;
   private readonly headListeners = new Set<(msg: HeadMessage) => void>();
   private readonly itemListeners = new Set<(msg: ItemMessage) => void>();
+  private readonly itemRemovedListeners = new Set<(msg: ItemRemovedMessage) => void>();
   private readonly participantListeners = new Set<(participants: Participant[]) => void>();
   private readonly closedListeners = new Set<(code: number) => void>();
   private readonly captionListeners = new Set<(msg: CaptionMessage) => void>();
@@ -88,6 +90,8 @@ export class RoomConnection {
           for (const listener of this.captionListeners) listener(msg);
         } else if (msg?.type === 'agent-output') {
           for (const listener of this.agentOutputListeners) listener(msg);
+        } else if (msg?.type === 'item-removed') {
+          for (const listener of this.itemRemovedListeners) listener(msg);
         }
       };
     });
@@ -133,6 +137,12 @@ export class RoomConnection {
   onItem(listener: (msg: ItemMessage) => void): () => void {
     this.itemListeners.add(listener);
     return () => this.itemListeners.delete(listener);
+  }
+
+  /** Called when a panel is deleted from the space (spec 0011). Returns an unsubscribe. */
+  onItemRemoved(listener: (msg: ItemRemovedMessage) => void): () => void {
+    this.itemRemovedListeners.add(listener);
+    return () => this.itemRemovedListeners.delete(listener);
   }
 
   /** Called with everyone in the room on each join, leave and space change. Returns an unsubscribe. */

@@ -1,15 +1,19 @@
 import {
   SUMMARY_CLIENT_WAIT_MS,
+  TEST_OBJECT_ID,
   type AgentOutputMessage,
   type CaptionMessage,
   type HeadMessage,
   type ItemMessage,
+  type ItemRemovedMessage,
   type ItemState,
   type Participant,
   type Pose,
 } from '@moxia/protocol';
 import { AgentOutputs } from './agent-outputs';
 import { Captions, FINAL_CAPTION_MS } from './captions';
+import { Gallery } from './gallery';
+import { Panels } from './panels';
 import type { RoomConnection } from './room-connection';
 import { SharedSpace, type Alignment, type SpaceSource } from './shared-space';
 
@@ -26,8 +30,18 @@ const later: Schedule = (run, ms) => {
 /** The parts of `RoomConnection` the link uses; tests pass a stand-in. */
 export type LinkConnection = Pick<
   RoomConnection,
-  'connectionId' | 'send' | 'onParticipants' | 'onHead' | 'onItem' | 'onCaption' | 'onAgentOutput'
+  | 'connectionId'
+  | 'send'
+  | 'onParticipants'
+  | 'onHead'
+  | 'onItem'
+  | 'onItemRemoved'
+  | 'onCaption'
+  | 'onAgentOutput'
 >;
+
+/** The room this link is for, as the gallery labels what is drawn in it (spec 0011). */
+export type LinkRoom = { roomId: string; roomTitle: string | null };
 
 /**
  * What the scene needs to know about its room, without rendering (spec 0001): who is in it,
@@ -44,6 +58,10 @@ export class RoomLink {
   readonly captions: Captions;
   /** The agent's latest output for this user (spec 0009). */
   readonly outputs = new AgentOutputs();
+  /** The pictures shared into the room (spec 0011). */
+  readonly panels = new Panels();
+  /** The user's gallery (spec 0011): pages from api and what the agent draws here. */
+  readonly gallery: Gallery;
   /** The welcome line once joined, or why joining failed; null while waiting. */
   hello: string | Error | null = null;
   private space: SharedSpace | null = null;
@@ -56,8 +74,11 @@ export class RoomLink {
     readonly connection: LinkConnection,
     private readonly now: () => number = () => performance.now(),
     private readonly schedule: Schedule = later,
+    room: LinkRoom = { roomId: '', roomTitle: null },
   ) {
     this.captions = new Captions(now);
+    this.gallery = new Gallery(room);
+    connection.onItemRemoved((msg) => this.itemRemoved(msg));
     connection.onParticipants((list) => this.participantsChanged(list));
     connection.onCaption((msg) => this.captionChanged(msg));
     connection.onAgentOutput((msg) => this.agentOutputChanged(msg));
@@ -123,6 +144,23 @@ export class RoomLink {
     return true;
   }
 
+  /** Asks the agent to draw (spec 0011). False, and nothing sent, before joining. */
+  requestImage(): boolean {
+    if (typeof this.hello !== 'string') return false;
+    this.connection.send({ type: 'image-request', requestId: crypto.randomUUID() });
+    return true;
+  }
+
+  /** Shares one of the user's pictures into the room at `pose` (spec 0011). */
+  shareImage(imageId: string, pose: Pose): void {
+    this.connection.send({ type: 'image-share', imageId, ...pose });
+  }
+
+  /** Deletes a panel from the space; the caller has asked the user to confirm. */
+  deletePanel(itemId: string): void {
+    this.connection.send({ type: 'item-delete', itemId });
+  }
+
   /** An XR session started with `source` as its reference space. */
   startSession(source: SpaceSource | null): void {
     this.endSession();
@@ -169,6 +207,12 @@ export class RoomLink {
   }
 
   private agentOutputChanged(msg: AgentOutputMessage): void {
+    if (msg.kind === 'image') {
+      const { type: _type, ...output } = msg;
+      this.gallery.apply(output);
+      this.changed();
+      return;
+    }
     this.outputs.apply(msg);
     if (!this.outputs.busy) this.stopWaiting();
     this.changed();
@@ -180,8 +224,18 @@ export class RoomLink {
     this.changed();
   }
 
-  private itemChanged({ itemId, position, quaternion, heldBy, content }: ItemMessage): void {
-    this.item = { itemId, position, quaternion, heldBy, content };
+  private itemChanged(msg: ItemMessage): void {
+    if (msg.itemId === TEST_OBJECT_ID) {
+      const { itemId, position, quaternion, heldBy, content } = msg;
+      this.item = { itemId, position, quaternion, heldBy, content };
+    } else {
+      this.panels.apply(msg);
+    }
+    this.changed();
+  }
+
+  private itemRemoved({ itemId }: ItemRemovedMessage): void {
+    this.panels.remove(itemId);
     this.changed();
   }
 

@@ -242,3 +242,17 @@ test('delivers agent outputs to their listeners', async () => {
   ws.receive(output);
   expect(got).toEqual([output]);
 });
+
+test('delivers item removals to their listeners', async () => {
+  const { connection, opened } = setup();
+  const joined = connection.connect();
+  const ws = await opened();
+  ws.open();
+  ws.receive(welcome);
+  await joined;
+  const got: unknown[] = [];
+  connection.onItemRemoved((m) => got.push(m));
+  const removed = { type: 'item-removed', itemId: crypto.randomUUID(), by: '瀬戸崎' };
+  ws.receive(removed);
+  expect(got).toEqual([removed]);
+});

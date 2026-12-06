@@ -5,6 +5,7 @@ import type {
   ClientMessage,
   HeadMessage,
   ItemMessage,
+  ItemRemovedMessage,
   Participant,
   Pose,
 } from '@moxia/protocol';
@@ -21,6 +22,7 @@ function fakeConnection() {
     item: new Set<(m: ItemMessage) => void>(),
     caption: new Set<(m: CaptionMessage) => void>(),
     agentOutput: new Set<(m: AgentOutputMessage) => void>(),
+    itemRemoved: new Set<(m: ItemRemovedMessage) => void>(),
   };
   const connection: LinkConnection & {
     sent: ClientMessage[];
@@ -29,6 +31,7 @@ function fakeConnection() {
     item(m: ItemMessage): void;
     caption(m: CaptionMessage): void;
     agentOutput(m: AgentOutputMessage): void;
+    itemRemoved(m: ItemRemovedMessage): void;
   } = {
     connectionId: 'self',
     sent,
@@ -38,11 +41,13 @@ function fakeConnection() {
     onItem: (l) => (listeners.item.add(l), () => listeners.item.delete(l)),
     onCaption: (l) => (listeners.caption.add(l), () => listeners.caption.delete(l)),
     onAgentOutput: (l) => (listeners.agentOutput.add(l), () => listeners.agentOutput.delete(l)),
+    onItemRemoved: (l) => (listeners.itemRemoved.add(l), () => listeners.itemRemoved.delete(l)),
     list: (p) => listeners.participants.forEach((l) => l(p)),
     head: (m) => listeners.head.forEach((l) => l(m)),
     item: (m) => listeners.item.forEach((l) => l(m)),
     caption: (m) => listeners.caption.forEach((l) => l(m)),
     agentOutput: (m) => listeners.agentOutput.forEach((l) => l(m)),
+    itemRemoved: (m) => listeners.itemRemoved.forEach((l) => l(m)),
   };
   return connection;
 }
@@ -289,4 +294,76 @@ test('a final output in time cancels the wait', () => {
   tasks[0]?.run();
   expect(link.outputs.latest?.status).toBe('done');
   expect(changes).toBe(0);
+});
+
+const IMAGE_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const panelItem = (itemId: string): ItemMessage => ({
+  type: 'item',
+  itemId,
+  position: [0, 1.6, 0],
+  quaternion: [0, 0, 0, 1],
+  heldBy: null,
+  content: { kind: 'image', imageId: IMAGE_ID, aspect: 1.5, sharedBy: '上原' },
+});
+
+test('requestImage sends an image request once joined, and not before', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  expect(link.requestImage()).toBe(false);
+  link.setHello('joined');
+  expect(link.requestImage()).toBe(true);
+  expect(link.requestImage()).toBe(true);
+  const sent = connection.sent.filter((m) => m.type === 'image-request');
+  expect(sent).toHaveLength(2);
+});
+
+test('shareImage and deletePanel send what the room needs', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  link.setHello('joined');
+  const pose: Pose = { position: [0, 1.65, 1.1], quaternion: [0, 1, 0, 0] };
+  link.shareImage(IMAGE_ID, pose);
+  link.deletePanel('p1');
+  expect(connection.sent.slice(-2)).toEqual([
+    { type: 'image-share', imageId: IMAGE_ID, ...pose },
+    { type: 'item-delete', itemId: 'p1' },
+  ]);
+});
+
+test('panels come and go; the cube stays the cube', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection);
+  const p = crypto.randomUUID();
+  connection.item(panelItem(p));
+  connection.item({
+    type: 'item',
+    itemId: 'test-object',
+    position: [0, 1, -1],
+    quaternion: [0, 0, 0, 1],
+    heldBy: null,
+    content: { kind: 'cube' },
+  });
+  expect(link.panels.all.map((x) => x.itemId)).toEqual([p]);
+  expect(link.item?.itemId).toBe('test-object');
+  connection.itemRemoved({ type: 'item-removed', itemId: p, by: '瀬戸崎' });
+  expect(link.panels.all).toEqual([]);
+});
+
+test('image outputs go to the gallery with the room it was asked in', () => {
+  const connection = fakeConnection();
+  const link = new RoomLink(connection, undefined, undefined, {
+    roomId: 'r1',
+    roomTitle: '研究室',
+  });
+  connection.agentOutput({
+    type: 'agent-output',
+    requestId: 'q1',
+    kind: 'image',
+    status: 'pending',
+    imageId: IMAGE_ID,
+    reason: null,
+  });
+  expect(link.gallery.items).toEqual([
+    expect.objectContaining({ imageId: IMAGE_ID, status: 'pending', roomTitle: '研究室' }),
+  ]);
 });
