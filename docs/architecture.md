@@ -175,6 +175,19 @@ Agent DO ──starts──▶ Workflows (image generation, writing memories) �
 6. Everything travels over one WebSocket per client to its room. There is no voice relay
    between co-located users; remote clients would use Cloudflare Realtime (ADR 0014).
 
+## Deployment
+
+Where each part runs, as designed (ADR 0004, 0011, 0013, 0015, 0016, 0018, 0020, 0023,
+0024, 0025): apps, services, Durable Objects and Workflows, their records, the AI they
+call, and the path from a laptop to production. Each Worker's bindings are in its
+`cloudflare.config.ts`. Its source is
+[`diagrams/infrastructure.src.html`](diagrams/infrastructure.src.html).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/infrastructure-dark.png">
+  <img alt="Moxia infrastructure as designed, on Cloudflare. People: an operator, a headset (Quest 3, Quest Browser) and a phone or PC. Static apps: the operator console on its own host, the headset app on app.moxia.dev and the sign-in pages on auth.moxia.dev. Services: the API on api.moxia.dev (Hono) with user profiles in D1, and Accounts (Better Auth, with a daily cleanup cron) with account records in D1; the headset app reaches the API over HTTPS and a WebSocket and Accounts with a device code, the sign-in pages reach Accounts on the same host, and the console reads rooms through the API. Live state and jobs: the API joins clients to Rooms (one Durable Object per room), which keep room records in D1 (the API reads the room list there) and stream audio to Deepgram for speech to text; rooms exchange events and intents with Agents (one Durable Object per agent), which keep agent records in D1, start long jobs as Workflows, and call models through AI Gateway: OpenAI thinks and draws, TypeSafe Jev decides and Workers AI embeds. Workflows write vectors to Vectorize and images to R2. Workers Logs and per-Worker secrets sit beside them. Below, build, ship and operate: local dev with pnpm dev over HTTPS, push to GitHub, GitHub Actions checks pull requests and main, Workers Builds deploys main with cf deploy, Playwright runs end-to-end tests against production, and the operator uses the cf CLI for secrets, D1 and invites." src="images/infrastructure.png">
+</picture>
+
 ## Deferred (YAGNI)
 
 - Building `apps/console`. Its place is decided (its own host, redirect sign-in through

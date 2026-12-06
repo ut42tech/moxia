@@ -1,6 +1,7 @@
 # 0014: Realtime over one WebSocket to the room; Cloudflare Realtime when people are remote
 
-- Status: Accepted (not implemented yet)
+- Status: Accepted (the WebSocket to the Room DO is implemented, spec 0002; Cloudflare
+  Realtime for remote people is not)
 - Date: 2026-11-27
 - Builds on: 0004 (Cloudflare), 0009 (speech to text), 0010 (Durable Objects)
 
