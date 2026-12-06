@@ -1,4 +1,5 @@
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
+import type { SummaryOutput } from '@moxia/protocol';
 import { MockLanguageModelV4 } from 'ai/test';
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
@@ -97,7 +98,7 @@ describe('summarize (spec 0009)', () => {
     await finished(room, request.requestId);
 
     expect(room.transcriptCalls).toEqual([{ roomId: request.roomId, limit: 200 }]);
-    const outputs = room.deliveries.map((d) => d.output);
+    const outputs = room.deliveries.map((d) => d.output) as SummaryOutput[];
     expect(outputs.at(-1)).toEqual({
       requestId: request.requestId,
       kind: 'summary',

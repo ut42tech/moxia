@@ -1,4 +1,4 @@
-import type { AgentOutput, Vec3 } from '@moxia/protocol';
+import type { SummaryOutput, Vec3 } from '@moxia/protocol';
 import type { MicState } from '../speech/mic-controller';
 import type { RoomLink } from './room-link';
 import type { Alignment } from './shared-space';
@@ -22,7 +22,7 @@ export type StatusInput = {
   /** Captions shown now, the user's own included (spec 0005). */
   captions: { name: string; text: string }[];
   /** The latest summary's status (spec 0009), `none` before the first output. */
-  summary: AgentOutput['status'] | 'none';
+  summary: SummaryOutput['status'] | 'none';
   /** The user's window: centre, size and page, or null while hidden; absent prints no line. */
   window?: WindowStatus | null;
   /** The palm's button's centre, or null while hidden (spec 0010); absent prints no line. */

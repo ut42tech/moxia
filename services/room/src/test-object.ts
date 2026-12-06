@@ -8,6 +8,7 @@ const START: ItemState = {
   position: [0, 1, -1],
   quaternion: [0, 0, 0, 1],
   heldBy: null,
+  content: { kind: 'cube' },
 };
 
 /**

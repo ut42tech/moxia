@@ -85,7 +85,13 @@ test('keeps the latest participants, heads and item, and tells listeners', () =>
   link.onChange(() => changes++);
   connection.list([person('self'), person('b')]);
   connection.head({ type: 'head', connectionId: 'b', ...pose });
-  connection.item({ type: 'item', itemId: 'test-object', ...pose, heldBy: 'b' });
+  connection.item({
+    type: 'item',
+    itemId: 'test-object',
+    ...pose,
+    heldBy: 'b',
+    content: { kind: 'cube' },
+  });
   expect(link.participants?.map((p) => p.name)).toEqual(['SELF', 'B']);
   expect(link.heads.get('b')).toEqual(pose);
   expect(link.item?.heldBy).toBe('b');

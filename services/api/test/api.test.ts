@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
-import type { RoomSummary } from '@moxia/protocol';
+import { PROTOCOL_VERSION, type RoomSummary } from '@moxia/protocol';
+
+const HELLO = JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION });
 import type { AuthRpc } from '@moxia/protocol/rpc';
 import app from '../src/index';
 import { issueTicket, verifyTicket } from '../src/tickets';
@@ -322,10 +324,10 @@ describe('GET /rooms/:roomId/connect', () => {
     const reply = new Promise<string>((done) =>
       ws.addEventListener('message', (e) => done(String(e.data)), { once: true }),
     );
-    ws.send('{"type":"hello","protocol":4}');
+    ws.send(HELLO);
     expect(JSON.parse(await reply)).toEqual({
       type: 'welcome',
-      protocol: 4,
+      protocol: PROTOCOL_VERSION,
       roomId: id,
       connectionId: expect.any(String),
     });

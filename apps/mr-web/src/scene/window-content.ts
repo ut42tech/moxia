@@ -1,4 +1,4 @@
-import type { AgentOutput } from '@moxia/protocol';
+import type { SummaryOutput } from '@moxia/protocol';
 
 /** The window's pages (spec 0010). */
 export type Page = 'summary' | 'captions' | 'status';
@@ -14,14 +14,14 @@ export interface CaptionLine {
 export interface WindowContentState {
   shown: boolean;
   page: Page;
-  output: AgentOutput | null;
+  output: SummaryOutput | null;
   captions: CaptionLine[];
 }
 
 /** The HTML to render: the summary, the captions, or nothing (the status page is UIKit). */
 export type WindowHtml =
   | { kind: 'none' }
-  | { kind: 'summary'; output: AgentOutput | null }
+  | { kind: 'summary'; output: SummaryOutput | null }
   | { kind: 'captions'; captions: CaptionLine[] };
 
 /**
@@ -32,7 +32,7 @@ export type WindowHtml =
  */
 export class WindowContent {
   private key: string | null = null;
-  private output: AgentOutput | null = null;
+  private output: SummaryOutput | null = null;
 
   /** The HTML to render for this state, or null when it is what was last rendered. */
   next(state: WindowContentState): WindowHtml | null {

@@ -7,6 +7,7 @@ const state = (heldBy: string | null, x = 0): ItemState => ({
   itemId: 'test-object',
   ...at(x),
   heldBy,
+  content: { kind: 'cube' },
 });
 
 function setup() {

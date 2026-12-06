@@ -180,8 +180,8 @@ export class RoomLink {
     this.changed();
   }
 
-  private itemChanged({ itemId, position, quaternion, heldBy }: ItemMessage): void {
-    this.item = { itemId, position, quaternion, heldBy };
+  private itemChanged({ itemId, position, quaternion, heldBy, content }: ItemMessage): void {
+    this.item = { itemId, position, quaternion, heldBy, content };
     this.changed();
   }
 

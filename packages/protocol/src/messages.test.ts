@@ -5,6 +5,8 @@ import {
   parseClientMessage,
   parseServerMessage,
   AUDIO_SAMPLE_RATE,
+  IMAGE_IN_PROGRESS_MS,
+  MAX_DRAWINGS_IN_PROGRESS,
   MAX_AGENT_OUTPUT_LENGTH,
   MAX_AUDIO_FRAME_BYTES,
   PROTOCOL_VERSION,
@@ -20,10 +22,9 @@ const json = (value: unknown) => JSON.stringify(value);
 
 describe('parseClientMessage', () => {
   test('accepts a hello for the current protocol version', () => {
-    expect(PROTOCOL_VERSION).toBe(4);
-    expect(parseClientMessage('{"type":"hello","protocol":4}')).toEqual({
+    expect(parseClientMessage(`{"type":"hello","protocol":${PROTOCOL_VERSION}}`)).toEqual({
       type: 'hello',
-      protocol: 4,
+      protocol: PROTOCOL_VERSION,
     });
   });
 
@@ -72,14 +73,19 @@ describe('encodeClientMessage', () => {
 
 describe('encodeServerMessage', () => {
   test('encodes a welcome that parses back to the same object', () => {
-    const msg = { type: 'welcome', protocol: 4, roomId: 'r1', connectionId: 'c1' } as const;
+    const msg = {
+      type: 'welcome',
+      protocol: PROTOCOL_VERSION,
+      roomId: 'r1',
+      connectionId: 'c1',
+    } as const;
     expect(JSON.parse(encodeServerMessage(msg))).toEqual(msg);
   });
 });
 
 describe('parseServerMessage', () => {
   test('accepts a welcome with the connection id', () => {
-    const msg = { type: 'welcome', protocol: 4, roomId: 'r1', connectionId: 'c1' };
+    const msg = { type: 'welcome', protocol: PROTOCOL_VERSION, roomId: 'r1', connectionId: 'c1' };
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });
 
@@ -92,7 +98,13 @@ describe('parseServerMessage', () => {
     ['held', 'c1'],
     ['free', null],
   ])('accepts an item that is %s', (_, heldBy) => {
-    const msg = { type: 'item', itemId: TEST_OBJECT_ID, ...pose, heldBy };
+    const msg = {
+      type: 'item',
+      itemId: TEST_OBJECT_ID,
+      ...pose,
+      heldBy,
+      content: { kind: 'cube' },
+    };
     expect(parseServerMessage(json(msg))).toEqual(msg);
   });
 
@@ -195,5 +207,85 @@ describe('agent summary (spec 0009)', () => {
   test('an agent output of another kind is refused', () => {
     const msg = { type: 'agent-output', requestId, kind: 'image', status: 'done', text: '' };
     expect(parseServerMessage(json(msg))).toBeNull();
+  });
+});
+
+describe('images (spec 0011)', () => {
+  const uuid = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+
+  test('the protocol is version 5', () => {
+    expect(PROTOCOL_VERSION).toBe(5);
+    expect(MAX_DRAWINGS_IN_PROGRESS).toBe(10);
+    expect(IMAGE_IN_PROGRESS_MS).toBe(300_000);
+  });
+
+  test('image-request and item-delete parse', () => {
+    expect(parseClientMessage(json({ type: 'image-request', requestId: uuid }))).toEqual({
+      type: 'image-request',
+      requestId: uuid,
+    });
+    expect(parseClientMessage(json({ type: 'item-delete', itemId: uuid }))).toEqual({
+      type: 'item-delete',
+      itemId: uuid,
+    });
+  });
+
+  test('image-share needs a uuid image id and a pose', () => {
+    expect(parseClientMessage(json({ type: 'image-share', imageId: uuid, ...pose }))).toEqual({
+      type: 'image-share',
+      imageId: uuid,
+      ...pose,
+    });
+    expect(parseClientMessage(json({ type: 'image-share', imageId: 'x', ...pose }))).toBeNull();
+    expect(parseClientMessage(json({ type: 'image-share', imageId: uuid }))).toBeNull();
+  });
+
+  test('grab takes a uuid item id and still takes the cube', () => {
+    expect(parseClientMessage(json({ type: 'grab', itemId: uuid }))).not.toBeNull();
+    expect(parseClientMessage(json({ type: 'grab', itemId: TEST_OBJECT_ID }))).not.toBeNull();
+    expect(parseClientMessage(json({ type: 'grab', itemId: 'other' }))).toBeNull();
+  });
+
+  test('an item carries its content', () => {
+    const base = { type: 'item', itemId: uuid, ...pose, heldBy: null };
+    const image = { kind: 'image', imageId: uuid, aspect: 1.5, sharedBy: 'A' };
+    expect(parseServerMessage(json({ ...base, content: image }))).toEqual({
+      ...base,
+      content: image,
+    });
+    expect(parseServerMessage(json(base))).toBeNull();
+    expect(
+      parseServerMessage(json({ ...base, itemId: TEST_OBJECT_ID, content: { kind: 'cube' } })),
+    ).not.toBeNull();
+  });
+
+  test('item-removed says who removed it', () => {
+    expect(parseServerMessage(json({ type: 'item-removed', itemId: uuid, by: 'B' }))).toEqual({
+      type: 'item-removed',
+      itemId: uuid,
+      by: 'B',
+    });
+  });
+
+  test('an image output carries the image id or null, and a reason', () => {
+    const output = { type: 'agent-output', requestId: uuid, kind: 'image' };
+    expect(
+      parseServerMessage(json({ ...output, status: 'pending', imageId: uuid, reason: null })),
+    ).not.toBeNull();
+    expect(
+      parseServerMessage(json({ ...output, status: 'error', imageId: null, reason: 'busy' })),
+    ).not.toBeNull();
+    expect(parseServerMessage(json({ ...output, status: 'done', reason: null }))).toBeNull();
+    expect(
+      parseServerMessage(json({ ...output, status: 'streaming', imageId: uuid, reason: null })),
+    ).toBeNull();
+  });
+
+  test('a summary output is unchanged', () => {
+    expect(
+      parseServerMessage(
+        json({ type: 'agent-output', requestId: uuid, kind: 'summary', status: 'done', text: 'x' }),
+      ),
+    ).not.toBeNull();
   });
 });

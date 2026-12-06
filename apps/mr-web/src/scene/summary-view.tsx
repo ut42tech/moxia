@@ -1,4 +1,4 @@
-import type { AgentOutput } from '@moxia/protocol';
+import type { SummaryOutput } from '@moxia/protocol';
 
 /**
  * The user window's Summary page (spec 0009, 0010): a status line while it is written or
@@ -6,7 +6,7 @@ import type { AgentOutput } from '@moxia/protocol';
  * drawn only (ADR 0030): the HTML element it is in scrolls it, and the window's controls are
  * UIKit. `output` is null between the request and the agent's first output.
  */
-export function SummaryView({ output }: { output: AgentOutput | null }) {
+export function SummaryView({ output }: { output: SummaryOutput | null }) {
   const status =
     output === null || output.status === 'streaming'
       ? 'まとめています…'

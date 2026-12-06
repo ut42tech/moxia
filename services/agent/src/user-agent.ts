@@ -1,5 +1,5 @@
-import { MAX_AGENT_OUTPUT_LENGTH, SUMMARY_TIMEOUT_MS, type AgentOutput } from '@moxia/protocol';
-import type { AgentRpc, RoomRpc, SummaryRequest } from '@moxia/protocol/rpc';
+import { MAX_AGENT_OUTPUT_LENGTH, SUMMARY_TIMEOUT_MS, type SummaryOutput } from '@moxia/protocol';
+import type { AgentRpc, ImageRequest, RoomRpc, SummaryRequest } from '@moxia/protocol/rpc';
 import { Agent } from 'agents';
 import { streamText, type LanguageModel } from 'ai';
 import { DeltaBatcher } from './delta-batcher';
@@ -39,6 +39,15 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
     this.ctx.waitUntil(this.keptAlive(() => this.runSummary(request, Date.now())));
   }
 
+  /** Drawing (spec 0011): built in its own task; not reachable from clients yet. */
+  async drawImage(_request: ImageRequest): Promise<void> {
+    throw new Error('drawing is not built yet');
+  }
+
+  async imageForShare(_userId: string, _imageId: string): Promise<{ aspect: number } | null> {
+    return null;
+  }
+
   /**
    * Runs `work` while the Agents SDK's heartbeat keeps this DO from being evicted as idle.
    * `work` must not throw. If the heartbeat cannot start, the work still runs.
@@ -61,7 +70,7 @@ export class UserAgent extends Agent<Env> implements AgentRpc {
   private async runSummary(request: SummaryRequest, requestedAt: number): Promise<void> {
     const { roomId, userId, requestId } = request;
     const room = this.rooms(roomId);
-    const deliver = (status: AgentOutput['status'], text: string) =>
+    const deliver = (status: SummaryOutput['status'], text: string) =>
       room.deliver(roomId, userId, { requestId, kind: 'summary', status, text });
     let text = '';
     let status: 'done' | 'error' = 'done';

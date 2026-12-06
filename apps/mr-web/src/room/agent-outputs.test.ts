@@ -1,8 +1,10 @@
 import { expect, test } from 'vite-plus/test';
 import type { AgentOutputMessage } from '@moxia/protocol';
+
+type SummaryMessage = Extract<AgentOutputMessage, { kind: 'summary' }>;
 import { AgentOutputs } from './agent-outputs';
 
-const output = (over: Partial<AgentOutputMessage> = {}): AgentOutputMessage => ({
+const output = (over: Partial<SummaryMessage> = {}): SummaryMessage => ({
   type: 'agent-output',
   requestId: 'r1',
   kind: 'summary',

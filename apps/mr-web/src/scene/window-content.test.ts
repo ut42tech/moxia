@@ -1,8 +1,8 @@
-import type { AgentOutput } from '@moxia/protocol';
+import type { SummaryOutput } from '@moxia/protocol';
 import { describe, expect, test } from 'vite-plus/test';
 import { WindowContent, type CaptionLine } from './window-content';
 
-const output = (text: string): AgentOutput => ({
+const output = (text: string): SummaryOutput => ({
   requestId: 'r1',
   kind: 'summary',
   status: 'streaming',
