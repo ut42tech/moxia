@@ -37,6 +37,8 @@ export class CaptionSprite {
   private readonly canvas = document.createElement('canvas');
   private readonly texture: CanvasTexture;
   private shown = '';
+  private disposed = false;
+  private readonly stopFontWatch: () => void;
   private current: { name: string; text: string; final: boolean } | null = null;
 
   /** `widthMetres` is the sprite's width in the scene. */
@@ -55,7 +57,7 @@ export class CaptionSprite {
     // exception it throws inside a frame stops the render loop.
     this.sprite.pointerEvents = 'none';
     // Canvas text does not wait for the font: draw again once it has loaded.
-    onFontsLoaded(() => this.draw());
+    this.stopFontWatch = onFontsLoaded(() => this.draw());
   }
 
   /** Shows a caption, or hides the sprite for null. Redraws only when something changed. */
@@ -67,14 +69,25 @@ export class CaptionSprite {
     this.sprite.visible = caption !== null;
     if (caption === null) return;
     this.draw();
-    // Starts the download; `loadingdone` then draws again.
-    void whenFontReady(canvasFont(700, NAME_PX), caption.name);
-    void whenFontReady(canvasFont(caption.final ? 700 : 400, TEXT_PX), caption.text);
+    // Starts the download. `loadingdone` draws again when it finishes; an already loaded
+    // font fires no event, so the promise draws too (unless the caption moved on).
+    const redraw = (): void => {
+      if (this.shown === key) this.draw();
+    };
+    void whenFontReady(canvasFont(700, NAME_PX), caption.name).then(redraw);
+    void whenFontReady(canvasFont(caption.final ? 700 : 400, TEXT_PX), caption.text).then(redraw);
+  }
+
+  /** Stops watching fonts and frees the texture; the sprite is not used afterwards. */
+  dispose(): void {
+    this.disposed = true;
+    this.stopFontWatch();
+    this.texture.dispose();
   }
 
   private draw(): void {
     const caption = this.current;
-    if (caption === null) return;
+    if (this.disposed || caption === null) return;
     const g = this.canvas.getContext('2d');
     if (g === null) return;
     g.clearRect(0, 0, WIDTH, HEIGHT);

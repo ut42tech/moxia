@@ -63,3 +63,44 @@ test('a caption drawn before the font loads is drawn again when it has loaded', 
   fonts.done();
   expect(g.fillText).toHaveBeenCalledTimes(4);
 });
+
+function stubContext() {
+  const g = {
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+    measureText: (t: string) => ({ width: t.length * 10 }),
+    fillText: vi.fn(),
+    font: '',
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    g as unknown as CanvasRenderingContext2D,
+  );
+  return g;
+}
+
+test('a disposed caption stops redrawing on loadingdone and frees its texture', () => {
+  const fonts = fakeFonts();
+  const g = stubContext();
+  const caption = new CaptionSprite(1);
+  caption.set({ name: 'Aki', text: 'hi', final: true });
+  const texture = (caption.sprite.material as { map: { dispose(): void } }).map;
+  const disposeTexture = vi.spyOn(texture, 'dispose');
+  caption.dispose();
+  expect(disposeTexture).toHaveBeenCalledTimes(1);
+  g.fillText.mockClear();
+  fonts.done();
+  expect(g.fillText).not.toHaveBeenCalled();
+});
+
+test('a caption set while the font is already loaded is drawn again once the load resolves', async () => {
+  fakeFonts();
+  const g = stubContext();
+  const caption = new CaptionSprite(1);
+  caption.set({ name: 'Aki', text: 'hi', final: false });
+  expect(g.fillText).toHaveBeenCalledTimes(2);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(g.fillText.mock.calls.length).toBeGreaterThan(2);
+});
