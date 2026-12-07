@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vite-plus/test';
-import type { AuthClient } from './auth-client';
+import type { SignInClient } from './auth-client';
 import { createSignInApi } from './sign-in';
 
 function fakeClient(passkey: () => Promise<unknown>) {
   const calls: string[] = [];
   const client = {
     signIn: { passkey: async () => (calls.push('passkey'), passkey()) },
-    signOut: async () => void calls.push('signOut'),
-  } as unknown as AuthClient;
+    signOut: async () => (calls.push('signOut'), { error: null }),
+  } as unknown as SignInClient;
   return { client, calls };
 }
 

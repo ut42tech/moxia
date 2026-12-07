@@ -1,4 +1,3 @@
-import { oauthProviderClient } from '@better-auth/oauth-provider/client';
 import { passkeyClient } from '@better-auth/passkey/client';
 import { deviceAuthorizationClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
@@ -59,7 +58,7 @@ function api(handler: Handler) {
   };
   const client = createAuthClient({
     baseURL: 'https://auth.test',
-    plugins: [passkeyClient(), deviceAuthorizationClient(), oauthProviderClient()],
+    plugins: [passkeyClient(), deviceAuthorizationClient()],
     fetchOptions: { customFetchImpl },
   });
   return createDeviceApprovalApi(client);

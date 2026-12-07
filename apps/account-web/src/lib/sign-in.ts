@@ -1,4 +1,4 @@
-import { type AuthClient, authClient } from './auth-client';
+import { type SignInClient, signInClient } from './auth-client';
 
 export type SignInOutcome = { ok: true; redirectTo: string } | { ok: false; message: string };
 
@@ -26,12 +26,14 @@ function isWebUrl(value: unknown): value is string {
   }
 }
 
-export function createSignInApi(client: AuthClient = authClient): SignInApi {
-  async function signOut() {
+export function createSignInApi(client: SignInClient = signInClient): SignInApi {
+  async function signOut(): Promise<boolean> {
     try {
-      await client.signOut();
+      // The result carries the error; a failed sign-out leaves the session on this browser.
+      const { error } = await client.signOut();
+      return !error;
     } catch {
-      // Nothing to end, or auth unreachable.
+      return false;
     }
   }
 
@@ -54,7 +56,8 @@ export function createSignInApi(client: AuthClient = authClient): SignInApi {
       } catch {
         // Falls through to the failure.
       }
-      await signOut();
+      // Resolves only once the session is gone: a session that could not be ended is a failure.
+      if (!(await signOut())) return { ok: false, message: 'サインアウトできませんでした' };
       return outcome;
     },
   };
