@@ -20,7 +20,7 @@ test('an invited user creates a passkey and signs mr-web in with it', async ({ b
   const authPage = await context.newPage();
   const passkeys = await Passkeys.attach(context, authPage);
 
-  const inviteUrl = await invite(origins, localOperatorToken(), who);
+  const { inviteUrl } = await invite(origins, localOperatorToken(), who);
   await createPasskey(authPage, inviteUrl);
   expect(await passkeys.list()).toHaveLength(1);
 

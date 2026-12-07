@@ -63,7 +63,7 @@ test('set up production test accounts and rooms', async ({ browser }) => {
       const name = `E2E ${key.toUpperCase()}`;
       let inviteUrl: string;
       try {
-        inviteUrl = await invite(origins, operatorToken, { email, name });
+        ({ inviteUrl } = await invite(origins, operatorToken, { email, name }));
       } catch (error) {
         if (String(error).includes(' 409 ')) {
           throw new Error(

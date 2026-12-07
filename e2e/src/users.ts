@@ -3,14 +3,7 @@ import { createPasskey, invite, localOperatorToken } from './invite';
 import { Passkeys } from './passkey';
 import { signIn } from './sign-in';
 import { countDeviceRequests } from './device-limit';
-import {
-  importedSignCount,
-  readState,
-  withSignCount,
-  writeState,
-  type Account,
-  type ProductionState,
-} from './state';
+import { importedSignCount, readState, withSignCount, writeState, type Account } from './state';
 import type { Origins, TargetName } from './target';
 import { installEmulator } from './xr';
 import { welcomedRoom } from './rooms';
@@ -44,58 +37,92 @@ export async function newUserContext(browser: Browser, origins: Origins, name: s
   return { context, authPage, passkeys, deviceRequests };
 }
 
-async function freshUser(browser: Browser, origins: Origins, name: string, email: string) {
-  const { context, authPage, passkeys, deviceRequests } = await newUserContext(
-    browser,
-    origins,
-    name,
-  );
+async function freshUser(
+  browser: Browser,
+  origins: Origins,
+  name: string,
+  email: string,
+): Promise<User> {
+  const user = await registeredUser(browser, origins, { email, name });
   try {
-    await createPasskey(authPage, await invite(origins, localOperatorToken(), { email, name }));
-    const page = await signIn(context, origins, authPage, name);
-    return { name, context, page, passkeys, deviceRequests };
+    const page = await signIn(user.context, origins, user.authPage, name);
+    return { ...user, page };
   } catch (error) {
-    await context.close();
+    await user.context.close();
     throw error;
   }
 }
 
+/** A context whose authenticator page holds one passkey; nothing is signed in yet. */
+export type Authenticated = {
+  name: string;
+  context: BrowserContext;
+  authPage: Page;
+  passkeys: Passkeys;
+  deviceRequests: () => number;
+};
+
 /**
- * Signs a production test account in with its stored passkey. The authenticator counts each
- * use and the server refuses a count that does not grow, so the new count is saved right
- * after the attempt, whether or not the sign-in succeeded.
+ * Loads a production test account's stored passkey into a new context and runs `use` with it.
+ * The authenticator counts each use and the server refuses a count that does not grow, so the
+ * new count is saved right after `use`, whether or not it succeeded. The context is closed
+ * when `use` fails; otherwise it is the caller's.
  */
-async function storedUser(
+export async function withStoredPasskey<T>(
   browser: Browser,
   origins: Origins,
-  state: ProductionState,
   key: 'a' | 'b',
-): Promise<User> {
-  const account: Account = state.accounts[key];
-  const { context, authPage, passkeys, deviceRequests } = await newUserContext(
-    browser,
-    origins,
-    account.name,
-  );
-  // Production pages have no XR emulator of their own (see xr.ts).
-  await installEmulator(context);
+  use: (user: Authenticated) => Promise<T>,
+): Promise<T> {
+  const account: Account = (await readState()).accounts[key];
+  const user = { name: account.name, ...(await newUserContext(browser, origins, account.name)) };
   const { credential } = account;
-  await passkeys.add({
+  await user.passkeys.add({
     ...credential,
     signCount: importedSignCount(credential.signCount, Date.now()),
   });
-  let signedIn = false;
+  let done = false;
   try {
-    const page = await signIn(context, origins, authPage, account.name);
-    signedIn = true;
-    return { name: account.name, context, page, passkeys, deviceRequests };
+    const result = await use(user);
+    done = true;
+    return result;
   } finally {
-    // Read the count before closing a failed sign-in's context: the authenticator goes with it.
-    const [used] = await passkeys.list();
+    // Read the count before closing a failed context: the authenticator goes with it.
+    const [used] = await user.passkeys.list();
     if (used !== undefined) {
       await writeState(withSignCount(await readState(), key, used.signCount));
     }
-    if (!signedIn) await context.close();
+    if (!done) await user.context.close();
+  }
+}
+
+/** Signs a production test account in to mr-web with its stored passkey. */
+async function storedUser(browser: Browser, origins: Origins, key: 'a' | 'b'): Promise<User> {
+  return withStoredPasskey(browser, origins, key, async (user) => {
+    // Production pages have no XR emulator of their own (see xr.ts).
+    await installEmulator(user.context);
+    const page = await signIn(user.context, origins, user.authPage, user.name);
+    return { ...user, page };
+  });
+}
+
+/**
+ * Locally: invites someone fresh and creates their passkey in a new context, without signing
+ * anything in (no `/device` approvals, which auth rate-limits).
+ */
+export async function registeredUser(
+  browser: Browser,
+  origins: Origins,
+  who: { email: string; name: string },
+): Promise<Authenticated & { userId: string }> {
+  const user = { name: who.name, ...(await newUserContext(browser, origins, who.name)) };
+  try {
+    const { userId, inviteUrl } = await invite(origins, localOperatorToken(), who);
+    await createPasskey(user.authPage, inviteUrl);
+    return { ...user, userId };
+  } catch (error) {
+    await user.context.close();
+    throw error;
   }
 }
 
@@ -108,8 +135,8 @@ export async function signedInPair(
 ): Promise<Fixture> {
   if (target === 'production') {
     const state = await readState();
-    const a = await storedUser(browser, origins, state, 'a');
-    const b = await storedUser(browser, origins, state, 'b').catch(async (error: unknown) => {
+    const a = await storedUser(browser, origins, 'a');
+    const b = await storedUser(browser, origins, 'b').catch(async (error: unknown) => {
       await a.context.close();
       throw error;
     });
