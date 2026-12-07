@@ -13,8 +13,11 @@ Moxia looks different on every device today: the web pages use each system's own
 pages, its panels in mixed reality, screenshots and figures look like one product. The
 typeface is **LINE Seed JP** (Japanese and Latin in one family).
 
-UIKit cannot show Japanese today, so its labels are English (ADR 0030). With LINE Seed in
-UIKit, the labels can become Japanese too.
+UIKit's labels stay English (they appear in slides and demos for an international
+conference); text people and agents write, such as summaries, stays Japanese. This work
+changes only the typeface. Making the UI bilingual (Japanese and English) is a later task;
+the generated UIKit atlas already covers whatever characters the strings use, so it needs
+no font work then.
 
 ## Goals
 
@@ -23,8 +26,8 @@ UIKit, the labels can become Japanese too.
 2. **Canvas text** (names above heads, caption sprites) uses LINE Seed JP and is redrawn
    once the font has loaded, so it never stays in a fallback font.
 3. **UIKit** uses LINE Seed for every label. Its font atlas holds exactly the characters
-   UIKit can show: printable ASCII plus every character in the UI strings. The UI strings
-   become Japanese.
+   UIKit can show: printable ASCII plus every character in the UI strings. The labels stay
+   English (decided 2026-12-08); a later i18n task adds Japanese.
 4. The font files are served by Moxia itself (no third-party font host), with the SIL Open
    Font License next to them.
 
@@ -93,15 +96,15 @@ The user chose **B** on 2026-12-08.
   against the plugin being bypassed. The scene sets `fontFamilies` once on each UIKit root,
   and the `.uikitml` styles use that family. (Revised 2026-12-08: the user asked that new
   characters never need a manual step.)
-- **UI strings in Japanese.** `ui-strings.ts` and the `.uikitml` placeholder text become
-  Japanese; the end-to-end tests that find UIKit text by label follow them.
+- **UI strings stay English** (user, 2026-12-08). i18n (Japanese and English) is a later
+  task; the atlas follows the strings automatically then.
 - **License.** `OFL.txt` (LY Corporation) beside the font source file and served with the
   generated atlases and the web fonts.
 
 ## Testing
 
 - Unit: the charset test above; `canvas-font` waits for the font and asks for a redraw.
-- End-to-end: existing tests pass with Japanese labels; one screenshot of the window, a
+- End-to-end: existing tests pass; one screenshot of the window, a
   shared panel, a name above a head and a caption in the emulator, compared by eye once.
 - On the Quest: the window and panels in LINE Seed, no placeholder glyphs, frame rate as
   before.

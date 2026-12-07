@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Web pages, HTML in the scene, canvas text and UIKit all use LINE Seed JP; UIKit labels become Japanese, with an atlas the build generates from the UI strings.
+**Goal:** Web pages, HTML in the scene, canvas text and UIKit all use LINE Seed JP, with a UIKit atlas the build generates from the UI strings. UIKit labels stay English (user, 2026-12-08); i18n is a later task.
 
 **Architecture:** `packages/ui` serves LINE Seed JP web fonts (Fontsource unicode-range WOFF2, weights 400/700) to every React app and to HTML panels. Canvas text waits for the font through one module. A Vite plugin in mr-web collects the characters UIKit can show and generates an MSDF atlas per weight in dev and build, cached by the charset's hash; the scene gives it to every UIKit root as `fontFamilies`.
 
@@ -18,7 +18,7 @@
 - One MSDF texture page per weight (UIKit throws otherwise).
 - No manual step when a label changes: dev reload and `vp build` regenerate; atlases are not committed.
 - OFL 1.1 text (© LY Corporation) beside the font source file and served with the fonts.
-- UI copy in UIKit becomes Japanese; text a person or an agent writes stays in HTML/canvas.
+- UIKit labels stay English (user, 2026-12-08); text a person or an agent writes stays in HTML/canvas.
 - Every task ends with `pnpm check && pnpm test` green for the packages it touches.
 
 ## Review Focus
@@ -76,15 +76,12 @@
 - [ ] **Step 1:** Implement: set `fontFamilies` on each UIKit root when its document is ready; markup uses `font-family: line-seed`.
 - [ ] **Step 2:** `pnpm --filter @moxia/mr-web test`, then local `pnpm e2e` (all pass, still English labels at this point). **Commit** `feat(mr-web): UIKit in LINE Seed`.
 
-### Task 6: Japanese UI strings
+### Task 6: Verify in the browser (labels stay English)
 
-**Files:** Modify `apps/mr-web/src/scene/ui-strings.ts` (Japanese copy, short enough for the current layouts), `public/ui/*.uikitml` placeholder text, e2e tests that locate UIKit text (import the strings from `ui-strings.ts` instead of literals where they do).
-
-- [ ] **Step 1:** Translate; keep `ui-strings.ts` the only place copy lives.
-- [ ] **Step 2:** `pnpm test` (coverage test passes after the dev regenerate), local `pnpm e2e`, and emulator screenshots of the window (each page), a shared panel with its confirmation card, the palm button, a name above a head and a caption — saved for the PR. **Commit** `feat(mr-web): Japanese labels in UIKit`.
+- [ ] Local `pnpm e2e` (all pass), and emulator screenshots of the window (each page), a shared panel with its confirmation card, the palm button, a name above a head and a caption — saved for the PR; check that no placeholder glyphs appear and the HTML panels repaint in LINE Seed after a late font load.
 
 ### Task 7: Docs
 
-**Files:** Create `docs/adr/0032-line-seed-typeface.md` (typeface, web delivery, canvas, the generated UIKit atlas, license); modify ADR 0030 (UIKit labels are Japanese now; dynamic text still HTML), spec 0010 (Japanese labels), `apps/mr-web/AGENTS.md` (how the atlas is generated and where), `README.md` if it lists fonts.
+**Files:** Create `docs/adr/0032-line-seed-typeface.md` (typeface, web delivery, canvas, the generated UIKit atlas, license; labels stay English, i18n later); modify ADR 0030 (UIKit can now show any character its strings use; labels stay English until i18n), `apps/mr-web/AGENTS.md` (how the atlas is generated and where), `README.md` if it lists fonts.
 
 - [ ] Write; `pnpm check`. **Commit** `docs: LINE Seed everywhere (ADR 0032)`.
