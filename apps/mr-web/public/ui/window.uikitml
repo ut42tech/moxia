@@ -280,6 +280,11 @@
     background-color: #e8590c;
   }
 
+  .switch {
+    margin-top: 12px;
+    align-self: flex-start;
+  }
+
   .note {
     color: #e8590c;
     font-size: 18px;
@@ -507,6 +512,9 @@
         <div class="meter">
           <div id="level" class="level"></div>
           <div id="threshold" class="threshold"></div>
+        </div>
+        <div id="head-markers" class="action switch">
+          <span id="head-markers-label" class="label">Head markers: off</span>
         </div>
       </div>
     </div>

@@ -24,6 +24,7 @@ import { htmlPanelsOf } from './room-globals';
 import { UserWindowSystem } from './user-window';
 import { PalmButtonSystem } from './palm-button';
 import { WindowRecall } from './window-recall';
+import { HeadMarkers } from './head-markers';
 import { WindowReport } from './window-report';
 import { TestObjectSystem } from './test-object';
 import { showStatus } from './status-view';
@@ -118,6 +119,7 @@ export async function startScene(
   world.globals.mic = mic;
   world.globals.userWindow = windowReport;
   world.globals.windowRecall = new WindowRecall();
+  world.globals.headMarkers = new HeadMarkers();
   // Spec 0007: real things hide the entities marked DepthOccludable, where depth is given.
   world.registerSystem(DepthSensingSystem, {
     configData: { enableDepthTexture: true, enableOcclusion: true, useFloat32: true },

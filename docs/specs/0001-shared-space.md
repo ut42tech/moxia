@@ -19,8 +19,10 @@ agents placed in the room) builds on this common coordinate space.
 3. Public content of the Moxia room is placed in the shared space's coordinates, so every
    co-located participant sees it at the same physical spot. The UUID is used only for
    coordinates; it does not choose the Moxia room.
-4. Each user sees a marker at the head of every other participant, and one shared test
-   object. Any user can grab and move the test object; the others see it move.
+4. Each user sees every other participant's name just above their head, and one shared test
+   object. The people themselves are in the room, so nothing covers their face: the head
+   marker (a head with a nose, for checking the alignment) shows only when switched on from
+   the window's Status page, on that headset only. Any user can grab and move the test object; the others see it move.
 5. A headset that enters after others first gets a temporary space of its own. When the
    browser replaces it with the others' space, the client becomes aligned; it stays in the
    same Moxia room and then sees the content where the others see it. The first headset

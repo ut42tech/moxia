@@ -29,6 +29,7 @@ import { SharedPicture } from './shared-picture';
 import { UI } from './ui-strings';
 import { facing } from './window-placement';
 import { PX_PER_M } from './window-size';
+import { addBackPlate } from './back-plate';
 
 /** UIKit's unit is 1 cm; this makes one unit one CSS px of the drawn HTML, as the window. */
 const SCALE = 100 / PX_PER_M;
@@ -278,6 +279,12 @@ class SpacePanel {
     // As the window: nothing takes a touch or a grab by default, the buttons take a finger,
     // the bar only a grab, and no press reaches GrabSystem's handle on the panel's object.
     const root = this.element(document, 'root');
+    this.cleanups.push(
+      addBackPlate(
+        this.element(document, 'root') as unknown as Object3D,
+        this.element(document, 'frame'),
+      ),
+    );
     root.setProperties({ pointerEventsType: { deny: ['touch', 'grab'] } });
     for (const id of this.buttons()) {
       this.element(document, id).setProperties({ pointerEventsType: { deny: 'grab' } });
