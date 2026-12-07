@@ -1,5 +1,13 @@
+import { TouchPointer } from '@iwsdk/core';
 import { describe, expect, test } from 'vite-plus/test';
-import { GrabFirst, hideCursors, turnOffRays } from './pointers';
+import {
+  applyPressHysteresis,
+  GrabFirst,
+  hideCursors,
+  PRESS_RADIUS_M,
+  RELEASE_RADIUS_M,
+  turnOffRays,
+} from './pointers';
 
 describe('turnOffRays', () => {
   test('turns off both hands’ rays, in every session', () => {
@@ -101,5 +109,61 @@ describe('hideCursors', () => {
     });
     hideCursors({ xr: { multiPointers: { left: hand('left'), right: {} } } });
     expect(removed).toEqual(['left']);
+  });
+});
+
+describe('applyPressHysteresis', () => {
+  test('pins the IWSDK internals it relies on', () => {
+    // If IWSDK renames these, the hysteresis would silently stop: fail here instead.
+    const origin = { indexTipSpaces: { left: {}, right: {} } };
+    const { pointer } = new TouchPointer({} as never, origin as never, 'left');
+    expect((pointer.options as { downRadius?: number }).downRadius).toBe(PRESS_RADIUS_M);
+    expect(pointer.getButtonsDown()).toBeInstanceOf(Set);
+  });
+
+  /** A touch pointer that decides down and up the way @pmndrs/pointer-events does. */
+  function hand() {
+    const down = new Set<number>();
+    const events: string[] = [];
+    const pointer = {
+      options: { downRadius: PRESS_RADIUS_M as number | undefined },
+      getButtonsDown: () => down,
+    };
+    const input = {
+      xr: { multiPointers: { left: { getPointer: () => pointer }, right: hand0() } },
+    };
+    function hand0() {
+      return {
+        getPointer: () => ({ options: {}, getButtonsDown: () => new Set<number>() }),
+      };
+    }
+    /** One frame: our update, then the pointer's own check at this fingertip distance. */
+    const frame = (distanceCm: number) => {
+      applyPressHysteresis(input);
+      const isDown = distanceCm / 100 <= pointer.options.downRadius!;
+      if (isDown === down.has(0)) return;
+      if (isDown) down.add(0);
+      else down.delete(0);
+      events.push(isDown ? 'down' : 'up');
+    };
+    return { frame, events };
+  }
+
+  test('one tap is one press: jitter near 2 cm does not release; 4 cm does', () => {
+    const { frame, events } = hand();
+    for (const cm of [5, 1.9, 2.5, 1.8, 2.6, 3.9, 2.1]) frame(cm);
+    expect(events).toEqual(['down']);
+    frame(4.1);
+    expect(events).toEqual(['down', 'up']);
+  });
+
+  test('after a release a new press needs 2 cm again', () => {
+    const { frame, events } = hand();
+    for (const cm of [1.9, 4.5, 3, 2.5, 1.9]) frame(cm);
+    expect(events).toEqual(['down', 'up', 'down']);
+  });
+
+  test('the release radius is wider than the press radius', () => {
+    expect(RELEASE_RADIUS_M).toBeGreaterThan(PRESS_RADIUS_M);
   });
 });
