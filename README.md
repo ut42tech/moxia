@@ -40,35 +40,36 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 
 ## Stack
 
-| Part                | Choice                                                               | Decision                                                                                                             |
-| ------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Client              | IWSDK on WebXR, in Quest Browser                                     | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                                                               |
-| Co-location         | Quest Browser Shared Spaces (experimental)                           | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md)                                                          |
-| Backend             | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2              | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                                                                   |
-| Repository          | pnpm monorepo: `apps/`, `services/`, `packages/`                     | [ADR 0005](docs/adr/0005-monorepo-layout.md)                                                                         |
-| Toolchain           | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                      | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                                                                     |
-| Models              | AI SDK through Cloudflare AI Gateway                                 | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)                                                        |
-| Protocol            | Zod schemas, exported as JSON Schema                                 | [ADR 0008](docs/adr/0008-protocol-zod.md)                                                                            |
-| Speech to text      | Deepgram Nova-3 (Japanese) from Deepgram's API, streamed by the room | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md), [ADR 0026](docs/adr/0026-speech-from-deepgram-api.md)   |
-| Live state and data | Durable Objects for rooms and agents; D1 for everything kept         | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)                                                      |
-| CI/CD               | GitHub Actions for checks, Workers Builds for deploys                | [ADR 0011](docs/adr/0011-ci-cd.md)                                                                                   |
-| Long jobs           | Workflows started by agents (images, writing memories)               | [ADR 0013](docs/adr/0013-background-work-workflows.md)                                                               |
-| Realtime            | One WebSocket per client to its room; no voice relay co-located      | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                                                              |
-| Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI      | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                                                           |
-| Sign-in             | Better Auth in its own Worker; passkeys and device codes             | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md)                                                       |
-| Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect    | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md)                                                                |
-| Hosts               | Each service on its own host; apps are static files                  | [ADR 0016](docs/adr/0016-service-hosts.md)                                                                           |
-| Room ↔ agent        | Durable Object bindings both ways, no open connection                | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                                                                     |
-| Web apps            | React, Tailwind CSS, shadcn/ui for account-web and the console       | [ADR 0019](docs/adr/0019-web-apps-react-tailwind-shadcn.md)                                                          |
-| Models per job      | Jev decides; OpenAI thinks and draws; EmbeddingGemma 2 embeds        | [ADR 0020](docs/adr/0020-models-per-job.md)                                                                          |
-| Cloudflare CLI      | `cf` and `cloudflare.config.ts`                                      | [ADR 0021](docs/adr/0021-cloudflare-cli-cf.md)                                                                       |
-| mr-web pages        | React pages before mixed reality; shared UI in `packages/ui`         | [ADR 0022](docs/adr/0022-mr-web-flat-pages-react.md)                                                                 |
-| Domain              | `app.`, `api.` and `auth.moxia.dev`                                  | [ADR 0023](docs/adr/0023-moxia-dev-domain.md)                                                                        |
-| Databases           | One D1 database per writing service                                  | [ADR 0024](docs/adr/0024-d1-per-writing-service.md)                                                                  |
-| End-to-end tests    | Playwright with virtual passkeys, locally and in production          | [ADR 0025](docs/adr/0025-end-to-end-tests.md)                                                                        |
-| Panels in MR        | UIKit for what is operated; HTML-in-Canvas only draws text           | [ADR 0027](docs/adr/0027-html-panels-with-html-in-canvas.md), [ADR 0030](docs/adr/0030-uikit-operates-html-draws.md) |
-| Agent outputs       | What an agent makes is kept in the agent's scope                     | [ADR 0028](docs/adr/0028-agent-outputs-in-the-agents-scope.md)                                                       |
-| Input in MR         | No rays: press with a fingertip, grab with a pinch                   | [ADR 0029](docs/adr/0029-no-rays-in-immersive-sessions.md)                                                           |
+| Part                | Choice                                                                | Decision                                                                                                             |
+| ------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Client              | IWSDK on WebXR, in Quest Browser                                      | [ADR 0001](docs/adr/0001-use-iwsdk.md)                                                                               |
+| Co-location         | Quest Browser Shared Spaces (experimental)                            | [ADR 0003](docs/adr/0003-shared-space-via-quest-browser.md)                                                          |
+| Backend             | Cloudflare Workers, Durable Objects, Agents SDK, D1, R2               | [ADR 0004](docs/adr/0004-backend-on-cloudflare.md)                                                                   |
+| Repository          | pnpm monorepo: `apps/`, `services/`, `packages/`                      | [ADR 0005](docs/adr/0005-monorepo-layout.md)                                                                         |
+| Toolchain           | Vite+ (Vite, Vitest, Oxlint, Oxfmt), TypeScript                       | [ADR 0006](docs/adr/0006-toolchain-vite-plus.md)                                                                     |
+| Models              | AI SDK through Cloudflare AI Gateway                                  | [ADR 0007](docs/adr/0007-ai-sdk-and-cloudflare-ai-gateway.md)                                                        |
+| Protocol            | Zod schemas, exported as JSON Schema                                  | [ADR 0008](docs/adr/0008-protocol-zod.md)                                                                            |
+| Speech to text      | Deepgram Nova-3 (Japanese) from Deepgram's API, streamed by the room  | [ADR 0009](docs/adr/0009-speech-to-text-deepgram-nova-3.md), [ADR 0026](docs/adr/0026-speech-from-deepgram-api.md)   |
+| Live state and data | Durable Objects for rooms and agents; D1 for everything kept          | [ADR 0010](docs/adr/0010-durable-objects-and-data-placement.md)                                                      |
+| CI/CD               | GitHub Actions for checks, Workers Builds for deploys                 | [ADR 0011](docs/adr/0011-ci-cd.md)                                                                                   |
+| Long jobs           | Workflows started by agents (images, writing memories)                | [ADR 0013](docs/adr/0013-background-work-workflows.md)                                                               |
+| Realtime            | One WebSocket per client to its room; no voice relay co-located       | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                                                              |
+| Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI       | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                                                           |
+| Sign-in             | Better Auth in its own Worker; passkeys and device codes              | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md)                                                       |
+| Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect     | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md)                                                                |
+| Hosts               | Each service on its own host; apps are static files                   | [ADR 0016](docs/adr/0016-service-hosts.md)                                                                           |
+| Room ↔ agent        | Durable Object bindings both ways, no open connection                 | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                                                                     |
+| Web apps            | React, Tailwind CSS, shadcn/ui for account-web and the console        | [ADR 0019](docs/adr/0019-web-apps-react-tailwind-shadcn.md)                                                          |
+| Models per job      | Jev decides; OpenAI thinks and draws; EmbeddingGemma 2 embeds         | [ADR 0020](docs/adr/0020-models-per-job.md)                                                                          |
+| Cloudflare CLI      | `cf` and `cloudflare.config.ts`                                       | [ADR 0021](docs/adr/0021-cloudflare-cli-cf.md)                                                                       |
+| mr-web pages        | React pages before mixed reality; shared UI in `packages/ui`          | [ADR 0022](docs/adr/0022-mr-web-flat-pages-react.md)                                                                 |
+| Domain              | `app.`, `api.` and `auth.moxia.dev`                                   | [ADR 0023](docs/adr/0023-moxia-dev-domain.md)                                                                        |
+| Databases           | One D1 database per writing service                                   | [ADR 0024](docs/adr/0024-d1-per-writing-service.md)                                                                  |
+| End-to-end tests    | Playwright with virtual passkeys, locally and in production           | [ADR 0025](docs/adr/0025-end-to-end-tests.md)                                                                        |
+| Panels in MR        | UIKit for what is operated; HTML-in-Canvas only draws text            | [ADR 0027](docs/adr/0027-html-panels-with-html-in-canvas.md), [ADR 0030](docs/adr/0030-uikit-operates-html-draws.md) |
+| Typeface            | LINE Seed JP on the web and in MR; UIKit atlas generated by the build | [ADR 0032](docs/adr/0032-line-seed-typeface.md)                                                                      |
+| Agent outputs       | What an agent makes is kept in the agent's scope                      | [ADR 0028](docs/adr/0028-agent-outputs-in-the-agents-scope.md)                                                       |
+| Input in MR         | No rays: press with a fingertip, grab with a pinch                    | [ADR 0029](docs/adr/0029-no-rays-in-immersive-sessions.md)                                                           |
 
 ## Infrastructure
 
