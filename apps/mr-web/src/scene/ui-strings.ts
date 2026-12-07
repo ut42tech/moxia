@@ -2,9 +2,8 @@ import type { MicState } from '../speech/mic-controller';
 import type { Page } from './window-content';
 
 /**
- * Every text UIKit shows, in one place. English for now: UIKit's font has no Japanese
- * glyphs (ADR 0030). When it does, these become Japanese here and nowhere else. Text drawn
- * as HTML is Japanese already.
+ * The labels UIKit draws. They come from here and from the status texts in
+ * `room/panel-text.ts`; both feed the LINE Seed atlas the build generates (ADR 0032). English until the i18n task. Text drawn as HTML is Japanese already.
  */
 export const UI = {
   pages: {

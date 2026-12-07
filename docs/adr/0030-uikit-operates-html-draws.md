@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Related: ADR 0027 (HTML panels, amended), ADR 0029 (no rays), spec 0009
+- Related: ADR 0027 (HTML panels, amended), ADR 0029 (no rays), ADR 0032 (typeface), spec 0009
 
 ## Context
 
@@ -18,7 +18,7 @@ canvas's pixels (not its CSS size) to the XR framebuffer, so the drawn image's p
 differs between x and y, and the plane's aspect was taken from that image.
 
 UIKit already does layout, input (touch, grab, ray, mouse), clipping and scrolling. Its
-`Image` takes a three `Texture`. It has no Japanese glyphs, and no Markdown or images.
+`Image` takes a three `Texture`. Its bundled font has no Japanese glyphs, and it has no Markdown or images.
 
 ## Decision
 
@@ -38,7 +38,8 @@ UIKit already does layout, input (touch, grab, ray, mouse), clipping and scrolli
 
 - HTML input by our own synthesis of DOM events from touch points: hand-written, and against
   the rule's point.
-- Everything UIKit: no Japanese glyphs, no Markdown or images.
+- Everything UIKit: no Markdown or images, and text from people and agents is open-ended
+  while a UIKit font atlas has to be built from known characters.
 - UIKit controls around a separate HTML plane scrolled with `scrollTop`: two layouts to keep
   in step, and every scroll step repaints the HTML.
 
@@ -48,6 +49,14 @@ UIKit already does layout, input (touch, grab, ray, mouse), clipping and scrolli
 - A text taller than 4096 CSS px is cut off.
 - UIKit's scroll container drag-scrolls on any non-mouse pointer and would take a grab, so
   windows set it to take no pointers and scroll it from buttons.
+
+## Amendment (2026-12-08, ADR 0032)
+
+UIKit now draws in LINE Seed JP, with an atlas the build generates from the characters its
+strings use, so UIKit can show any character those strings contain, Japanese included. Labels
+stay English for now; Japanese and English come later. The rule above is unchanged: what is
+operated is UIKit, and what people or agents write is HTML, because its text is not known at
+build time.
 
 ## Revisit when
 

@@ -202,6 +202,21 @@ public/ui/             *.uikitml — runtime-loaded panels
 No barrel `index.ts` files. Keep component declarations free of system, DOM and
 renderer imports; systems import the declarations, never the reverse.
 
+## UIKit font
+
+UIKit draws in LINE Seed JP (ADR 0032) from MSDF atlases the build generates, not from a
+file in the repo: `build/uikit-font/` (a Vite plugin) writes `.uikit-font/line-seed-{400,700}.json`
+(git-ignored), served at `/fonts/uikit/`, and `src/scene/uikit-fonts.ts` sets them on each
+UIKit root (UIKitML's `font-family` cannot name them).
+
+- Labels live in `src/scene/ui-strings.ts`; the atlas holds ASCII plus the characters of that
+  file and of `public/ui/*.uikitml`. Edit a string and the atlas regenerates (in dev too); no
+  manual step. A character LINE Seed lacks, or an atlas over one page, fails the build.
+- Glyph size and the page are `ATLAS_OPTIONS` in `build/uikit-font/atlas.ts` (`fontSize`,
+  `textureSize`, `fieldRange`, `padding`). If the page overflows, enlarge `textureSize` or
+  lower `fontSize`; changing them regenerates the atlas.
+- Labels are English for now; i18n (ja/en) comes later and needs no font work.
+
 ## Conventions
 
 - Systems use queries, never manually tracked entity arrays.

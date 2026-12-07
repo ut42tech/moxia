@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { lineSeedFonts } from '@moxia/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -12,6 +13,7 @@ export default defineConfig({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    lineSeedFonts(),
     mkcert(),
   ],
   resolve: {

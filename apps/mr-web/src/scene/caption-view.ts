@@ -18,6 +18,7 @@ export class CaptionViewSystem extends createSystem({}) {
     const fresh = link.freshHeads();
     for (const [id, view] of this.views) {
       if (!link.heads.has(id)) {
+        view.caption.dispose();
         view.entity.dispose();
         this.views.delete(id);
       }

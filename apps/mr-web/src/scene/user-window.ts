@@ -16,7 +16,8 @@ import { HandleStore } from '@pmndrs/handle';
 import { createElement } from 'react';
 import type { Texture } from 'three';
 import { type HtmlContent, type PanelRender, renderInto } from '../html-panel';
-import { linkStatus, panelText } from '../room/room-status';
+import { panelText } from '../room/panel-text';
+import { linkStatus } from '../room/room-status';
 import { levelFraction } from '../speech/level-meter';
 import { GATE } from '../speech/voice-gate';
 import { CaptionsPage } from './captions-page';
@@ -37,6 +38,7 @@ import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
 import { Thumbnails } from './thumbnails';
 import { UI } from './ui-strings';
+import { UIKIT_FONT } from './uikit-fonts';
 import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
 import { facing, windowPlacement } from './window-placement';
@@ -229,6 +231,7 @@ export class UserWindowSystem extends createSystem({}) {
       addBackPlate(this.element<Object3D>(document, 'root'), this.element(document, 'window')),
     );
     root.setProperties({
+      ...UIKIT_FONT,
       anchorX: 'left',
       anchorY: 'top',
       pointerEventsType: { deny: ['touch', 'grab'] },

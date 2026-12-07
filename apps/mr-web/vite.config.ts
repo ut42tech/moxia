@@ -8,14 +8,25 @@
 import { iwsdkDev } from '@iwsdk/vite-plugin-dev';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { lineSeedFonts, preloadLineSeed } from '@moxia/ui/vite';
 import { defineConfig } from 'vite-plus';
 import mkcert from 'vite-plugin-mkcert';
+import { uikitFont } from './build/uikit-font/plugin';
 
 export default defineConfig({
   // mkcert last: one local root CA signs every dev origin (mr-web, api, auth), so a headset
   // trusts all of them once the root is installed. React and Tailwind are for the flat
-  // pages before mixed reality (ADR 0022).
-  plugins: [iwsdkDev(), react(), tailwindcss(), mkcert()],
+  // pages before mixed reality (ADR 0022). uikitFont generates UIKit's LINE Seed atlas from the
+  // UI strings.
+  plugins: [
+    iwsdkDev(),
+    react(),
+    tailwindcss(),
+    lineSeedFonts(),
+    preloadLineSeed(),
+    uikitFont(),
+    mkcert(),
+  ],
   server: { host: '0.0.0.0', port: 8081, strictPort: true, open: false },
   build: {
     outDir: 'dist',
