@@ -39,6 +39,13 @@ describe('ConsoleHome', () => {
     await vi.waitFor(() => expect(beginSignIn).toHaveBeenCalledWith('/'));
   });
 
+  it('shows the not-operator page when me() is forbidden', async () => {
+    vi.mocked(accessToken).mockReturnValue('tok');
+    api({ ok: false, error: 'forbidden' });
+    render(<ConsoleHome />);
+    expect(await screen.findByRole('button', { name: 'サインアウト' })).toBeTruthy();
+  });
+
   it('shows the not-operator page with sign-out without account:list', async () => {
     const user = userEvent.setup();
     vi.mocked(accessToken).mockReturnValue('tok');

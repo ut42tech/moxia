@@ -160,6 +160,76 @@ describe('invite', () => {
   });
 });
 
+describe('confirmation card', () => {
+  async function open(api = fakeApi()) {
+    const user = userEvent.setup();
+    setup(api);
+    const bob = (await screen.findByText('Bob')).closest('li')!;
+    await user.click(within(bob).getByRole('button', { name: '運営者にする' }));
+    return { user, api };
+  }
+
+  it('starts with focus inside the card', async () => {
+    await open();
+    expect(screen.getByRole('dialog', { hidden: true }).contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
+  it('does not submit the invite form while open', async () => {
+    const { user, api } = await open();
+    const form = screen.getByLabelText('表示名', { selector: 'input' }).closest('form')!;
+    expect(form.closest('[inert]')).not.toBeNull();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await user.keyboard('{Enter}');
+    expect(api.invite).not.toHaveBeenCalled();
+  });
+
+  it('cancels on Escape without calling setRole', async () => {
+    const { user, api } = await open();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
+    expect(api.setRole).not.toHaveBeenCalled();
+  });
+});
+
+describe('error copy', () => {
+  it('says so when the link cannot be copied', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('navigator', {
+      clipboard: {
+        writeText: vi.fn(async () => {
+          throw new Error('denied');
+        }),
+      },
+    });
+    setup();
+    await screen.findByText('Alice');
+    await user.type(screen.getByLabelText('表示名'), 'Eve');
+    await user.type(screen.getByLabelText('メールアドレス'), 'eve@example.com');
+    await user.click(screen.getByRole('button', { name: '招待リンクを作る' }));
+    await user.click(await screen.findByRole('button', { name: 'リンクをコピー' }));
+    expect(await screen.findByText('コピーできませんでした')).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['not-found', 'アカウントが見つかりません'],
+    ['invalid', '変更できませんでした'],
+  ])('role change %s shows its own copy', async (error, text) => {
+    const user = userEvent.setup();
+    setup(fakeApi({ setRole: vi.fn(async () => ({ ok: false, error })) }));
+    const bob = (await screen.findByText('Bob')).closest('li')!;
+    await user.click(within(bob).getByRole('button', { name: '運営者にする' }));
+    await user.click(
+      within(screen.getByRole('dialog', { hidden: true })).getByRole('button', {
+        name: '運営者にする',
+      }),
+    );
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+});
+
 describe('roles', () => {
   it('asks first and calls setRole only on confirm', async () => {
     const user = userEvent.setup();

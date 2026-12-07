@@ -15,15 +15,12 @@ type Stored = { token: string; expiresAt: number };
 // A token this close to expiry is treated as expired, so a request does not race it.
 const EXPIRY_MARGIN_MS = 30_000;
 
-// Only a path on this origin: starts with one slash, not `//` (a protocol-relative URL) and not
-// `/\` (browsers treat a backslash as a slash).
+// Only a path on this origin. Browsers drop ASCII tab, newline and CR from a URL and treat a
+// backslash as a slash, so `//`, `/\`, `/<tab>/` and the like all point at another host.
 function safeReturnTo(value: unknown): string {
-  return typeof value === 'string' &&
-    value.startsWith('/') &&
-    !value.startsWith('//') &&
-    !value.startsWith('/\\')
-    ? value
-    : '/';
+  if (typeof value !== 'string' || !value.startsWith('/')) return '/';
+  const second = value.replace(/[\t\n\r]/g, '').charAt(1);
+  return second === '/' || second === '\\' ? '/' : value;
 }
 
 function config() {

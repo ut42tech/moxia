@@ -27,6 +27,7 @@ export type OperatorError =
   | 'has-passkey'
   | 'last-operator'
   | 'not-registered'
+  | 'not-found'
   | 'invalid'
   | 'failed';
 
@@ -37,6 +38,7 @@ const BASE = '/api/operator';
 function errorOf(status: number, body: unknown): OperatorError {
   if (status === 401) return 'unauthorized';
   if (status === 403) return 'forbidden';
+  if (status === 404) return 'not-found';
   const code = (body as { error?: unknown } | null)?.error;
   if (status === 409) {
     if (code === 'has_passkey') return 'has-passkey';

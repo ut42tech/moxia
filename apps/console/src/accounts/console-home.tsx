@@ -33,6 +33,8 @@ export function ConsoleHome() {
       if (!live) return;
       if (result.ok) setState({ kind: 'ready', me: result.value });
       else if (result.error === 'unauthorized') signIn();
+      else if (result.error === 'forbidden')
+        setState({ kind: 'ready', me: { userId: null, name: null, permissions: {} } });
       else setState({ kind: 'failed' });
     });
     return () => {

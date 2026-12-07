@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Button } from '@moxia/ui/components/button';
 import {
   Card,
@@ -24,20 +25,44 @@ export function ConfirmCard({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    // showModal makes the rest of the page inert; focus starts on the safe choice.
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+    cancelButton.current?.focus();
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background p-6">
-      <Card role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-sm">
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-background p-6 backdrop:bg-background"
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          onCancel();
+        }
+      }}
+    >
+      <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>
+          <Button ref={cancelButton} variant="outline" onClick={onCancel}>
             キャンセル
           </Button>
           <Button onClick={onConfirm}>{action}</Button>
         </CardContent>
       </Card>
-    </div>
+    </dialog>
   );
 }

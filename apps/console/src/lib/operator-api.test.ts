@@ -47,6 +47,7 @@ describe('operatorApi', () => {
   it.each([
     [401, {}, 'unauthorized'],
     [403, {}, 'forbidden'],
+    [404, {}, 'not-found'],
     [409, { error: 'has_passkey' }, 'has-passkey'],
     [409, { error: 'last_operator' }, 'last-operator'],
     [409, { error: 'not_registered' }, 'not-registered'],

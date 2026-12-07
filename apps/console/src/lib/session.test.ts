@@ -121,17 +121,21 @@ describe('completeSignIn', () => {
 });
 
 describe('returnTo', () => {
-  it.each(['//evil.test/x', '/\\evil.test', 'https://evil.test', 'rooms'])(
-    'falls back to / for %s',
-    async (bad) => {
-      const url = await begin(bad);
-      vi.stubGlobal('fetch', tokenResponse());
-      const result = await completeSignIn(
-        new URL(`${ORIGIN}/callback?code=abc&state=${url.searchParams.get('state')}`),
-      );
-      expect(result).toEqual({ returnTo: '/' });
-    },
-  );
+  it.each([
+    '//evil.test/x',
+    '/\\evil.test',
+    '/\t/evil.test',
+    '/\n\\evil.test',
+    'https://evil.test',
+    'rooms',
+  ])('falls back to / for %s', async (bad) => {
+    const url = await begin(bad);
+    vi.stubGlobal('fetch', tokenResponse());
+    const result = await completeSignIn(
+      new URL(`${ORIGIN}/callback?code=abc&state=${url.searchParams.get('state')}`),
+    );
+    expect(result).toEqual({ returnTo: '/' });
+  });
 });
 
 describe('accessToken', () => {
