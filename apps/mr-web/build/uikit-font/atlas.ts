@@ -2,13 +2,13 @@
  * An MSDF atlas in the BMFont JSON UIKit reads, made in Node with msdfgen's WebAssembly build
  * from `@zappar/msdf-generator`. That package's own entry needs a browser (a worker, a canvas),
  * so this drives its WebAssembly module directly with the same layout and JSON as its
- * generator, and adds what a build needs: a single-page check and a PNG encoder.
+ * generator, and adds what a build needs: a single-page check and the PNG (`pngjs`, since Node has no canvas).
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { crc32, deflateSync } from 'node:zlib';
+import { PNG } from 'pngjs';
 
 // The package exports its .wasm file but neither its package.json nor the module that loads
 // the .wasm; both are found from the .wasm's path.
@@ -107,7 +107,7 @@ export function packGlyphs(
     if (box.width > width || y + box.height > height) {
       throw new Error(
         `UIKit atlas needs ${boxes.length} glyphs and does not fit one ${width}×${height} page; ` +
-          'raise textureSize or lower fontSize',
+          'raise textureSize or lower fontSize in ATLAS_OPTIONS (apps/mr-web/build/uikit-font/atlas.ts)',
       );
     }
     places.push({ x, y });
@@ -264,7 +264,7 @@ function render(font: MsdfFont, chars: string[], options: AtlasOptions): BMFont 
   }
 
   return {
-    pages: [`data:image/png;base64,${encodePng(pixels, pageWidth, pageHeight).toString('base64')}`],
+    pages: [`data:image/png;base64,${encodePng(pixels, pageWidth, pageHeight)}`],
     chars: chars_,
     info: {
       face: properties.name,
@@ -297,31 +297,9 @@ function render(font: MsdfFont, chars: string[], options: AtlasOptions): BMFont 
   };
 }
 
-/** An 8-bit RGBA PNG (no canvas in Node). */
-function encodePng(rgba: Uint8Array, width: number, height: number): Buffer {
-  const stride = width * 4;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let row = 0; row < height; row++) {
-    // Each scanline starts with its filter type, 0 (none).
-    raw.set(rgba.subarray(row * stride, (row + 1) * stride), row * (stride + 1) + 1);
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 6, 0, 0, 0], 8); // bit depth 8, colour type RGBA, deflate, no filter, no interlace
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const typeAndData = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(typeAndData));
-  return Buffer.concat([length, typeAndData, crc]);
+/** An 8-bit RGBA PNG as base64. */
+function encodePng(rgba: Uint8Array, width: number, height: number): string {
+  const png = new PNG({ width, height });
+  png.data = Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+  return PNG.sync.write(png).toString('base64');
 }

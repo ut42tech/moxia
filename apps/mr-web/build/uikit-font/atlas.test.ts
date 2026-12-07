@@ -26,7 +26,7 @@ describe('packGlyphs', () => {
   test('fails when the glyphs do not fit one page', () => {
     const boxes = Array.from({ length: 10 }, () => ({ width: 40, height: 40 }));
     expect(() => packGlyphs(boxes, [100, 100], 4)).toThrow(
-      'UIKit atlas needs 10 glyphs and does not fit one 100×100 page; raise textureSize or lower fontSize',
+      'UIKit atlas needs 10 glyphs and does not fit one 100×100 page; raise textureSize or lower fontSize in ATLAS_OPTIONS (apps/mr-web/build/uikit-font/atlas.ts)',
     );
   });
 });

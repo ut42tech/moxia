@@ -80,4 +80,37 @@ describe('uikitFont', () => {
       'UIKit atlas needs 999 glyphs',
     );
   });
+
+  test('answers dev requests with why generation failed, and the server stays up', async () => {
+    const plugin = uikitFont({
+      generate: async () => {
+        throw new Error('no glyph for X');
+      },
+    });
+    const used: { path: string; handler: (...args: any[]) => void }[] = [];
+    const server = {
+      middlewares: {
+        use: (path: string, handler: (...args: any[]) => void) => used.push({ path, handler }),
+      },
+      watcher: { add: () => {}, on: () => {} },
+    };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    (plugin.configResolved as (config: unknown) => void)({ root, command: 'serve' });
+    await (plugin.buildStart as () => Promise<void>).call({});
+    (plugin.configureServer as (server: unknown) => void)(server);
+    log.mockRestore();
+
+    const res = { statusCode: 200, headers: {} as Record<string, string>, body: '' } as {
+      statusCode: number;
+      headers: Record<string, string>;
+      body: string;
+      setHeader?: (name: string, value: string) => void;
+      end?: (body: string) => void;
+    };
+    res.setHeader = (name, value) => (res.headers[name] = value);
+    res.end = (body) => (res.body = body);
+    used[0]!.handler({ url: '/line-seed-400.json' }, res, () => {});
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toContain('no glyph for X');
+  });
 });

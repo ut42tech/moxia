@@ -21,11 +21,11 @@ export const OUT_DIR = '.uikit-font';
 /** Where the page fetches them: `/fonts/uikit/` in dev and in `dist/`. */
 const PUBLIC_DIR = 'fonts/uikit';
 
-/** Bumped when the code below changes what it generates. */
-const OUTPUT_VERSION = 1;
-
 const UI_STRINGS = 'src/scene/ui-strings.ts';
 const UIKITML_DIR = 'public/ui';
+
+/** The generator's own source: a change to it invalidates the cache without a version bump. */
+const SOURCES = ['atlas.ts', 'charset.ts', 'plugin.ts'];
 
 type Generate = typeof generateAtlas;
 
@@ -55,8 +55,9 @@ export async function ensureAtlases(options: {
   );
 
   const hash = createHash('sha256');
-  hash.update(JSON.stringify({ charset, GENERATOR_VERSION, OUTPUT_VERSION, ATLAS_OPTIONS }));
+  hash.update(JSON.stringify({ charset, GENERATOR_VERSION, ATLAS_OPTIONS }));
   for (const [, data] of fonts) hash.update(data);
+  for (const file of SOURCES) hash.update(readFileSync(new URL(file, import.meta.url)));
   const key = hash.digest('hex');
 
   const hashFile = join(outDir, 'hash');
@@ -99,10 +100,22 @@ export function uikitFont(options: { generate?: Generate } = {}): Plugin {
   let config: Pick<ResolvedConfig, 'root' | 'command'>;
   // One generation at a time: a save during a generation queues the next one.
   let pending: Promise<boolean> = Promise.resolve(false);
+  // Why the last generation failed, for the dev server's answers; cleared by a good one.
+  let failure: string | undefined;
   const ensure = () => {
     pending = pending
       .catch(() => false)
-      .then(() => ensureAtlases({ root: config.root, ...options }));
+      .then(() => ensureAtlases({ root: config.root, ...options }))
+      .then(
+        (generated) => {
+          failure = undefined;
+          return generated;
+        },
+        (error: unknown) => {
+          failure = error instanceof Error ? error.message : String(error);
+          throw error;
+        },
+      );
     return pending;
   };
 
@@ -112,15 +125,27 @@ export function uikitFont(options: { generate?: Generate } = {}): Plugin {
       config = resolved;
     },
     async buildStart() {
-      await ensure();
+      // A build stops on the error; the dev server stays up and answers requests with it.
+      if (config.command === 'build') await ensure();
+      else await ensure().catch((error: unknown) => console.error(`[uikit-font] ${String(error)}`));
     },
     configureServer(server) {
       const outDir = join(config.root, OUT_DIR);
       server.middlewares.use(`/${PUBLIC_DIR}`, (req, res, next) => {
         const name = basename(req.url?.split('?')[0] ?? '');
         if (ATLAS_FILES.includes(name)) {
+          const file = join(outDir, name);
+          if (failure !== undefined || !existsSync(file)) {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end(
+              `[uikit-font] ${name} is not available: ${failure ?? 'it was not generated'}. ` +
+                'Fix the cause, then save a UI string or a .uikitml file to regenerate.',
+            );
+            return;
+          }
           res.setHeader('Content-Type', 'application/json');
-          res.end(readFileSync(join(outDir, name)));
+          res.end(readFileSync(file));
         } else if (name === 'OFL.txt') {
           res.setHeader('Content-Type', 'text/plain; charset=utf-8');
           res.end(readFileSync(new URL('OFL.txt', FONTS)));
