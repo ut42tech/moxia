@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { createAuth } from './auth';
 import { InviteStore } from './invites';
+import { isOperatorToken } from './operator-auth';
 
 /** What the operator sends to invite someone. The address is compared lowercased. */
 const InviteRequest = z.object({
@@ -9,25 +10,14 @@ const InviteRequest = z.object({
   name: z.string().trim().min(1).max(64),
 });
 
-async function sha256(text: string): Promise<ArrayBuffer> {
-  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-}
-
-/**
- * Whether the request carries the operator token: null when the Worker has no usable token,
- * so the route is refused whatever the request sends. Env types the secret as a string, but
- * it is undefined when it was never set.
- */
+/** Whether the request carries the operator token; null when the Worker has none. */
 async function hasOperatorToken(
   env: Env,
   authorization: string | undefined,
 ): Promise<boolean | null> {
-  const expected: unknown = env.OPERATOR_TOKEN;
-  if (typeof expected !== 'string' || expected.length < 32) return null;
   const given = /^Bearer (.+)$/u.exec(authorization ?? '')?.[1];
-  if (given === undefined) return false;
-  // Comparing digests keeps the lengths equal, which timingSafeEqual requires.
-  return crypto.subtle.timingSafeEqual(await sha256(given), await sha256(expected));
+  const usable = await isOperatorToken(env, given ?? '');
+  return usable === null ? null : given !== undefined && usable;
 }
 
 async function hasPasskey(db: D1Database, userId: string): Promise<boolean> {
