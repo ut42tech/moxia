@@ -120,7 +120,42 @@ describe('completeSignIn', () => {
   });
 });
 
+describe('returnTo', () => {
+  it.each(['//evil.test/x', 'https://evil.test', 'rooms'])(
+    'falls back to / for %s',
+    async (bad) => {
+      const url = await begin(bad);
+      vi.stubGlobal('fetch', tokenResponse());
+      const result = await completeSignIn(
+        new URL(`${ORIGIN}/callback?code=abc&state=${url.searchParams.get('state')}`),
+      );
+      expect(result).toEqual({ returnTo: '/' });
+    },
+  );
+});
+
 describe('accessToken', () => {
+  it('treats a malformed stored entry as signed out', () => {
+    sessionStorage.setItem('console.token', '{"token":1}');
+    expect(accessToken()).toBeNull();
+    sessionStorage.setItem('console.token', 'not json');
+    expect(accessToken()).toBeNull();
+  });
+
+  it('treats a token within 30 s of expiry as expired', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T00:00:00Z'));
+    const url = await begin();
+    vi.stubGlobal('fetch', tokenResponse());
+    await completeSignIn(
+      new URL(`${ORIGIN}/callback?code=abc&state=${url.searchParams.get('state')}`),
+    );
+    vi.setSystemTime(new Date('2026-12-08T00:59:29Z'));
+    expect(accessToken()).toBe('jwt.token');
+    vi.setSystemTime(new Date('2026-12-08T00:59:31Z'));
+    expect(accessToken()).toBeNull();
+  });
+
   it('is null when there is no token, and after expiry', async () => {
     expect(accessToken()).toBeNull();
     vi.useFakeTimers();

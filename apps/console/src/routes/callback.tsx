@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { completeSignIn } from '@/lib/session';
+import { beginSignIn, completeSignIn } from '@/lib/session';
 
 function Callback() {
   const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -13,12 +13,25 @@ function Callback() {
     started.current = true;
     completeSignIn(new URL(location.href)).then(
       ({ returnTo }) => navigate({ to: returnTo, replace: true }),
-      (e: unknown) => setError(e instanceof Error ? e.message : 'Sign-in failed'),
+      () => {
+        // Drop the code and state from the address bar.
+        history.replaceState(null, '', '/callback');
+        setFailed(true);
+      },
     );
   }, [navigate]);
 
-  if (error) return <p role="alert">{error}</p>;
-  return <p>Signing in…</p>;
+  if (failed) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <p role="alert">サインインできませんでした</p>
+        <button type="button" className="underline" onClick={() => void beginSignIn('/')}>
+          もう一度サインイン
+        </button>
+      </div>
+    );
+  }
+  return <p>サインインしています…</p>;
 }
 
 export const Route = createFileRoute('/callback')({ component: Callback });

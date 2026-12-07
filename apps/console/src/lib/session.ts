@@ -12,6 +12,16 @@ const TOKEN_KEY = 'console.token';
 type Pending = { state: string; verifier: string; returnTo: string };
 type Stored = { token: string; expiresAt: number };
 
+// A token this close to expiry is treated as expired, so a request does not race it.
+const EXPIRY_MARGIN_MS = 30_000;
+
+// Only a path on this origin: starts with one slash, not `//` (a protocol-relative URL).
+function safeReturnTo(value: unknown): string {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+    ? value
+    : '/';
+}
+
 function config() {
   return {
     authOrigin: import.meta.env.VITE_AUTH_ORIGIN as string,
@@ -51,7 +61,7 @@ function readJson<T>(key: string): T | null {
 export async function beginSignIn(returnTo = '/'): Promise<void> {
   const { resource, redirectUri } = config();
   const verifier = randomString(32); // 43 characters
-  const pending: Pending = { state: randomString(16), verifier, returnTo };
+  const pending: Pending = { state: randomString(16), verifier, returnTo: safeReturnTo(returnTo) };
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 
   const url = new URL(endpoint('authorize'));
@@ -101,12 +111,19 @@ export async function completeSignIn(url: URL): Promise<{ returnTo: string }> {
     expiresAt: Date.now() + body.expires_in * 1000,
   };
   sessionStorage.setItem(TOKEN_KEY, JSON.stringify(stored));
-  return { returnTo: pending.returnTo };
+  return { returnTo: safeReturnTo(pending.returnTo) };
 }
 
 export function accessToken(): string | null {
   const stored = readJson<Stored>(TOKEN_KEY);
-  if (!stored || Date.now() >= stored.expiresAt) return null;
+  if (
+    !stored ||
+    typeof stored.token !== 'string' ||
+    typeof stored.expiresAt !== 'number' ||
+    Date.now() >= stored.expiresAt - EXPIRY_MARGIN_MS
+  ) {
+    return null;
+  }
   return stored.token;
 }
 

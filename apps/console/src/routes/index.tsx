@@ -1,14 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { accessToken, beginSignIn } from '@/lib/session';
 
 // Placeholder: the operator page replaces this once it is built on the new API.
 function Home() {
   const signedIn = accessToken() !== null;
+  const started = useRef(false);
   useEffect(() => {
-    if (!signedIn) void beginSignIn('/');
+    // One redirect: StrictMode runs effects twice in development.
+    if (signedIn || started.current) return;
+    started.current = true;
+    void beginSignIn('/');
   }, [signedIn]);
-  return <p>{signedIn ? 'Signed in.' : 'Redirecting to sign in…'}</p>;
+  return <p>{signedIn ? 'サインイン済みです' : 'サインインに移動しています…'}</p>;
 }
 
 export const Route = createFileRoute('/')({ component: Home });
