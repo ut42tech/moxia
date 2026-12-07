@@ -57,7 +57,13 @@ export function operatorAuth(): MiddlewareHandler<OperatorEnv> {
       ({ sub } = await verifyAccessTokenRequest(requestToResourceInput(c.req.raw), {
         // The issuer the OAuth server signs with: the jwt plugin sets none, so Better Auth's
         // base URL with its base path (https://auth.moxia.dev/api/auth).
-        verifyOptions: { issuer: ctx.baseURL, audience: c.env.OPERATOR_RESOURCE },
+        // Only what the jwt plugin signs with (EdDSA, its default), and an expiry is required.
+        verifyOptions: {
+          issuer: ctx.baseURL,
+          audience: c.env.OPERATOR_RESOURCE,
+          algorithms: ['EdDSA'],
+          requiredClaims: ['exp'],
+        },
         ...getLocalJwksSource(ctx, c.req.raw),
       }));
     } catch (error) {
@@ -66,6 +72,14 @@ export function operatorAuth(): MiddlewareHandler<OperatorEnv> {
       throw error;
     }
     if (typeof sub !== 'string' || sub.length === 0) {
+      return c.json({ error: 'unauthorized' }, 401);
+    }
+    // A valid token outlives a ban, so look the user up now.
+    const user = (await ctx.internalAdapter.findUserById(sub)) as {
+      banned?: boolean | null;
+      banExpires?: Date | null;
+    } | null;
+    if (user?.banned && !(user.banExpires && user.banExpires.getTime() <= Date.now())) {
       return c.json({ error: 'unauthorized' }, 401);
     }
     c.set('principal', { kind: 'user', userId: sub });
@@ -84,26 +98,35 @@ interface AdminApi {
 }
 
 /**
- * After `operatorAuth`: the machine may do anything; a user needs the permission in their
- * role now. A valid token only says who the user is, since any signed-in user can get one.
+ * Whether the caller holds the permission: the machine always; a user by their role now. A
+ * valid token only says who the user is, since any signed-in user can get one.
  */
+export async function hasPermission(
+  env: Env,
+  principal: Principal,
+  permission: Permission,
+): Promise<boolean> {
+  if (principal.kind === 'machine') return true;
+  try {
+    // Body only: with headers the endpoint would check the request's session instead.
+    const api = createAuth(env).api as unknown as AdminApi;
+    const result = await api.userHasPermission({
+      body: { userId: principal.userId, permissions: permission },
+    });
+    return result.success === true;
+  } catch (error) {
+    // The user is gone.
+    if (!isAPIError(error)) throw error;
+    return false;
+  }
+}
+
+/** After `operatorAuth`: 403 unless the caller holds the permission. */
 export function requirePermission(permission: Permission): MiddlewareHandler<OperatorEnv> {
   return async (c, next) => {
-    const principal = c.get('principal');
-    if (principal.kind === 'machine') return next();
-    let allowed = false;
-    try {
-      // Body only: with headers the endpoint would check the request's session instead.
-      const api = createAuth(c.env).api as unknown as AdminApi;
-      const result = await api.userHasPermission({
-        body: { userId: principal.userId, permissions: permission },
-      });
-      allowed = result.success === true;
-    } catch (error) {
-      // The user is gone.
-      if (!isAPIError(error)) throw error;
+    if (!(await hasPermission(c.env, c.get('principal'), permission))) {
+      return c.json({ error: 'forbidden' }, 403);
     }
-    if (!allowed) return c.json({ error: 'forbidden' }, 403);
     return next();
   };
 }

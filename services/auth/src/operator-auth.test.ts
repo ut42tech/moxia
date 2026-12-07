@@ -151,6 +151,24 @@ describe('operatorAuth', () => {
     expect((await call('/who', `Bearer ${forged}`)).status).toBe(401);
   });
 
+  test('a token from another issuer is 401', async () => {
+    const token = await signedJwt({
+      iss: 'https://evil.example/api/auth',
+      sub: userId,
+      aud: env.OPERATOR_RESOURCE,
+      exp: now() + 60,
+    });
+    expect((await call('/who', `Bearer ${token}`)).status).toBe(401);
+  });
+
+  test('a banned user is 401 even with a valid token', async () => {
+    const id = await createUser('user', 'Banned');
+    const { access_token: token } = await consoleTokens(id);
+    expect((await call('/who', `Bearer ${token}`)).status).toBe(200);
+    await env.DB.prepare('update "user" set "banned" = 1 where "id" = ?').bind(id).run();
+    expect((await call('/who', `Bearer ${token}`)).status).toBe(401);
+  });
+
   test('a device sign-in session token is 401', async () => {
     const { token } = await createSession(userId);
     expect((await call('/who', `Bearer ${token}`)).status).toBe(401);
@@ -165,6 +183,14 @@ describe('requirePermission', () => {
   test('an operator passes', async () => {
     const res = await call('/list', `Bearer ${operatorTokens.access_token}`);
     expect(res.status).toBe(200);
+  });
+
+  test('a user demoted after the token was issued is 403', async () => {
+    const id = await createUser('operator', 'Demoted');
+    const { access_token: token } = await consoleTokens(id);
+    expect((await call('/list', `Bearer ${token}`)).status).toBe(200);
+    await env.DB.prepare(`update "user" set "role" = 'user' where "id" = ?`).bind(id).run();
+    expect((await call('/list', `Bearer ${token}`)).status).toBe(403);
   });
 
   test('the machine passes', async () => {

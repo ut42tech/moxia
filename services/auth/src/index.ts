@@ -4,6 +4,7 @@ import { createAuth } from './auth';
 import { removeExpired } from './cleanup';
 import { inviteRoutes } from './invite-routes';
 import { oauthCors, oauthCorsPaths } from './oauth-cors';
+import { operatorRoutes } from './operator-routes';
 import { allowedOrigins } from './origins';
 
 // Better Auth with passkeys and device sign-in, no passwords (ADR 0012), and invites: the
@@ -36,6 +37,7 @@ app.use('/api/auth/*', async (c, next) => {
 });
 app.on(['GET', 'POST'], '/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw));
 app.route('/', inviteRoutes);
+app.route('/', operatorRoutes);
 
 export default {
   fetch: app.fetch,
