@@ -1,0 +1,6 @@
+# TanStack Router plugin scratch space (it writes routeTree.gen.ts through here)
+.tanstack/
+
+# Per-mode values, no secrets (the root .gitignore ignores .env.*)
+!.env.development
+!.env.production
