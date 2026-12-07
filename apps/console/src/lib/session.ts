@@ -15,9 +15,13 @@ type Stored = { token: string; expiresAt: number };
 // A token this close to expiry is treated as expired, so a request does not race it.
 const EXPIRY_MARGIN_MS = 30_000;
 
-// Only a path on this origin: starts with one slash, not `//` (a protocol-relative URL).
+// Only a path on this origin: starts with one slash, not `//` (a protocol-relative URL) and not
+// `/\` (browsers treat a backslash as a slash).
 function safeReturnTo(value: unknown): string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+  return typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\')
     ? value
     : '/';
 }

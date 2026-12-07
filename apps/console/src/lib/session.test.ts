@@ -121,7 +121,7 @@ describe('completeSignIn', () => {
 });
 
 describe('returnTo', () => {
-  it.each(['//evil.test/x', 'https://evil.test', 'rooms'])(
+  it.each(['//evil.test/x', '/\\evil.test', 'https://evil.test', 'rooms'])(
     'falls back to / for %s',
     async (bad) => {
       const url = await begin(bad);
