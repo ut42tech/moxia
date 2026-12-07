@@ -24,7 +24,7 @@ afterEach(() => {
 
 async function begin(returnTo?: string) {
   await beginSignIn(returnTo);
-  return new URL(assign.mock.calls[0][0] as string);
+  return new URL(String(assign.mock.calls[0]?.[0]));
 }
 
 function tokenResponse(body: object = { access_token: 'jwt.token', expires_in: 3600 }) {
