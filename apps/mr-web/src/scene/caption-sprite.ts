@@ -1,4 +1,5 @@
 import { CanvasTexture, Sprite, SpriteMaterial } from '@iwsdk/core';
+import { canvasFont, onFontsLoaded, whenFontReady } from './canvas-font';
 
 const WIDTH = 1024;
 const HEIGHT = 256;
@@ -28,14 +29,15 @@ function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[
 
 /**
  * A caption drawn on a canvas (spec 0005): the speaker's name and what they say. A sprite
- * always faces the viewer. Canvas text uses the system's fonts, so Japanese shows, which the
- * panel's UIKit font cannot.
+ * always faces the viewer. Canvas text is LINE Seed JP, so Japanese shows, which the
+ * panel's UIKit font cannot; it is drawn again when the font has loaded.
  */
 export class CaptionSprite {
   readonly sprite: Sprite;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: CanvasTexture;
   private shown = '';
+  private current: { name: string; text: string; final: boolean } | null = null;
 
   /** `widthMetres` is the sprite's width in the scene. */
   constructor(widthMetres: number) {
@@ -52,6 +54,8 @@ export class CaptionSprite {
     // Sprite.raycast needs `raycaster.camera`, which the pointers do not set, and the
     // exception it throws inside a frame stops the render loop.
     this.sprite.pointerEvents = 'none';
+    // Canvas text does not wait for the font: draw again once it has loaded.
+    onFontsLoaded(() => this.draw());
   }
 
   /** Shows a caption, or hides the sprite for null. Redraws only when something changed. */
@@ -59,7 +63,17 @@ export class CaptionSprite {
     const key = caption === null ? '' : `${caption.name}\n${caption.text}\n${caption.final}`;
     if (key === this.shown) return;
     this.shown = key;
+    this.current = caption;
     this.sprite.visible = caption !== null;
+    if (caption === null) return;
+    this.draw();
+    // Starts the download; `loadingdone` then draws again.
+    void whenFontReady(canvasFont(700, NAME_PX), caption.name);
+    void whenFontReady(canvasFont(caption.final ? 700 : 400, TEXT_PX), caption.text);
+  }
+
+  private draw(): void {
+    const caption = this.current;
     if (caption === null) return;
     const g = this.canvas.getContext('2d');
     if (g === null) return;
@@ -70,10 +84,10 @@ export class CaptionSprite {
     g.fill();
     g.textBaseline = 'top';
     g.fillStyle = '#f5d90a';
-    g.font = `600 ${NAME_PX}px sans-serif`;
+    g.font = canvasFont(700, NAME_PX);
     g.fillText(caption.name, PADDING, PADDING, WIDTH - PADDING * 2);
     g.fillStyle = caption.final ? '#ffffff' : '#c9cbd1';
-    g.font = `${caption.final ? 600 : 400} ${TEXT_PX}px sans-serif`;
+    g.font = canvasFont(caption.final ? 700 : 400, TEXT_PX);
     const lines = wrap(g, caption.text, WIDTH - PADDING * 2);
     lines.forEach((line, i) =>
       g.fillText(line, PADDING, PADDING + NAME_PX + 14 + i * (TEXT_PX + 8)),

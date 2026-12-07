@@ -14,6 +14,7 @@ import {
 } from '@iwsdk/core';
 import type { Pose } from '@moxia/protocol';
 import { HeadSender } from '../room/head-sender';
+import { canvasFont, whenFontReady } from './canvas-font';
 import { headMarkersOf, roomLinkOf } from './room-globals';
 
 /**
@@ -37,17 +38,25 @@ function nameLabel(name: string): Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
-  const g = canvas.getContext('2d');
-  if (g !== null) {
+  const texture = new CanvasTexture(canvas);
+  const font = canvasFont(700, 32);
+  const draw = (): void => {
+    const g = canvas.getContext('2d');
+    if (g === null) return;
+    g.clearRect(0, 0, 256, 64);
     g.fillStyle = 'rgba(0,0,0,0.6)';
     g.fillRect(0, 0, 256, 64);
     g.fillStyle = '#fff';
-    g.font = '32px sans-serif';
+    g.font = font;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(name, 128, 32, 240);
-  }
-  const label = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas) }));
+    texture.needsUpdate = true;
+  };
+  draw();
+  // Canvas text does not wait for the font: draw again once it has loaded.
+  void whenFontReady(font, name).then(draw);
+  const label = new Sprite(new SpriteMaterial({ map: texture }));
   // Small and clear of the hair: a name above the person, not over their face.
   label.scale.set(0.16, 0.04, 1);
   label.position.y = 0.22;
