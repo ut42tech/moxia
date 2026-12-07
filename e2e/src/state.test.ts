@@ -24,8 +24,8 @@ const credential = (id: string, signCount: number) => ({
 const state: ProductionState = {
   version: 1,
   accounts: {
-    a: { email: 'e2e-a@moxia.dev', name: 'E2E A', credential: credential('YQ==', 3) },
-    b: { email: 'e2e-b@moxia.dev', name: 'E2E B', credential: credential('Yg==', 5) },
+    a: { email: 'e2e-a@moxia.dev', name: 'E2E_A', credential: credential('YQ==', 3) },
+    b: { email: 'e2e-b@moxia.dev', name: 'E2E_B', credential: credential('Yg==', 5) },
   },
   rooms: {
     first: '00000000-0000-4000-8000-000000000001',

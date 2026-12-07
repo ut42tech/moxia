@@ -42,8 +42,8 @@ test('set up production test accounts and rooms', async ({ browser }) => {
   const suffix = process.env.E2E_SUFFIX ?? '';
 
   const users = {
-    a: await newUserContext(browser, origins, 'E2E A'),
-    b: await newUserContext(browser, origins, 'E2E B'),
+    a: await newUserContext(browser, origins, 'E2E_A'),
+    b: await newUserContext(browser, origins, 'E2E_B'),
   };
   try {
     for (const key of ['a', 'b'] as const) {
@@ -60,7 +60,7 @@ test('set up production test accounts and rooms', async ({ browser }) => {
       const operatorToken = process.env.OPERATOR_TOKEN;
       if (!operatorToken) throw new Error('set OPERATOR_TOKEN to production’s operator token');
       const email = `e2e-${key}${suffix}@moxia.dev`;
-      const name = `E2E ${key.toUpperCase()}`;
+      const name = `E2E_${key.toUpperCase()}`;
       let inviteUrl: string;
       try {
         ({ inviteUrl } = await invite(origins, operatorToken, { email, name }));
