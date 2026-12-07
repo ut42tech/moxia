@@ -12,6 +12,8 @@ export function authSettings(env: Env): AuthSettings {
     trustedOrigins: allowedOrigins(env),
     secret: env.BETTER_AUTH_SECRET,
     rateLimit: env.ENVIRONMENT !== 'development',
+    consoleOrigin: env.CONSOLE_ORIGIN,
+    operatorResource: env.OPERATOR_RESOURCE,
   };
 }
 

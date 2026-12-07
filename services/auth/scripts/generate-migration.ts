@@ -27,6 +27,8 @@ const settings = {
   trustedOrigins: [],
   secret: 'x'.repeat(32),
   rateLimit: true,
+  consoleOrigin: 'https://localhost',
+  operatorResource: 'https://localhost/api/operator',
 };
 const { compileMigrations } = await getMigrations(
   authOptions(settings, db, inviteRegistration(NO_INVITES)),

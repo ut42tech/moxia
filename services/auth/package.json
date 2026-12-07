@@ -9,11 +9,14 @@
     "types": "cf workers types",
     "db:generate": "node scripts/generate-migration.ts",
     "invite": "NODE_EXTRA_CA_CERTS=$HOME/.vite-plugin-mkcert/rootCA.pem node --env-file-if-exists=.dev.vars scripts/invite.ts",
+    "appoint": "NODE_EXTRA_CA_CERTS=$HOME/.vite-plugin-mkcert/rootCA.pem node --env-file-if-exists=.dev.vars scripts/appoint.ts",
+    "console-client": "NODE_EXTRA_CA_CERTS=$HOME/.vite-plugin-mkcert/rootCA.pem node --env-file-if-exists=.dev.vars scripts/console-client.ts",
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000a0a0 --local --mode development",
     "db:migrate:remote": "cf d1 migrations apply 87f41518-e93c-4fa9-8bca-09b0f6a162ba",
     "deploy": "cf deploy"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.7.28",
     "@better-auth/passkey": "1.7.28",
     "@moxia/protocol": "workspace:*",
     "better-auth": "1.7.28",

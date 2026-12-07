@@ -56,7 +56,7 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 | Realtime            | One WebSocket per client to its room; no voice relay co-located       | [ADR 0014](docs/adr/0014-realtime-websocket-to-room.md)                                                              |
 | Agent memory        | D1 is the record, Vectorize the index, embeddings on Workers AI       | [ADR 0015](docs/adr/0015-agent-memory-d1-and-vectorize.md)                                                           |
 | Sign-in             | Better Auth in its own Worker; passkeys and device codes              | [ADR 0012](docs/adr/0012-auth-service-passkeys-device-flow.md)                                                       |
-| Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect     | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md)                                                                |
+| Sign-in pages       | `apps/account-web` on the auth host; web apps sign in by redirect     | [ADR 0018](docs/adr/0018-account-web-on-auth-host.md), [ADR 0031](docs/adr/0031-console-sign-in-and-operators.md)    |
 | Hosts               | Each service on its own host; apps are static files                   | [ADR 0016](docs/adr/0016-service-hosts.md)                                                                           |
 | Room ↔ agent        | Durable Object bindings both ways, no open connection                 | [ADR 0017](docs/adr/0017-room-agent-bindings.md)                                                                     |
 | Web apps            | React, Tailwind CSS, shadcn/ui for account-web and the console        | [ADR 0019](docs/adr/0019-web-apps-react-tailwind-shadcn.md)                                                          |
@@ -90,6 +90,7 @@ Layout (see [`docs/architecture.md`](docs/architecture.md)):
 | ------------------- | ------------------------------------------------------------------- |
 | `apps/mr-web`       | Co-located MR client (IWSDK)                                        |
 | `apps/account-web`  | Sign-in pages on the auth host (first passkey, device approval)     |
+| `apps/console`      | Operator console: accounts, invites, operators                      |
 | `services/auth`     | Auth Worker (Better Auth): accounts, passkeys, device sign-in       |
 | `services/api`      | Entry Worker (Hono): room list, routes clients to their room        |
 | `services/room`     | Room Durable Object: participants, speech, shared objects, room log |
@@ -124,10 +125,13 @@ the first `pnpm dev` (in `~/.vite-plugin-mkcert/`).
    `@moxia/agent`. The agent's language model is remote even in development, so it needs
    a Cloudflare login.
 2. Run `pnpm dev`. This starts mr-web on `:8081`, api on `:8787` (room and agent run
-   inside it), auth on `:8788`, and account-web on `:8789`. In development, api and auth
+   inside it), auth on `:8788`, account-web on `:8789`, and the console on `:8790`. In development, api and auth
    accept mr-web from `localhost` and from this machine's LAN addresses.
 3. Create a user and print an invite link for their first passkey with
-   `pnpm --filter @moxia/auth invite --email <address> --name <name>`, and open it.
+   `pnpm --filter @moxia/auth invite --email <address> --name <name>`, and open it. After
+   registering, `pnpm --filter @moxia/auth appoint --email <address>` makes that account an
+   operator; `pnpm --filter @moxia/auth console-client` creates the console's OAuth client
+   (run it once locally); then open `https://localhost:8790`.
 4. On the desktop, open `https://localhost:8081`, approve its device code with the
    passkey, and pick a room.
 5. On a headset in developer mode, install `~/.vite-plugin-mkcert/rootCA.pem` as a trusted

@@ -22,6 +22,7 @@ describe('originsFor', () => {
       api: 'https://api.moxia.dev',
       auth: 'https://auth.moxia.dev',
       account: 'https://auth.moxia.dev',
+      console: 'https://console.moxia.dev',
     });
   });
 
@@ -31,6 +32,7 @@ describe('originsFor', () => {
       api: 'https://localhost:8787',
       auth: 'https://localhost:8788',
       account: 'https://localhost:8789',
+      console: 'https://localhost:8790',
     });
   });
 });

@@ -117,5 +117,6 @@ of those. It cannot run a passkey ceremony on its own host either.
       on `auth.moxia.dev`).
 - [x] Through the dev proxy, Better Auth's cookies and passkey registration work on
       `localhost`.
-- [ ] When the console is built: `oauthProvider` with a passkey-only `/sign-in`, no consent
-      screen for first-party clients, and how `api` checks its access tokens.
+- [x] When the console is built: `oauthProvider` with a passkey-only `/sign-in`, no consent
+      screen for first-party clients (2026-12-08, ADR 0031). Checking access tokens in `api`
+      is not needed yet: only `auth`'s operator API takes them.

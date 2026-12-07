@@ -37,7 +37,10 @@ part exists and is wired; features are being added.
   scene imports. Its own `AGENTS.md` covers the parts and the browser API.
 - `apps/account-web/` — React sign-in pages on the auth host (`/invite/$token`: first passkey;
   `/device`: approve a headset's code).
-- `services/auth/` — auth Worker: Better Auth with passkeys and invites, all under `/api/`.
+- `apps/console/` — the operator console (spec 0012, ADR 0031): React, signs in by redirect with
+  OAuth (PKCE) and calls auth's operator API on its own host.
+- `services/auth/` — auth Worker: Better Auth with passkeys, invites, an OAuth server and
+  operator roles, under `/api/` (and `console.moxia.dev/api/operator/*`).
 - `services/api/` — entry Worker (Hono): `/health`, `/rooms/:roomId/connect`.
 - `services/room/` — `Room` Durable Object.
 - `services/agent/` — `UserAgent` Durable Object (Agents SDK).
@@ -57,7 +60,7 @@ names).
 
 - `pnpm install`
 - `pnpm dev` — every dev server: mr-web `:8081`, api `:8787` (with room and agent
-  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth). room's speech to text
+  inside), auth `:8788`, account-web `:8789` (proxies `/api` to auth), console `:8790` (proxies `/api/operator` to auth). room's speech to text
   (spec 0005, ADR 0026) calls Deepgram even in development, with the key in
   `services/api/.dev.vars`; speaking in a room then costs a little.
 - `pnpm test` / `pnpm check` (Worker types, then Oxfmt + Oxlint + type check) / `pnpm fix` /
@@ -78,6 +81,10 @@ names).
 - `pnpm types` — regenerate each Worker's `.cloudflare/types/` from its
   `cloudflare.config.ts` (`cf workers types`). Git-ignored; `pnpm check`, dev and build
   regenerate them.
+- `pnpm --filter @moxia/auth appoint --email <address>` — make an account with a passkey an
+  operator (the first one on a fresh deployment); `pnpm --filter @moxia/auth console-client` —
+  create or update the console's OAuth client row (idempotent; production may need a deploy
+  afterwards, as the row is cached per isolate). Both read `OPERATOR_TOKEN` like `invite`.
 - `pnpm --filter @moxia/auth db:generate` — after changing Better Auth's options
   (`services/auth/src/auth-options.ts`): writes the next SQL migration to
   `services/auth/migrations/`, or says they are up to date.
@@ -116,7 +123,9 @@ names).
   it (for example in a fork). On a fresh account: room with
   `cf deploy --mode bootstrap` (room and agent bind each other), agent, room again, then auth
   and api with `cf deploy --secrets-file <file>` (a new Worker's required secrets go in with
-  its first deploy), then account-web and mr-web. Change one secret later with
+  its first deploy), then account-web, console and mr-web. For the console on a fresh account: apply auth's
+  migration, deploy auth, run `console-client` and `appoint` against it, then build and deploy console from `main`
+  and create its Workers Builds configuration. Change one secret later with
   `cf workers secrets update <NAME> --worker <worker> --type secret_text --text …`.
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.

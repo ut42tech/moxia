@@ -33,6 +33,8 @@ export default defineConfig(({ mode }) => {
       // Only /api/* is auth's; the rest of the host is account-web's (ADR 0018).
       triggers: [
         triggers.fetch({ pattern: 'auth.moxia.dev/api/*', zone: 'moxia.dev' }),
+        // The console's calls, on its own host so they are same-origin there.
+        triggers.fetch({ pattern: 'console.moxia.dev/api/operator/*', zone: 'moxia.dev' }),
         // Removes expired verification, device code and rate-limit rows (03:00 JST).
         triggers.scheduled({ schedule: '0 18 * * *' }),
       ],
@@ -47,9 +49,18 @@ export default defineConfig(({ mode }) => {
         BETTER_AUTH_URL: bindings.text(dev ? 'https://localhost:8789' : 'https://auth.moxia.dev'),
         // Permanent in production: changing it makes every registered passkey unusable.
         PASSKEY_RP_ID: bindings.text(dev ? 'localhost' : 'auth.moxia.dev'),
+        // The operator console. Not in ALLOWED_ORIGINS: it calls only the OAuth endpoints
+        // cross-origin, and its operator API on its own host.
+        CONSOLE_ORIGIN: bindings.text(dev ? 'https://localhost:8790' : 'https://console.moxia.dev'),
+        // The operator API's resource identifier, the `aud` of the console's access tokens.
+        OPERATOR_RESOURCE: bindings.text(
+          dev ? 'https://localhost:8790/api/operator' : 'https://console.moxia.dev/api/operator',
+        ),
         BETTER_AUTH_SECRET: bindings.secret(),
         // Lets `pnpm invite` create invites (POST /api/operator/invites); 32+ characters.
         OPERATOR_TOKEN: bindings.secret(),
+        // Sends invite emails for the console. Locally it only logs them.
+        EMAIL: bindings.sendEmail({ allowedSenderAddresses: ['invite@moxia.dev'] }),
       },
     },
   };
