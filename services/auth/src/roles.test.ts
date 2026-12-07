@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, test } from 'vite-plus/test';
-import { operatorCount, setRole } from './roles';
+import { dismissOperator, operatorCount, setRole } from './roles';
 import { createUser } from './test-tokens';
 
 describe('roles', () => {
@@ -24,5 +24,25 @@ describe('roles', () => {
     expect(await operatorCount(env.DB)).toBe(before + 1);
     await setRole(env, id, 'user');
     expect(await operatorCount(env.DB)).toBe(before);
+  });
+
+  test("dismissOperator's statement matches the schema, and refuses the last operator", async () => {
+    // Pins the table and column names the hand-written statement uses.
+    const id = await createUser('operator');
+    await env.DB.prepare(
+      `update "user" set "role" = 'user' where "role" = 'operator' and "id" != ?`,
+    )
+      .bind(id)
+      .run();
+    expect(await dismissOperator(env.DB, id)).toBe('last_operator');
+    expect(await operatorCount(env.DB)).toBe(1);
+    const other = await createUser('operator');
+    expect(await dismissOperator(env.DB, other)).toBe('dismissed');
+    expect(await dismissOperator(env.DB, other)).toBe('already');
+    const row = await env.DB.prepare('select "role", "updatedAt" from "user" where "id" = ?')
+      .bind(other)
+      .first<{ role: string; updatedAt: string }>();
+    expect(row?.role).toBe('user');
+    expect(new Date(row!.updatedAt).toISOString()).toBe(row!.updatedAt);
   });
 });

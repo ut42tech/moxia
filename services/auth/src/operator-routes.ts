@@ -5,7 +5,7 @@ import { sendInviteEmail } from './invite-email';
 import { InviteStore } from './invites';
 import { hasPermission, operatorAuth, requirePermission, type OperatorEnv } from './operator-auth';
 import { roles, statements, type Permission, type Role } from './permissions';
-import { operatorCount, setRole } from './roles';
+import { dismissOperator, setRole } from './roles';
 
 /** What the operator sends to invite someone. The address is compared lowercased. */
 const InviteRequest = z.object({
@@ -150,12 +150,18 @@ operatorRoutes.post(
 );
 
 operatorRoutes.put('/api/operator/accounts/:userId/role', async (c) => {
+  // Before reading the body: someone who can neither appoint nor dismiss learns nothing.
+  const principal = c.get('principal');
+  const appoint: Permission = { operator: ['appoint'] };
+  const dismiss: Permission = { operator: ['dismiss'] };
+  const canAppoint = await hasPermission(c.env, principal, appoint);
+  const canDismiss = await hasPermission(c.env, principal, dismiss);
+  if (!canAppoint && !canDismiss) return c.json({ error: 'forbidden' }, 403);
+
   const parsed = RoleRequest.safeParse(await c.req.json().catch(() => undefined));
   if (!parsed.success) return c.json({ error: 'invalid_request' }, 400);
   const { role } = parsed.data;
-  const needed: Permission =
-    role === 'operator' ? { operator: ['appoint'] } : { operator: ['dismiss'] };
-  if (!(await hasPermission(c.env, c.get('principal'), needed))) {
+  if (!(role === 'operator' ? canAppoint : canDismiss)) {
     return c.json({ error: 'forbidden' }, 403);
   }
 
@@ -164,15 +170,13 @@ operatorRoutes.put('/api/operator/accounts/:userId/role', async (c) => {
   const user = await internalAdapter.findUserById(userId);
   if (!user) return c.json({ error: 'not_found' }, 404);
 
-  const current = asRole((user as { role?: string | null }).role);
-  if (current !== role) {
-    if (role === 'operator' && !(await hasPasskey(c.env.DB, userId))) {
-      return c.json({ error: 'not_registered' }, 409);
+  if (role === 'operator') {
+    if (asRole((user as { role?: string | null }).role) !== 'operator') {
+      if (!(await hasPasskey(c.env.DB, userId))) return c.json({ error: 'not_registered' }, 409);
+      await setRole(c.env, userId, 'operator');
     }
-    if (role === 'user' && (await operatorCount(c.env.DB)) <= 1) {
-      return c.json({ error: 'last_operator' }, 409);
-    }
-    await setRole(c.env, userId, role);
+  } else if ((await dismissOperator(c.env.DB, userId)) === 'last_operator') {
+    return c.json({ error: 'last_operator' }, 409);
   }
   return c.json({ userId, role });
 });

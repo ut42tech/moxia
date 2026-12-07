@@ -335,6 +335,28 @@ describe('PUT /api/operator/accounts/:userId/role', () => {
     expect(await roleOf(keep)).toBe('operator');
   });
 
+  test('two operators dismissed at the same moment leave exactly one', async () => {
+    const a = await registered('operator');
+    const b = await registered('operator');
+    await env.DB.prepare(
+      `update "user" set "role" = 'user' where "role" = 'operator' and "id" not in (?, ?)`,
+    )
+      .bind(a, b)
+      .run();
+    const results = await Promise.all([
+      put(`/accounts/${a}/role`, { role: 'user' }),
+      put(`/accounts/${b}/role`, { role: 'user' }),
+    ]);
+    expect(results.map((r) => r.status).toSorted()).toEqual([200, 409]);
+    expect(await operators()).toBe(1);
+  });
+
+  test('a bad body from someone who cannot change roles is 403, not 400', async () => {
+    expect((await put(`/accounts/${operatorId}/role`, { role: 'admin' }, userToken)).status).toBe(
+      403,
+    );
+  });
+
   test('an unknown account is 404; a bad body is 400', async () => {
     expect((await put('/accounts/nobody/role', { role: 'user' })).status).toBe(404);
     const id = await registered();
