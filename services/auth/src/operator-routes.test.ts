@@ -347,7 +347,7 @@ describe('PUT /api/operator/accounts/:userId/role', () => {
       put(`/accounts/${a}/role`, { role: 'user' }),
       put(`/accounts/${b}/role`, { role: 'user' }),
     ]);
-    expect(results.map((r) => r.status).toSorted()).toEqual([200, 409]);
+    expect(results.map((r) => r.status).toSorted((x, y) => x - y)).toEqual([200, 409]);
     expect(await operators()).toBe(1);
   });
 
