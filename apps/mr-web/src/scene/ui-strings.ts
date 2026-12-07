@@ -14,6 +14,8 @@ export const UI = {
     status: 'Status',
   } satisfies Record<Page, string>,
   mic: { on: 'Mic on', off: 'Mic off', unavailable: 'No mic' } satisfies Record<MicState, string>,
+  /** The Status page's switch for the head markers (spec 0001). */
+  headMarkers: { on: 'Head markers: on', off: 'Head markers: off' },
   summarize: 'Summarize',
   draw: 'Draw',
   share: 'Share',

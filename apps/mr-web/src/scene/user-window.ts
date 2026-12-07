@@ -24,6 +24,7 @@ import { CELL, galleryLayout, galleryPage, GALLERY_POOL } from './gallery-pages'
 import { sessionDepth } from './depth';
 import {
   grabFirstOf,
+  headMarkersOf,
   htmlPanelsOf,
   imagesOf,
   micOf,
@@ -40,6 +41,7 @@ import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
 import { facing, windowPlacement } from './window-placement';
 import { PX_PER_M, WindowSize } from './window-size';
+import { addBackPlate } from './back-plate';
 
 /**
  * The window's chrome in UIKit units (= CSS px, see `SCALE`), as in `window.uikitml`:
@@ -172,6 +174,7 @@ export class UserWindowSystem extends createSystem({}) {
 
     this.cleanupFuncs.push(roomLinkOf(this.world).onChange(() => this.roomChanged()));
     this.cleanupFuncs.push(micOf(this.world).onChange(() => (this.statusDirty = true)));
+    this.cleanupFuncs.push(headMarkersOf(this.world).onChange(() => (this.statusDirty = true)));
     this.cleanupFuncs.push(() => {
       this.view.unmount();
       this.content.dispose();
@@ -222,6 +225,9 @@ export class UserWindowSystem extends createSystem({}) {
     // the frame, the titles and the gaps are never pressed or grabbed. The buttons take
     // both, the text takes a finger (to drag it), the bar and the resize arc only a grab.
     const root = this.element(document, 'root');
+    this.cleanupFuncs.push(
+      addBackPlate(this.element<Object3D>(document, 'root'), this.element(document, 'window')),
+    );
     root.setProperties({
       anchorX: 'left',
       anchorY: 'top',
@@ -242,6 +248,7 @@ export class UserWindowSystem extends createSystem({}) {
       this.element(document, `nav-${page}-label`).setProperties({ text: UI.pages[page] });
     }
     this.on(document, 'mic', () => void micOf(this.world).toggle());
+    this.on(document, 'head-markers', () => headMarkersOf(this.world).toggle());
     this.on(document, 'summarize', () => void roomLinkOf(this.world).requestSummary());
     this.on(document, 'draw', () => imagesOf(this.world).draw());
     this.element(document, 'summarize-label').setProperties({ text: UI.summarize });
@@ -292,6 +299,7 @@ export class UserWindowSystem extends createSystem({}) {
       'nav-images',
       'nav-status',
       'mic',
+      'head-markers',
       'summarize',
       'draw',
       'prev',
@@ -409,6 +417,8 @@ export class UserWindowSystem extends createSystem({}) {
       if (id === 'mic') continue;
       this.element(document, id).setProperties({ text: value });
     }
+    const markers = headMarkersOf(this.world).shown ? 'on' : 'off';
+    this.element(document, 'head-markers-label').setProperties({ text: UI.headMarkers[markers] });
   }
 
   /** The Summarize button (spec 0009): dimmed and unpressable while writing or unsupported. */

@@ -52,8 +52,10 @@ the window back; it is otherwise left for talking to the agent in a later featur
 7. Asking for a summary (the window's button, or 「要約」 on the room's 2D page) shows the
    Summary page; it does not move the window.
 8. The window's buttons are pressed by a fingertip or a controller's tip (ADR 0029).
-9. The room's 2D page and its status view are unchanged;
-   outside mixed reality the window appears in the page's scene when a summary is asked.
+9. From behind, the window and every shared panel show a plain card, so a panel never
+   vanishes when someone walks around it; its content shows only from the front.
+10. The room's 2D page and its status view are unchanged;
+    outside mixed reality the window appears in the page's scene when a summary is asked.
 
 ## Acceptance criteria
 
