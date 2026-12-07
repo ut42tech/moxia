@@ -10,6 +10,7 @@ import {
 } from '@iwsdk/core';
 import { PalmRule } from './palm-rule';
 import { windowRecallOf, windowReportOf } from './room-globals';
+import { UIKIT_FONT } from './uikit-fonts';
 
 /** The button is 300 UIKit units (3 m) wide in `palm.uikitml`; this makes it 9 cm. */
 const SCALE = 0.03;
@@ -109,6 +110,7 @@ export class PalmButtonSystem extends createSystem({}) {
     const button = document.getElementById('bring');
     if (button === undefined) return;
     this.wired = true;
+    document.getElementById('root')?.setProperties({ ...UIKIT_FONT });
     const bring = () => windowRecallOf(this.world).request();
     button.addEventListener('click', bring);
     this.cleanupFuncs.push(() => button.removeEventListener('click', bring));

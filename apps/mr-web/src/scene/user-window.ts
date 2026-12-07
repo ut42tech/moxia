@@ -37,6 +37,7 @@ import { SummaryView } from './summary-view';
 import { TextScroll } from './text-scroll';
 import { Thumbnails } from './thumbnails';
 import { UI } from './ui-strings';
+import { UIKIT_FONT } from './uikit-fonts';
 import { type CaptionLine, type Page, WindowContent } from './window-content';
 import { NAV_WIDTH, windowLook, type WindowLook } from './window-look';
 import { facing, windowPlacement } from './window-placement';
@@ -229,6 +230,7 @@ export class UserWindowSystem extends createSystem({}) {
       addBackPlate(this.element<Object3D>(document, 'root'), this.element(document, 'window')),
     );
     root.setProperties({
+      ...UIKIT_FONT,
       anchorX: 'left',
       anchorY: 'top',
       pointerEventsType: { deny: ['touch', 'grab'] },

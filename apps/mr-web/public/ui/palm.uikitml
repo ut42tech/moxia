@@ -1,8 +1,8 @@
 <!--
   The palm's button (spec 0010): one large "Bring here" button beside the left hand that puts
   the user window back in front of the user. src/scene/palm-button.ts shows it while the
-  palm faces the user and handles the press. ASCII only (UIKit's font has no Japanese
-  glyphs). 300 × 120 units, which the system scales to 9 × 3.6 cm.
+  palm faces the user and handles the press. Its font is LINE Seed, set by
+  code on the root (src/scene/uikit-fonts.ts). 300 × 120 units, which the system scales to 9 × 3.6 cm.
 -->
 <style>
   .root {
