@@ -60,11 +60,11 @@ UIKit, the labels can become Japanese too.
 
 ## Approaches
 
-| Approach | Trade-off |
-| --- | --- |
-| A. UIKit keeps English labels, with a Latin-only LINE Seed atlas | Smallest atlas (about 100 KB per weight), one typeface; UIKit stays English |
+| Approach                                                               | Trade-off                                                                                                                         |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A. UIKit keeps English labels, with a Latin-only LINE Seed atlas       | Smallest atlas (about 100 KB per weight), one typeface; UIKit stays English                                                       |
 | **B. UIKit atlas = ASCII + the characters of the UI strings** (chosen) | Japanese UIKit labels in a small atlas (a few hundred glyphs); the atlas is rebuilt when the strings change, which the build does |
-| C. UIKit atlas with all common kanji | Any Japanese in UIKit, but too much GPU memory on the Quest |
+| C. UIKit atlas with all common kanji                                   | Any Japanese in UIKit, but too much GPU memory on the Quest                                                                       |
 
 The user chose **B** on 2026-12-08.
 

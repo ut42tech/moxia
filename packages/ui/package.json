@@ -6,7 +6,11 @@
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./vite": "./src/vite.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
   },
   "dependencies": {
     "@fontsource/line-seed-jp": "5.3.3",

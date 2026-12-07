@@ -60,6 +60,7 @@
 **Files:** Create `apps/mr-web/build/uikit-font/charset.ts` (+ test), `apps/mr-web/build/uikit-font/plugin.ts` (+ test), `apps/mr-web/build/uikit-font/fonts/LINESeedJP-{Regular,Bold}.ttf` and `OFL.txt` (from a pinned source: the Google Fonts `ofl/lineseedjp` files or `@fontpkg/line-seed-jp-ttf`; record the source and version in a README beside them); modify `apps/mr-web/vite.config.ts`, `apps/mr-web/package.json` (generator dependency), `.gitignore` (generated output and cache).
 
 **Interfaces — Produces:**
+
 - `collectCharset(sources: { uiStrings: string; uikitml: string[] }): string` — sorted unique characters: printable ASCII ∪ characters inside string literals of `ui-strings.ts` (parse with the TypeScript compiler API or a literal-aware tokenizer, not a regex over the whole file) ∪ text nodes of the `.uikitml` documents.
 - `uikitFont(): Plugin` — on `buildStart` (dev and build) computes the charset, and if `hash(charset + generator version + font files)` differs from the cache, generates `line-seed-400.json`/`line-seed-700.json` with one page each (inline or sibling texture), served at `/fonts/uikit/` in dev and emitted to `dist/fonts/uikit/` in build. Watches `ui-strings.ts` and `public/ui/*.uikitml` in dev and regenerates on change.
 - Fails the build with `UIKit atlas needs N glyphs and does not fit one <W>×<H> page; raise textureSize or lower fontSize` when it does not fit.
