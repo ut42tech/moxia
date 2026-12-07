@@ -73,3 +73,42 @@ export class GrabFirst {
     return false;
   }
 }
+
+/** A fingertip presses a button when it is within this distance of it (IWSDK's own value). */
+export const PRESS_RADIUS_M = 0.02;
+/**
+ * ...and lets go only when it is this far from it. IWSDK ends a press at the same distance it
+ * starts one, so hand-tracking noise of a few millimetres around 2 cm made down, up, down, up
+ * and one tap clicked twice (a Draw tap started two generations). The gap must be wider than
+ * that noise.
+ */
+export const RELEASE_RADIUS_M = 0.04;
+
+/**
+ * What of IWSDK 1.1.0's touch sub-pointer (`@pmndrs/pointer-events` `Pointer`) this reads and
+ * writes: its live `options.downRadius`, which the pointer compares the fingertip distance with
+ * every frame, and the buttons it holds down.
+ */
+type TouchPress = {
+  /** Typed `PointerOptions`, which has no `downRadius`; the touch pointer's has. */
+  options: object;
+  getButtonsDown(): ReadonlySet<unknown>;
+};
+type PressHand = { getPointer(kind: 'touch'): TouchPress };
+
+/** The part of IWSDK's `world.input` `applyPressHysteresis` needs. */
+export type PressInput = { xr: { multiPointers: Record<'left' | 'right', PressHand> } };
+
+/**
+ * Release hysteresis for every touch-pressable element (hands and controllers' tips). IWSDK
+ * offers no setting for it, so each frame the touch pointer's `downRadius` is the press radius
+ * while it holds nothing down and the release radius while it holds a press. Call it every
+ * frame, before IWSDK moves the pointers if it can.
+ */
+export function applyPressHysteresis(input: PressInput): void {
+  for (const hand of [input.xr.multiPointers.left, input.xr.multiPointers.right]) {
+    const touch = hand.getPointer('touch');
+    (touch.options as { downRadius?: number }).downRadius =
+      touch.getButtonsDown().size > 0 ? RELEASE_RADIUS_M : PRESS_RADIUS_M;
+  }
+}

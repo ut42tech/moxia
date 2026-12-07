@@ -37,6 +37,8 @@ object that can be pressed (`PokeInteractable`), the touch pointer wins over gra
 ## Consequences
 
 - Everything a user operates must be within reach; panels appear 0.55 m ahead (spec 0009).
+- A press starts within 2 cm of a button and ends only 4 cm away (`applyPressHysteresis`):
+  IWSDK ends it at 2 cm too, and hand-tracking noise there made one tap click twice.
 - Nothing far away can be operated. No feature needs that yet.
 
 ## Revisit when
