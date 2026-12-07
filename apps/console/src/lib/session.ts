@@ -74,6 +74,9 @@ export async function beginSignIn(returnTo = '/'): Promise<void> {
     code_challenge_method: 'S256',
     resource,
     state: pending.state,
+    // Always the passkey: a session left on the auth host (an abandoned sign-in) must not
+    // sign the console in by itself.
+    prompt: 'login',
   }).toString();
   location.assign(url.toString());
 }

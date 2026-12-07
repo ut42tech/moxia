@@ -1,10 +1,15 @@
-import { describe, expect, test } from 'vite-plus/test';
+import { env, exports } from 'cloudflare:workers';
+import { beforeAll, describe, expect, test } from 'vite-plus/test';
+import { createAuth } from './auth';
+import { CONSOLE_CLIENT_ID } from './auth-options';
 import {
   AUTHORIZING_SESSION_SECONDS,
   limitAuthorizingSession,
   sessionIdOf,
   type HookContext,
 } from './authorizing-session';
+import { ensureConsoleClient } from './console-client';
+import { createSession, createUser } from './test-tokens';
 
 const encode = (value: unknown) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 const accessToken = (payload: unknown) => `${encode({ alg: 'EdDSA' })}.${encode(payload)}.sig`;
@@ -30,6 +35,12 @@ function hookContext(path: string, body: unknown, context: Partial<HookContext['
 describe('sessionIdOf', () => {
   test('reads sid from the access token', () => {
     expect(sessionIdOf({ access_token: accessToken({ sid: 's1' }) })).toBe('s1');
+  });
+
+  test("falls back to the id token's sid when the access token is opaque", () => {
+    expect(sessionIdOf({ access_token: 'opaque', id_token: accessToken({ sid: 's2' }) })).toBe(
+      's2',
+    );
   });
 
   test.each([
@@ -106,5 +117,69 @@ describe('limitAuthorizingSession', () => {
     };
     await expect(limitAuthorizingSession(ctx, now)).resolves.toBeUndefined();
     expect(errors).toEqual(['could not end the authorizing session']);
+  });
+});
+
+describe('an abandoned console sign-in, over HTTP', () => {
+  const host = 'https://auth.moxia.dev';
+
+  beforeAll(async () => {
+    await ensureConsoleClient(createAuth(env), {
+      consoleOrigin: env.CONSOLE_ORIGIN,
+      operatorResource: env.OPERATOR_RESOURCE,
+    });
+  });
+
+  /** A session as /sign-in leaves it when the console never exchanges the code. */
+  async function abandonedSession() {
+    const userId = await createUser('user');
+    const { token, cookie } = await createSession(userId);
+    const ctx = await createAuth(env).$context;
+    const expiresAt = new Date(Date.now() + AUTHORIZING_SESSION_SECONDS * 1000);
+    await ctx.internalAdapter.updateSession(token, { expiresAt });
+    return { token, cookie, expiresAt };
+  }
+
+  async function expiresAtOf(token: string): Promise<Date> {
+    const ctx = await createAuth(env).$context;
+    const found = await ctx.internalAdapter.findSession(token);
+    if (!found) throw new Error('no session');
+    return new Date(found.session.expiresAt);
+  }
+
+  function authorize(cookie: string, extra: Record<string, string> = {}) {
+    const url = new URL('/api/auth/oauth2/authorize', host);
+    url.search = new URLSearchParams({
+      response_type: 'code',
+      client_id: CONSOLE_CLIENT_ID,
+      redirect_uri: new URL('/callback', env.CONSOLE_ORIGIN).href,
+      scope: 'openid',
+      state: 's',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+      resource: env.OPERATOR_RESOURCE,
+      ...extra,
+    }).toString();
+    return exports.default.fetch(url, { headers: { Cookie: cookie }, redirect: 'manual' });
+  }
+
+  async function locationOf(res: Response): Promise<URL> {
+    const location =
+      res.headers.get('location') ?? ((await res.json()) as { url?: string }).url ?? '';
+    return new URL(location, host);
+  }
+
+  test('another authorize does not extend the session', async () => {
+    const { token, cookie, expiresAt } = await abandonedSession();
+    await authorize(cookie);
+    expect((await expiresAtOf(token)).getTime()).toBeLessThanOrEqual(expiresAt.getTime());
+  });
+
+  test('with prompt=login, it is sent to /sign-in and gets no code', async () => {
+    const { token, cookie, expiresAt } = await abandonedSession();
+    const location = await locationOf(await authorize(cookie, { prompt: 'login' }));
+    expect(location.pathname).toBe('/sign-in');
+    expect(location.searchParams.get('code')).toBeNull();
+    expect((await expiresAtOf(token)).getTime()).toBeLessThanOrEqual(expiresAt.getTime());
   });
 });

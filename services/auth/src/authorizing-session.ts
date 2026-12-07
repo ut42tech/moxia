@@ -1,4 +1,4 @@
-import { createAuthMiddleware } from 'better-auth/api';
+import { createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 
 // Imports packages only: auth-options.ts loads this file, and scripts/generate-migration.ts
 // loads that one in Node.
@@ -32,9 +32,8 @@ export interface HookContext {
 const field = (body: unknown, name: string): unknown =>
   typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[name] : undefined;
 
-/** The session (`sid`) an access token in a successful token response was issued for. */
-export function sessionIdOf(returned: unknown): string | null {
-  const token = field(returned, 'access_token');
+/** The `sid` claim of a JWT in a token response, or null. */
+function sidOf(token: unknown): string | null {
   if (typeof token !== 'string') return null;
   try {
     const [, payload] = token.split('.');
@@ -44,6 +43,14 @@ export function sessionIdOf(returned: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The session (`sid`) a successful token response was issued for: from the access token, or
+ * from the id token when the access token is opaque (no `resource`).
+ */
+export function sessionIdOf(returned: unknown): string | null {
+  return sidOf(field(returned, 'access_token')) ?? sidOf(field(returned, 'id_token'));
 }
 
 /**
@@ -74,6 +81,17 @@ export async function limitAuthorizingSession(ctx: HookContext, now = new Date()
     update: { expiresAt: new Date(now.getTime() + AUTHORIZING_SESSION_SECONDS * 1000) },
   });
 }
+
+/**
+ * Better Auth's `hooks.before`. `/oauth2/authorize` reads the browser's session with a refresh,
+ * which would stretch a session limited above to the full 30 days (its `updateAge` test always
+ * passes for so short a session). Reading it here first, without a refresh, leaves the endpoint
+ * that copy (`getSessionFromCtx` returns `context.session` when it is set).
+ */
+export const authorizeWithoutRefresh = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== '/oauth2/authorize' || ctx.context.session) return;
+  ctx.context.session = await getSessionFromCtx(ctx, { disableRefresh: true });
+});
 
 /** Better Auth's `hooks.after`, running {@link limitAuthorizingSession} on every endpoint. */
 export const authorizingSessionHook = createAuthMiddleware(async (ctx) => {

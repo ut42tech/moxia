@@ -4,7 +4,7 @@ import type { BetterAuthOptions } from 'better-auth';
 import { admin, bearer, deviceAuthorization, jwt } from 'better-auth/plugins';
 import type { PasskeyRegistration } from './invite-registration';
 // With their extension: Node, which runs scripts/generate-migration.ts, does not add one.
-import { authorizingSessionHook } from './authorizing-session.ts';
+import { authorizeWithoutRefresh, authorizingSessionHook } from './authorizing-session.ts';
 import { ac, roles } from './permissions.ts';
 
 // Imports packages, types, permissions.ts and authorizing-session.ts only:
@@ -61,8 +61,9 @@ export function authOptions(
     disabledPaths: ['/token'],
     emailAndPassword: { enabled: false },
     session: { expiresIn: 30 * DAY, updateAge: DAY },
-    // A sign-in to a web app (the console) keeps its session only until the code's exchange.
-    hooks: { after: authorizingSessionHook },
+    // A sign-in to a web app (the console) keeps its session only until the code's exchange,
+    // and authorizing does not extend it.
+    hooks: { before: authorizeWithoutRefresh, after: authorizingSessionHook },
     // Counted in D1, so every isolate sees the same counts, per client IP from Cloudflare.
     rateLimit: {
       enabled: rateLimit,

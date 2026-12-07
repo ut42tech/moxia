@@ -46,6 +46,10 @@ describe('beginSignIn', () => {
     expect(p.get('scope') ?? '').not.toContain('offline_access');
   });
 
+  it('asks for the passkey every time, even with a session left on the auth host', async () => {
+    expect((await begin()).searchParams.get('prompt')).toBe('login');
+  });
+
   it('keeps the verifier out of the URL and writes nothing to localStorage', async () => {
     const url = await begin();
     expect(url.searchParams.has('code_verifier')).toBe(false);
