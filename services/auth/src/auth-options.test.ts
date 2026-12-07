@@ -10,6 +10,8 @@ const settings: AuthSettings = {
   trustedOrigins: ['https://app.moxia.dev'],
   secret: 'x'.repeat(32),
   rateLimit: true,
+  consoleOrigin: 'https://console.moxia.dev',
+  operatorResource: 'https://console.moxia.dev/api/operator',
 };
 const registration = inviteRegistration(NO_INVITES);
 
@@ -61,6 +63,33 @@ describe('authOptions', () => {
   test('rate limits are off when the settings say so (development)', () => {
     const options = authOptions({ ...settings, rateLimit: false }, env.DB, registration);
     expect(options.rateLimit?.enabled).toBe(false);
+  });
+
+  test('jwt, the OAuth server and admin are installed', () => {
+    const ids = authOptions(settings, env.DB, registration).plugins?.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining(['jwt', 'oauth-provider', 'admin']));
+  });
+
+  test('the OAuth server: login at /sign-in, no refresh tokens, the operator API for an hour', () => {
+    const plugin = authOptions(settings, env.DB, registration).plugins?.find(
+      (p) => p.id === 'oauth-provider',
+    ) as unknown as { options: Record<string, unknown> };
+    expect(plugin.options).toMatchObject({
+      loginPage: '/sign-in',
+      consentPage: '/sign-in',
+      scopes: ['openid', 'profile', 'email'],
+      resources: [{ identifier: 'https://console.moxia.dev/api/operator', accessTokenTtl: 3600 }],
+      cachedTrustedClients: new Set(['console']),
+    });
+  });
+
+  test("the jwt plugin's session /token is closed; only /oauth2/token issues tokens", () => {
+    expect(authOptions(settings, env.DB, registration).disabledPaths).toContain('/token');
+  });
+
+  test('the console origin is not a trusted origin', () => {
+    const options = authOptions(settings, env.DB, registration);
+    expect(options.trustedOrigins).not.toContain('https://console.moxia.dev');
   });
 
   test('the device client id is mr-web', () => {
