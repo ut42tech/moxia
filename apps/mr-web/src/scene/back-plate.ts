@@ -1,4 +1,5 @@
 import { BackSide, Mesh, MeshBasicMaterial, type Matrix4, type Object3D } from '@iwsdk/core';
+import { isDarkMode } from '@pmndrs/uikit';
 import { roundedCardGeometry } from './rounded-card';
 
 /** What of a UIKit component the plate follows: the matrix of its panel in the root's space. */
@@ -9,9 +10,12 @@ interface PanelLike {
   size: { peek(): [number, number] | undefined };
 }
 
-// The front's card colour (#ffffff) a little darker: the back of the same card. The panels'
-// dark variant is not detectable from here, so the light one is used.
-const material = new MeshBasicMaterial({ color: 0xdcdee3, side: BackSide });
+/** The back of the card: the front's colour (#ffffff light, #1c1d20 dark) a little shifted. */
+export function backColor(dark: boolean): number {
+  return dark ? 0x26272b : 0xdcdee3;
+}
+
+const material = new MeshBasicMaterial({ color: backColor(isDarkMode.peek()), side: BackSide });
 
 /**
  * A rounded card, with the front's corners, on the back of a UIKit panel. UIKit draws only the front, so from behind a
@@ -35,6 +39,9 @@ export function addBackPlate(root: Object3D, target: unknown): () => void {
   plate.updateMatrix = () => {
     const matrix = panel.globalPanelMatrix.peek();
     plate.visible = matrix !== undefined && root.visible;
+    // UIKit's own scheme (the `:dark` styles follow it, also when it is forced).
+    const color = backColor(isDarkMode.peek());
+    if (material.color.getHex() !== color) material.color.setHex(color);
     const size = panel.size.peek();
     if (size !== undefined && size[0] > 0 && size[1] > 0) {
       const next = roundedCardGeometry(size[0], size[1]);
