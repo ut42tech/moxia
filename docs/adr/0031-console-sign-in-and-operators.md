@@ -71,6 +71,13 @@ Cloudflare Email Service through a `send_email` binding restricted to `invite@mo
 (`moxia.dev` was onboarded for sending on 2026-12-08). The link is returned to the console
 either way, so a lost email is not a blocker. This is the only email Moxia sends.
 
+On the Workers Free plan, Email Service delivers only to destination addresses verified in
+the Cloudflare account; any other recipient is refused (`E_RECIPIENT_PLAN_RESTRICTED`, seen
+in production on 2026-12-08), and the console says the email was not sent. Sending to any
+address needs the Workers Paid plan (3,000 emails a month included). While Moxia is not
+public, operators copy the link from the console and pass it on; the plan changes when the
+full study begins, and the code needs no change then.
+
 ### Tests
 
 End-to-end tests run the operator flows locally. Production's test accounts are ordinary
