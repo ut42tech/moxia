@@ -58,7 +58,8 @@ Covered by the end-to-end tests in `e2e/tests/console.spec.ts`; the rest by `ser
 - [x] A request with no token, an expired token, or a token for another audience is refused
       (401); a signed-in non-operator is refused (403).
 - [ ] An invite email arrives at a real address (checked once by hand after the first
-      production deploy).
+      production deploy). Waiting for the Workers Paid plan: on the Free plan only verified
+      addresses receive it (ADR 0031); the link is copied by hand until then.
 
 ## Out of scope
 
