@@ -386,12 +386,13 @@ export class UserWindowSystem extends createSystem({}) {
       shown: this.shown,
       page: this.page,
       output: link.outputs.latest,
+      pending: link.outputs.busy,
       captions,
     });
     if (next === null) return;
     this.view.update(
       next.kind === 'summary'
-        ? createElement(SummaryView, { output: next.output })
+        ? createElement(SummaryView, { output: next.output, pending: next.pending })
         : next.kind === 'captions'
           ? createElement(CaptionsPage, { captions: next.captions })
           : null,
