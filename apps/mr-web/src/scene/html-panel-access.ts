@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import { type HtmlCanvasHost, HtmlContent, type HtmlContentOptions } from '../html-panel';
+import { whenFontReady } from './canvas-font';
 import { granted } from './session-features';
 
 /**
@@ -25,6 +26,9 @@ export interface HtmlPanels {
   supportedInSession(): boolean;
 }
 
+/** The panels' text is drawn by the browser, so the first upload waits for this font. */
+const PANEL_FONT = '400 16px "LINE Seed JP"';
+
 /** The `HtmlPanels` of `host` on `renderer`. */
 export function htmlPanelAccess(host: HtmlCanvasHost, renderer: WebGLRenderer): HtmlPanels {
   const sessionGranted = () => {
@@ -33,7 +37,11 @@ export function htmlPanelAccess(host: HtmlCanvasHost, renderer: WebGLRenderer): 
   };
   return {
     host,
-    create: (options) => new HtmlContent(host, renderer, options),
+    create: (options) =>
+      new HtmlContent(host, renderer, {
+        beforeFirstPaint: (text) => whenFontReady(PANEL_FONT, text),
+        ...options,
+      }),
     sessionGranted,
     supportedInSession: () => host.supported && sessionGranted(),
   };

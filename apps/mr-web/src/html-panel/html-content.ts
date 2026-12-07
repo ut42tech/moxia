@@ -5,6 +5,11 @@ import { ElementTexture } from './element-texture';
 export interface HtmlContentOptions {
   /** Classes for the drawn element: its look. Its size is set with `setSize`. */
   className?: string;
+  /**
+   * Awaited, with the element's text, before the texture's first upload (for example to load
+   * the fonts the text needs). A rejection counts as done.
+   */
+  beforeFirstPaint?: (text: string) => Promise<void>;
 }
 
 /**
@@ -43,7 +48,7 @@ export class HtmlContent {
     this.root.append(this.element);
     // Adopted and drawable before the texture registers, so its first paint can draw it.
     host.adopt(this.root);
-    this.texture = new ElementTexture(host, this.element, renderer);
+    this.texture = new ElementTexture(host, this.element, renderer, options.beforeFirstPaint);
   }
 
   /** Lays the visible part out `width` × `height` CSS px; the browser reflows and repaints it. */

@@ -49,11 +49,19 @@ export class ElementTexture
   /** The element's image size in device pixels; 0 × 0 until the first paint. */
   readonly size: PixelSize = { width: 0, height: 0 };
   private readonly unregister: () => void;
+  /** The wait for `beforeFirstPaint`: not started, running, or done (or never needed). */
+  private gate: 'idle' | 'waiting' | 'open';
 
+  /**
+   * `beforeFirstPaint`, when given, is awaited (with the element's text) before the first
+   * upload: a drawn image of text is not redrawn by the browser after the upload, so the
+   * caller can make sure the fonts it needs are loaded first.
+   */
   constructor(
     private readonly host: HtmlCanvasHost,
     readonly element: HTMLElement,
     private readonly renderer: WebGLRenderer,
+    private readonly beforeFirstPaint?: (text: string) => Promise<void>,
   ) {
     super();
     this.image = { width: 0, height: 0 };
@@ -64,6 +72,7 @@ export class ElementTexture
     this.magFilter = LinearFilter;
     this.colorSpace = SRGBColorSpace;
     this.flipY = true;
+    this.gate = beforeFirstPaint === undefined ? 'open' : 'idle';
     this.unregister = host.register(this);
   }
 
@@ -75,6 +84,10 @@ export class ElementTexture
   paint(): void {
     const size = this.imageSize();
     if (size.width === 0 || size.height === 0) return; // not laid out yet; nothing to draw
+    if (this.gate !== 'open') {
+      this.startGate();
+      return;
+    }
     if (this.capToFit(size)) return; // the browser redraws it smaller
     const resized = size.width !== this.size.width || size.height !== this.size.height;
     if (resized) this.allocate(size);
@@ -99,6 +112,17 @@ export class ElementTexture
       this.renderer.resetState();
     }
     if (resized) this.dispatchEvent({ type: 'resize', ...size });
+  }
+
+  /** Waits for `beforeFirstPaint` once, then asks the host to paint this texture again. */
+  private startGate(): void {
+    if (this.gate !== 'idle') return;
+    this.gate = 'waiting';
+    const settle = () => {
+      this.gate = 'open';
+      this.host.repaint(this);
+    };
+    this.beforeFirstPaint?.(this.element.textContent ?? '').then(settle, settle);
   }
 
   /**
