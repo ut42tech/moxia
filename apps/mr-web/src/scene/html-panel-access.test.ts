@@ -51,6 +51,7 @@ describe('create', () => {
     access(true, null).create();
     await created.options[0]?.beforeFirstPaint?.('要約');
     expect(load).toHaveBeenCalledWith('400 16px "LINE Seed JP"', '要約');
+    expect(load).toHaveBeenCalledWith('700 16px "LINE Seed JP"', '要約');
     vi.unstubAllGlobals();
   });
 });

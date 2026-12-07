@@ -26,8 +26,8 @@ export interface HtmlPanels {
   supportedInSession(): boolean;
 }
 
-/** The panels' text is drawn by the browser, so the first upload waits for this font. */
-const PANEL_FONT = '400 16px "LINE Seed JP"';
+/** The panels' text is drawn by the browser, so the first upload waits for both weights. */
+const PANEL_FONTS = ['400 16px "LINE Seed JP"', '700 16px "LINE Seed JP"'];
 
 /** The `HtmlPanels` of `host` on `renderer`. */
 export function htmlPanelAccess(host: HtmlCanvasHost, renderer: WebGLRenderer): HtmlPanels {
@@ -39,7 +39,8 @@ export function htmlPanelAccess(host: HtmlCanvasHost, renderer: WebGLRenderer): 
     host,
     create: (options) =>
       new HtmlContent(host, renderer, {
-        beforeFirstPaint: (text) => whenFontReady(PANEL_FONT, text),
+        beforeFirstPaint: (text) =>
+          Promise.all(PANEL_FONTS.map((font) => whenFontReady(font, text))).then(() => {}),
         ...options,
       }),
     sessionGranted,

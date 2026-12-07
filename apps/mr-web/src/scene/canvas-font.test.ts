@@ -104,3 +104,16 @@ test('a caption set while the font is already loaded is drawn again once the loa
   await Promise.resolve();
   expect(g.fillText.mock.calls.length).toBeGreaterThan(2);
 });
+
+test('whenFontReady gives up on a load that never settles after FONT_WAIT_MS', async () => {
+  vi.useFakeTimers();
+  const fonts = fakeFonts();
+  fonts.load.mockImplementation(() => new Promise<FontFace[]>(() => {}));
+  const ready = vi.fn();
+  void whenFontReady('400 16px "LINE Seed JP"', 'a').then(ready);
+  await vi.advanceTimersByTimeAsync(FONT_WAIT_MS - 1);
+  expect(ready).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(ready).toHaveBeenCalled();
+  vi.useRealTimers();
+});
