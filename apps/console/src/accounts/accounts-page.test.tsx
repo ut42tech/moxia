@@ -119,7 +119,7 @@ describe('invite', () => {
   it('copies the link', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn(async () => {});
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
     setup();
     await screen.findByText('Alice');
     await user.type(screen.getByLabelText('表示名'), 'Eve');
