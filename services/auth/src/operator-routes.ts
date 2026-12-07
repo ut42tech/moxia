@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { createAuth } from './auth';
+import { CONSOLE_CLIENT_ID } from './auth-options';
+import { ensureConsoleClient } from './console-client';
 import { sendInviteEmail } from './invite-email';
 import { InviteStore } from './invites';
 import { hasPermission, operatorAuth, requirePermission, type OperatorEnv } from './operator-auth';
@@ -179,4 +181,22 @@ operatorRoutes.put('/api/operator/accounts/:userId/role', async (c) => {
     return c.json({ error: 'last_operator' }, 409);
   }
   return c.json({ userId, role });
+});
+
+/**
+ * Creates or updates the console's OAuth client for this mode (`pnpm console-client`). Machine
+ * only: a user, whatever their role, cannot change who may sign in to the console.
+ */
+operatorRoutes.put('/api/operator/oauth-clients/console', async (c) => {
+  if (c.get('principal').kind !== 'machine') return c.json({ error: 'forbidden' }, 403);
+  const settings = {
+    consoleOrigin: c.env.CONSOLE_ORIGIN,
+    operatorResource: c.env.OPERATOR_RESOURCE,
+  };
+  await ensureConsoleClient(createAuth(c.env), settings);
+  return c.json({
+    clientId: CONSOLE_CLIENT_ID,
+    redirectUri: new URL('/callback', settings.consoleOrigin).href,
+    resource: settings.operatorResource,
+  });
 });

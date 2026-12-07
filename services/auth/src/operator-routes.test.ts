@@ -364,3 +364,36 @@ describe('PUT /api/operator/accounts/:userId/role', () => {
     expect((await put(`/accounts/${id}/role`, {})).status).toBe(400);
   });
 });
+
+describe('PUT /api/operator/oauth-clients/console', () => {
+  const clients = async () =>
+    (
+      await env.DB.prepare(
+        'select "clientId","redirectUris","tokenEndpointAuthMethod","skipConsent" from "oauthClient" where "clientId" = ?',
+      )
+        .bind('console')
+        .all<{ clientId: string; redirectUris: string; skipConsent: number }>()
+    ).results;
+
+  test('a user, even an operator, is 403', async () => {
+    expect((await put('/oauth-clients/console', {}, operatorToken)).status).toBe(403);
+    expect((await put('/oauth-clients/console', {}, userToken)).status).toBe(403);
+    expect((await put('/oauth-clients/console', {}, null)).status).toBe(401);
+  });
+
+  test('the machine creates or updates it, and twice leaves one client', async () => {
+    const first = await put('/oauth-clients/console', {});
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({
+      clientId: 'console',
+      redirectUri: new URL('/callback', env.CONSOLE_ORIGIN).href,
+      resource: env.OPERATOR_RESOURCE,
+    });
+    expect((await put('/oauth-clients/console', {})).status).toBe(200);
+    const rows = await clients();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.redirectUris)).toEqual([
+      new URL('/callback', env.CONSOLE_ORIGIN).href,
+    ]);
+  });
+});
