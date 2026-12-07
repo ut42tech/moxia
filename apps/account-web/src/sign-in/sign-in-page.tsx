@@ -15,7 +15,7 @@ type State = 'ready' | 'signing-in' | 'failed' | 'redirecting';
 /**
  * The login page of Moxia's OAuth server: another Moxia app sent the browser here with a signed
  * query. It says which app asks, signs in with a passkey and sends the browser back to the app.
- * The api signs the session out before it resolves, so the session never outlives this page.
+ * The session lasts only until the app exchanges its code: auth ends it there.
  */
 export function SignInPage({
   api,

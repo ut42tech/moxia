@@ -7,9 +7,10 @@ export interface SignInApi {
   /** The app asking to sign in, from the signed query of the link; null when it is not one. */
   clientName(query: URLSearchParams): string | null;
   /**
-   * Signs in with a passkey (the client plugin sends the signed query), takes the redirect the
-   * server returns, signs out, and only then resolves. The session exists only to complete the
-   * authorization, so it never lingers on this browser.
+   * Signs in with a passkey (the client plugin sends the signed query) and takes the redirect
+   * the server returns. The session exists only to complete the authorization: the app's token
+   * exchange needs it, and auth ends it there. A sign-in that does not end in a redirect is
+   * signed out here, so it never lingers on this browser.
    */
   signIn(): Promise<SignInOutcome>;
 }
@@ -27,13 +28,11 @@ function isWebUrl(value: unknown): value is string {
 }
 
 export function createSignInApi(client: SignInClient = signInClient): SignInApi {
-  async function signOut(): Promise<boolean> {
+  async function signOut(): Promise<void> {
     try {
-      // The result carries the error; a failed sign-out leaves the session on this browser.
-      const { error } = await client.signOut();
-      return !error;
+      await client.signOut();
     } catch {
-      return false;
+      // Nothing more to do: the session, if any, expires on its own.
     }
   }
 
@@ -46,19 +45,18 @@ export function createSignInApi(client: SignInClient = signInClient): SignInApi 
     },
 
     async signIn() {
-      let outcome: SignInOutcome = { ok: false, message: 'サインインできませんでした' };
       try {
         const { data } = await client.signIn.passkey();
         // After a sign-in that carried `oauth_query`, the plugin answers with the
         // authorization's result instead of the session: `{ redirect: true, url }`.
         const url = (data as { url?: unknown } | null)?.url;
-        if (isWebUrl(url)) outcome = { ok: true, redirectTo: url };
+        // The session stays: the app's token exchange looks it up, then auth ends it.
+        if (isWebUrl(url)) return { ok: true, redirectTo: url };
       } catch {
         // Falls through to the failure.
       }
-      // Resolves only once the session is gone: a session that could not be ended is a failure.
-      if (!(await signOut())) return { ok: false, message: 'サインアウトできませんでした' };
-      return outcome;
+      await signOut();
+      return { ok: false, message: 'サインインできませんでした' };
     },
   };
 }

@@ -13,10 +13,7 @@ function setup(signIn?: SignInApi['signIn']) {
     clientName: (query) => (query.get('sig') ? 'Moxia コンソール' : null),
     signIn: async () => {
       calls.push('signIn');
-      // The real one signs out before it resolves.
-      return signIn
-        ? signIn()
-        : (calls.push('signOut'), { ok: true, redirectTo: 'https://console/callback?code=abc' });
+      return signIn ? signIn() : { ok: true, redirectTo: 'https://console/callback?code=abc' };
     },
   };
   const navigate = (url: string) => void calls.push(`navigate ${url}`);
@@ -37,11 +34,11 @@ describe('SignInPage', () => {
     expect(screen.queryByRole('button', { name: 'パスキーでサインイン' })).toBeNull();
   });
 
-  test('signs in, then navigates to the redirect after the sign-out', async () => {
+  test('signs in, then navigates to the redirect', async () => {
     const { api, calls, navigate } = setup();
     render(<SignInPage api={api} search="?client_id=console&sig=x" navigate={navigate} />);
     await userEvent.click(screen.getByRole('button', { name: 'パスキーでサインイン' }));
-    expect(calls).toEqual(['signIn', 'signOut', 'navigate https://console/callback?code=abc']);
+    expect(calls).toEqual(['signIn', 'navigate https://console/callback?code=abc']);
   });
 
   test('shows a failure and offers to try again', async () => {

@@ -3,11 +3,12 @@ import { passkey } from '@better-auth/passkey';
 import type { BetterAuthOptions } from 'better-auth';
 import { admin, bearer, deviceAuthorization, jwt } from 'better-auth/plugins';
 import type { PasskeyRegistration } from './invite-registration';
-// With its extension: Node, which runs scripts/generate-migration.ts, does not add one.
+// With their extension: Node, which runs scripts/generate-migration.ts, does not add one.
+import { authorizingSessionHook } from './authorizing-session.ts';
 import { ac, roles } from './permissions.ts';
 
-// Imports packages, types and permissions.ts only: scripts/generate-migration.ts loads this
-// file in Node.
+// Imports packages, types, permissions.ts and authorizing-session.ts only:
+// scripts/generate-migration.ts loads this file in Node.
 
 /** The only client allowed to ask for a device code (spec 0003). */
 export const DEVICE_CLIENT_ID = 'mr-web';
@@ -60,6 +61,8 @@ export function authOptions(
     disabledPaths: ['/token'],
     emailAndPassword: { enabled: false },
     session: { expiresIn: 30 * DAY, updateAge: DAY },
+    // A sign-in to a web app (the console) keeps its session only until the code's exchange.
+    hooks: { after: authorizingSessionHook },
     // Counted in D1, so every isolate sees the same counts, per client IP from Cloudflare.
     rateLimit: {
       enabled: rateLimit,

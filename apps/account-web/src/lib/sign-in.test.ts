@@ -20,14 +20,15 @@ describe('createSignInApi', () => {
     expect(api.clientName(new URLSearchParams('client_id=other&sig=x'))).toBeNull();
   });
 
-  test('takes the redirect the server returns, signing out first', async () => {
+  test('takes the redirect the server returns and keeps the session for the exchange', async () => {
     const { client, calls } = fakeClient(async () => ({
       data: { redirect: true, url: 'https://console.moxia.dev/callback?code=abc' },
       error: null,
     }));
     const result = await createSignInApi(client).signIn();
     expect(result).toEqual({ ok: true, redirectTo: 'https://console.moxia.dev/callback?code=abc' });
-    expect(calls).toEqual(['passkey', 'signOut']);
+    // auth ends the session when the console exchanges the code.
+    expect(calls).toEqual(['passkey']);
   });
 
   test.each([
