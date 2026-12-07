@@ -76,11 +76,11 @@ stopgap, so later console features (rooms, logs) are added to it, not rebuilt.
 Where an operator's role lives and how a request is checked (the sign-in is OAuth in all of
 them):
 
-| Approach | Trade-off |
-| --- | --- |
+| Approach                                                              | Trade-off                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A. Better Auth's admin plugin with custom access control** (chosen) | The role column, its migration and a declared permission model (`createAccessControl`: resources and actions, roles granting them) come from the library; `auth.api.userHasPermission({ userId, permissions })` checks a user without a session. Costs: the plugin also opens many HTTP endpoints (impersonate, ban, remove, set role…) that must be closed, and its fields (`banned`, `impersonatedBy`…) come with it. |
-| B. Moxia's own `role` field (`user.additionalFields`) and one check | Smallest surface; the check is one comparison. But every new role or permission is hand-written, where A declares it. |
-| C. Operators listed in configuration (emails in a var) | Simplest, but adding a person means a deploy, and the list would name people in a public repo's config. |
+| B. Moxia's own `role` field (`user.additionalFields`) and one check   | Smallest surface; the check is one comparison. But every new role or permission is hand-written, where A declares it.                                                                                                                                                                                                                                                                                                   |
+| C. Operators listed in configuration (emails in a var)                | Simplest, but adding a person means a deploy, and the list would name people in a public repo's config.                                                                                                                                                                                                                                                                                                                 |
 
 The user chose **A** on 2026-12-08: the permission model is the library's and grows with
 new roles, and the one cost (extra endpoints) is closed by configuration.
@@ -163,11 +163,11 @@ One middleware decides who is calling, before any route:
    **machine**, which may do everything. It is for commands and test setup; no page uses it.
 3. Otherwise 401.
 
-| Route | Permission | Does |
-| --- | --- | --- |
-| `GET /api/operator/me` | (any signed-in user) | who you are, and your permissions (the console decides what to show) |
-| `GET /api/operator/accounts` | `account:list` | every account: name, email, registered / invited (until) / no invite, operator or not |
-| `POST /api/operator/invites` | `account:invite` | create or replace an invite; `sendEmail` emails it; returns the link either way |
+| Route                                 | Permission                               | Does                                                                                                                |
+| ------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/operator/me`                | (any signed-in user)                     | who you are, and your permissions (the console decides what to show)                                                |
+| `GET /api/operator/accounts`          | `account:list`                           | every account: name, email, registered / invited (until) / no invite, operator or not                               |
+| `POST /api/operator/invites`          | `account:invite`                         | create or replace an invite; `sendEmail` emails it; returns the link either way                                     |
 | `PUT /api/operator/accounts/:id/role` | `operator:appoint` or `operator:dismiss` | `{ role: 'operator' \| 'user' }`; refuses to dismiss the last operator (409); appointing needs a registered account |
 
 Invites keep `InviteStore` and the rules of spec 0003 (one address, one account; an
