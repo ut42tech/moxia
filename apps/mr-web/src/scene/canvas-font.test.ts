@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test';
 import { CaptionSprite } from './caption-sprite';
-import { canvasFont, onFontsLoaded, whenFontReady } from './canvas-font';
+import { canvasFont, FONT_WAIT_MS, onFontsLoaded, whenFontReady } from './canvas-font';
 
 /** A stand-in for `document.fonts` that records loads and lets a test fire `loadingdone`. */
 function fakeFonts() {
@@ -100,9 +100,7 @@ test('a caption set while the font is already loaded is drawn again once the loa
   const caption = new CaptionSprite(1);
   caption.set({ name: 'Aki', text: 'hi', final: false });
   expect(g.fillText).toHaveBeenCalledTimes(2);
-  await Promise.resolve();
-  await Promise.resolve();
-  expect(g.fillText.mock.calls.length).toBeGreaterThan(2);
+  await vi.waitFor(() => expect(g.fillText.mock.calls.length).toBeGreaterThan(2));
 });
 
 test('whenFontReady gives up on a load that never settles after FONT_WAIT_MS', async () => {
