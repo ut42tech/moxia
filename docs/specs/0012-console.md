@@ -29,8 +29,9 @@ teacher or an assistant can help.
 5. **Appointing and dismissing operators.** On a registered account an operator can make
    another account an operator or remove the role, each behind a confirmation card. The last
    operator cannot be dismissed. An account without a passkey cannot be appointed.
-6. **Signing out.** The console forgets its token and revokes it. It keeps no refresh token
-   and stores nothing beyond the tab's session.
+6. **Signing out.** The console forgets its token. The token stays valid until it expires (at
+   most one hour), but permissions are read again on every request, so a dismissal or a ban
+   applies at once. It keeps no refresh token and stores nothing beyond the tab's session.
 7. **The first operator.** On a new deployment, a command appoints the first operator (an
    account that already has a passkey). Commands can also create invites.
 

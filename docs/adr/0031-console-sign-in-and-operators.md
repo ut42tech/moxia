@@ -22,7 +22,11 @@ needs sign-in with a passkey, a role, an API, and a way to send invite links by 
 - Access tokens are JWTs signed with EdDSA, audience the operator API resource
   (`https://console.moxia.dev/api/operator`), valid for one hour. No refresh token is
   issued: `offline_access` is not among the provider's scopes. The console keeps the token in
-  memory and `sessionStorage`; when it expires, the person signs in again.
+  `sessionStorage`; when it expires, the person signs in again. Signing out only forgets the
+  token: the provider (oauth-provider 1.7.28) answers `unsupported_token_type` when asked to
+  revoke a live JWT, and `operatorAuth` checks tokens locally, so the token stays valid until
+  it expires (at most one hour). Permissions are read on every request, so a dismissal or a
+  ban applies at once.
 - The console sends `prompt=login`, so every console sign-in asks for a passkey.
 - The `/sign-in` session is **not** signed out before the code exchange, because the token
   exchange looks the session up. Instead it is capped at 10 minutes (the code's lifetime),
@@ -52,7 +56,7 @@ needs sign-in with a passkey, a role, an API, and a way to send invite links by 
 
 `console.moxia.dev/api/operator/*` is a second route of the auth Worker, so the console's
 calls are same-origin. One middleware decides the caller: a valid access token (issuer
-`auth.moxia.dev`, audience the resource) names a user, whose permission is read live from the
+`https://auth.moxia.dev/api/auth`, audience the resource) names a user, whose permission is read live from the
 database on every request, with banned users refused; otherwise the operator token names the
 machine; otherwise 401. Routes: `me`, `accounts`, `invites`, and `accounts/:id/role`.
 

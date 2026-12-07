@@ -210,7 +210,7 @@ Config per mode from `import.meta.env`: `VITE_AUTH_ORIGIN`, `VITE_OPERATOR_RESOU
 ### Task 14: Production
 
 - [ ] DNS: proxied `AAAA console 100::` in `moxia.dev`.
-- [ ] First deploy of `moxia-console` by hand (`pnpm --filter @moxia/console run deploy`), then its Workers Builds configuration like account-web's (root `apps/console`, build `pnpm run build`, deploy `pnpm run deploy`, branch `main`).
-- [ ] `pnpm --filter @moxia/auth db:migrate:remote` before merging PR 1.
-- [ ] After all merges: `console-client` and `appoint --email <operator's address>` against production (operator token from the password manager via the clipboard).
-- [ ] `pnpm e2e:prod` (in the background); one invite email by hand to the operator's own address, checked for arrival and spam.
+- [ ] Merge. Workers Builds applies auth's migration and deploys auth and account-web; check `/api/health`.
+- [ ] `console-client` and `appoint --email <operator's address>` against `https://auth.moxia.dev`, with the operator token from the clipboard (`OPERATOR_TOKEN="$(pbpaste)" pnpm --filter @moxia/auth … --url https://auth.moxia.dev; pbcopy </dev/null`).
+- [ ] From `main`: `pnpm --filter @moxia/console build && pnpm --filter @moxia/console run deploy`, then create `moxia-console`'s Workers Builds configuration like account-web's (ADR 0011 row: root `apps/console`, build `pnpm run build`, deploy `pnpm run deploy`, branch `main`).
+- [ ] Sign in to the console by hand; `pnpm e2e:prod` (in the background); one invite email by hand to the operator's own address, checked for arrival and spam.

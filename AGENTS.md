@@ -124,7 +124,8 @@ names).
   `cf deploy --mode bootstrap` (room and agent bind each other), agent, room again, then auth
   and api with `cf deploy --secrets-file <file>` (a new Worker's required secrets go in with
   its first deploy), then account-web, console and mr-web. For the console on a fresh account: apply auth's
-  migration, deploy auth, run `console-client` and `appoint` against it, then deploy console. Change one secret later with
+  migration, deploy auth, run `console-client` and `appoint` against it, then build and deploy console from `main`
+  and create its Workers Builds configuration. Change one secret later with
   `cf workers secrets update <NAME> --worker <worker> --type secret_text --text …`.
 - Run Vite+ through pnpm (`pnpm …`, `pnpm exec vp`), not a global `vp`: an older global one
   bundles an older Vitest, and the Workers tests fail.
