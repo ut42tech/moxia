@@ -109,7 +109,7 @@ apps/                one directory per experience × runtime (ADR 0005)
   mr-web/            co-located MR on WebXR (IWSDK); its flat pages (sign-in, room list)
                      in React (ADR 0022)                    ← first app
   account-web/       sign-in pages on the auth host: invites, device approval (ADR 0018)
-  console/           operator console; signs in by redirect to account-web (later)
+  console/           operator console; signs in by redirect to account-web (ADR 0031)
                      account-web and console: React, Tailwind CSS, shadcn/ui (ADR 0019)
 services/            Cloudflare Workers (ADR 0005, 0010)
   auth/              auth Worker (Better Auth): accounts, passkeys, device sign-in
@@ -132,7 +132,8 @@ share moves to `packages/` when the second app appears, not before.
 ## Data flow (first app)
 
 Hosts (ADR 0016, 0018, 0023): `mr-web` at `app.moxia.dev`, `api` at `api.moxia.dev`,
-`auth` at `auth.moxia.dev/api/*` and `account-web` on the rest of that host. `room`
+`auth` at `auth.moxia.dev/api/*` and `account-web` on the rest of that host; `console` at
+`console.moxia.dev`, where `auth`'s second route `/api/operator/*` serves its API (ADR 0031). `room`
 and `agent` are reached only through bindings.
 
 ```
@@ -192,11 +193,9 @@ call, and the path from a laptop to production. Each Worker's bindings are in it
 
 ## Deferred (YAGNI)
 
-- Building `apps/console`. Its place is decided (its own host, redirect sign-in through
-  `account-web`, ADR 0018 and 0019); it is built when experiments need room monitoring and
-  log export. Model switching, context editing, feature toggles, room and user management
-  come later. Until then the room keeps its log in a form that can be exported, and export
-  is a command.
+- Console features beyond accounts and operators (spec 0012): room monitoring, log export,
+  model switching, context editing and feature toggles come later. Until then the room keeps
+  its log in a form that can be exported, and export is a command.
 - Separate `speech` and `media` services. Transcription and image generation start inside
   `room` and `agent` (images as Workflows); they move out when they get heavy.
 - Exposing agents or their memory outside Moxia (e.g. over MCP).

@@ -1,7 +1,7 @@
 # 0003: Users and sign-in
 
 - Status: Draft
-- Related: ADR 0012 (auth service), ADR 0018 (sign-in pages), spec 0002 (rooms), `docs/architecture.md`
+- Related: spec 0012 (console), ADR 0031, ADR 0012 (auth service), ADR 0018 (sign-in pages), spec 0002 (rooms), `docs/architecture.md`
 
 ## Goal
 
@@ -12,11 +12,12 @@ never store a password.
 ## Behavior
 
 1. **Getting an account.** Accounts are created by an operator; there is no public sign-up.
-   The operator invites a person by email address and gives them a one-time invite link.
+   The operator invites a person by email address (in the console, which can also email the
+   link, spec 0012) and gives them a one-time invite link.
    Opening it on a phone or computer creates the account's passkey. An account has a
    display name and an email address, which identifies the account: one address, one
    account (an alias such as `name+lab@…` makes a separate account). There is no password,
-   and Moxia sends no email; the address is not typed to sign in.
+   and the only email Moxia sends is the invite link; the address is not typed to sign in.
 2. **Signing in a headset.** A headset that is not signed in shows only the sign-in screen:
    a short code and the address of the approval page. The person opens the address on a
    phone or computer and types the code, signs in there with a passkey, sees which device is
@@ -43,8 +44,8 @@ a phone holding two accounts' passkeys; a code's expiry is covered by `services/
 
 - [x] A headset can be signed in without typing on the headset: a code and an address on
       the headset, approval with a passkey on another device.
-- [x] No password is ever asked for or stored, and no email is sent. The email address is
-      never typed to sign in.
+- [x] No password is ever asked for or stored, and no email is sent except the invite. The
+      email address is never typed to sign in.
 - [x] Inviting an address that already has an account with a passkey is refused.
 - [x] The email address stays in the auth service; other services and the room log know
       the user by id and display name only.
@@ -66,15 +67,13 @@ a phone holding two accounts' passkeys; a code's expiry is covered by `services/
 
 ## Out of scope
 
-- Public sign-up, sending email, signing in with an email address (password, magic link
-  or code).
+- Public sign-up, sending email other than the invite, signing in with an email address
+  (password, magic link or code).
 - Social sign-in. Google sign-in may come later, linked to an account by its email address.
 - Checking that an invited address is real (it stays unverified until social sign-in needs
   it).
 - Signing in with a passkey directly in the headset browser (a possible second path later).
-- Roles and per-user room permissions (any signed-in user can join any room).
-- Managing accounts and invites in the console; until the console exists, the operator
-  uses a command.
-- Signing in to web apps on other hosts (the console first): by redirect to the account
-  pages, built with the console (ADR 0018).
+- Per-user room permissions (any signed-in user can join any room). Operators are a role
+  (spec 0012).
+- Renaming or removing accounts in the console.
 - Account deletion and data export for a user.
