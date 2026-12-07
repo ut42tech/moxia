@@ -12,13 +12,13 @@ const NOT_A_GLYPH = /[\t\n\r\v\f]/g;
 
 /**
  * Sorted unique characters: printable ASCII, the characters inside the string literals of
- * `ui-strings.ts` (template literals' static parts included; identifiers and comments not),
+ * the string modules (template literals' static parts included; identifiers and comments not),
  * and the text of the `.uikitml` documents.
  */
-export function collectCharset(sources: { uiStrings: string; uikitml: string[] }): string {
+export function collectCharset(sources: { modules: string[]; uikitml: string[] }): string {
   const texts = [
     ...PRINTABLE_ASCII,
-    ...stringLiterals(sources.uiStrings),
+    ...sources.modules.flatMap(stringLiterals),
     ...sources.uikitml.flatMap(uikitmlText),
   ];
   const chars = new Set(Array.from(texts.join('').replace(NOT_A_GLYPH, '')));
@@ -27,9 +27,9 @@ export function collectCharset(sources: { uiStrings: string; uikitml: string[] }
 
 /** The values of a TypeScript module's string literals and template literals' static parts. */
 function stringLiterals(source: string): string[] {
-  const { program, errors } = parseSync('ui-strings.ts', source, { lang: 'ts' });
+  const { program, errors } = parseSync('strings.ts', source, { lang: 'ts' });
   if (errors.length > 0) {
-    throw new Error(`ui-strings.ts does not parse: ${errors.map((e) => e.message).join('; ')}`);
+    throw new Error(`a string module does not parse: ${errors.map((e) => e.message).join('; ')}`);
   }
   const found: string[] = [];
   visit(program, (node) => {

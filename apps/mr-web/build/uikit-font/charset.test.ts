@@ -15,6 +15,8 @@ export const UI = {
 } as const;
 `;
 
+const statusTexts = "export const PANEL = { a: '接続' };";
+
 const uikitml = `
 <!-- 註のコメント -->
 <style>
@@ -27,7 +29,7 @@ const uikitml = `
 `;
 
 describe('collectCharset', () => {
-  const charset = collectCharset({ uiStrings, uikitml: [uikitml] });
+  const charset = collectCharset({ modules: [uiStrings, statusTexts], uikitml: [uikitml] });
 
   test('has every printable ASCII character', () => {
     for (const ch of ASCII) expect(charset).toContain(ch);
@@ -39,6 +41,10 @@ describe('collectCharset', () => {
 
   test("has a template literal's static parts", () => {
     for (const ch of 'さんが共有') expect(charset).toContain(ch);
+  });
+
+  test('has the string literals of every module', () => {
+    for (const ch of '接続') expect(charset).toContain(ch);
   });
 
   test('has the text of a .uikitml document', () => {
@@ -57,6 +63,6 @@ describe('collectCharset', () => {
   });
 
   test('fails on a .uikitml document it cannot parse', () => {
-    expect(() => collectCharset({ uiStrings: '', uikitml: ['<div><span>'] })).toThrow(/uikitml/);
+    expect(() => collectCharset({ modules: [''], uikitml: ['<div><span>'] })).toThrow(/uikitml/);
   });
 });

@@ -11,7 +11,9 @@ let root: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'uikit-font-'));
   mkdirSync(join(root, 'src/scene'), { recursive: true });
+  mkdirSync(join(root, 'src/room'), { recursive: true });
   mkdirSync(join(root, 'public/ui'), { recursive: true });
+  writeFileSync(join(root, 'src/room/panel-text.ts'), "export const S = 'ok';");
   writeFileSync(join(root, 'src/scene/ui-strings.ts'), "export const UI = { a: '要約' };");
   writeFileSync(join(root, 'public/ui/a.uikitml'), '<div><span>字幕</span></div>');
 });

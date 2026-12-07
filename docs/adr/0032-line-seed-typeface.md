@@ -54,6 +54,9 @@ typeface across all four makes the product look the same in the browser and in t
   characters for one page, fails the build; then change `ATLAS_OPTIONS` or the strings.
 - Text drawn with UIKit is limited to the characters of its strings; what people or agents
   write stays HTML, which uses the full font (ADR 0030).
+- `UI.sharedBy(name)` (`space-panels.ts`) puts a person's name into UIKit, so a name outside the
+  atlas (Japanese, for example) shows placeholder glyphs, as it did with Inter and so not a
+  regression; @handles (ASCII) and i18n will settle it.
 - A first visit downloads the font slices it needs; a slow network shows a fallback for at
   most 3 s on the canvas and panels.
 

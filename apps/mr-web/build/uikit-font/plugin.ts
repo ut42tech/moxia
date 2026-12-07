@@ -21,7 +21,8 @@ export const OUT_DIR = '.uikit-font';
 /** Where the page fetches them: `/fonts/uikit/` in dev and in `dist/`. */
 const PUBLIC_DIR = 'fonts/uikit';
 
-const UI_STRINGS = 'src/scene/ui-strings.ts';
+/** The modules whose string literals UIKit draws: the labels, and the Status page's texts. */
+const STRING_MODULES = ['src/scene/ui-strings.ts', 'src/room/panel-text.ts'];
 const UIKITML_DIR = 'public/ui';
 
 /** The generator's own source: a change to it invalidates the cache without a version bump. */
@@ -47,7 +48,7 @@ export async function ensureAtlases(options: {
   const { root, generate = generateAtlas } = options;
   const outDir = join(root, OUT_DIR);
   const charset = collectCharset({
-    uiStrings: readFileSync(join(root, UI_STRINGS), 'utf8'),
+    modules: STRING_MODULES.map((file) => readFileSync(join(root, file), 'utf8')),
     uikitml: uikitmlFiles(root).map((file) => readFileSync(file, 'utf8')),
   });
   const fonts = Object.entries(WEIGHTS).map(
@@ -93,7 +94,7 @@ function uikitmlFiles(root: string): string[] {
 
 /**
  * Generates the UIKit atlases at the start of `vp dev` and `vp build`, serves them at
- * `/fonts/uikit/` in dev (regenerating when `ui-strings.ts` or a `.uikitml` changes) and
+ * `/fonts/uikit/` in dev (regenerating when a string module or a `.uikitml` changes) and
  * emits them, with the font's licence, to `dist/fonts/uikit/`.
  */
 export function uikitFont(options: { generate?: Generate } = {}): Plugin {
@@ -154,12 +155,12 @@ export function uikitFont(options: { generate?: Generate } = {}): Plugin {
         }
       });
 
-      const uiStrings = resolve(config.root, UI_STRINGS);
+      const modules = STRING_MODULES.map((file) => resolve(config.root, file));
       const uikitmlDir = resolve(config.root, UIKITML_DIR);
-      server.watcher.add([uiStrings, uikitmlDir]);
+      server.watcher.add([...modules, uikitmlDir]);
       const onChange = (file: string) => {
         const relevant =
-          file === uiStrings || (file.startsWith(uikitmlDir) && file.endsWith('.uikitml'));
+          modules.includes(file) || (file.startsWith(uikitmlDir) && file.endsWith('.uikitml'));
         if (!relevant) return;
         ensure().then(
           (generated) => {
