@@ -75,6 +75,13 @@ export class HtmlCanvasHost {
     };
   }
 
+  /** Paints `texture` on the next paint event even if its element did not change. */
+  repaint(texture: PaintableTexture): void {
+    if (!this.textures.has(texture)) return;
+    this.fresh.add(texture);
+    this.requestPaint();
+  }
+
   /** Asks for a paint event, for example after a texture's element changed. */
   requestPaint(): void {
     if (this.supported) this.canvas.requestPaint();

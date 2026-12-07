@@ -27,6 +27,7 @@ import type { PanelStatus } from '../room/room-status';
 import { grabFirstOf, htmlPanelsOf, imagesOf, roomLinkOf, windowReportOf } from './room-globals';
 import { SharedPicture } from './shared-picture';
 import { UI } from './ui-strings';
+import { UIKIT_FONT } from './uikit-fonts';
 import { facing } from './window-placement';
 import { PX_PER_M } from './window-size';
 import { addBackPlate } from './back-plate';
@@ -265,6 +266,7 @@ class SpacePanel {
       src: this.content.texture as Texture,
       keepAspectRatio: false,
     });
+    this.element(document, 'root').setProperties({ ...UIKIT_FONT });
     this.layOut(document);
     for (const [id, text] of Object.entries({
       'shared-by-label': UI.sharedBy(this.state.content.sharedBy),

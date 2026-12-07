@@ -14,13 +14,13 @@ const output = (status: SummaryOutput['status'], text: string): SummaryOutput =>
 
 describe('SummaryView', () => {
   test('the streaming line while the summary is written, and the text so far', () => {
-    render(<SummaryView output={output('streaming', '今は')} />);
+    render(<SummaryView output={output('streaming', '今は')} pending />);
     expect(screen.getByText('まとめています…')).toBeDefined();
     expect(screen.getByText('今は')).toBeDefined();
   });
 
   test('the text keeps its line breaks, at its natural height, without a status line when done', () => {
-    render(<SummaryView output={output('done', '一行目\n二行目')} />);
+    render(<SummaryView output={output('done', '一行目\n二行目')} pending={false} />);
     const text = screen.getByText(/一行目/);
     expect(text.textContent).toBe('一行目\n二行目');
     expect(text.className).toContain('whitespace-pre-wrap');
@@ -32,17 +32,24 @@ describe('SummaryView', () => {
   });
 
   test('says so when the summary failed', () => {
-    render(<SummaryView output={output('error', '')} />);
+    render(<SummaryView output={output('error', '')} pending={false} />);
     expect(screen.getByText('要約できませんでした')).toBeDefined();
   });
 
-  test('before the first output it says the summary is being written', () => {
-    render(<SummaryView output={null} />);
+  test('after a request, before the first output, it says the summary is being written', () => {
+    render(<SummaryView output={null} pending />);
     expect(screen.getByText('まとめています…')).toBeDefined();
+    expect(screen.queryByText(/まだ要約していません/)).toBeNull();
+  });
+
+  test('before any request it is quiet: how to ask, and nothing being written', () => {
+    render(<SummaryView output={null} pending={false} />);
+    expect(screen.getByText(/まだ要約していません。要約ボタンを押すと/)).toBeDefined();
+    expect(screen.queryByText('まとめています…')).toBeNull();
   });
 
   test('no buttons: the window’s controls are UIKit (ADR 0030)', () => {
-    render(<SummaryView output={output('done', 'x')} />);
+    render(<SummaryView output={output('done', 'x')} pending={false} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

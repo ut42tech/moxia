@@ -226,3 +226,40 @@ test('an image taller than the GPU can hold is not uploaded; the element is capp
   // 1000 device px at 4 device px per CSS px.
   expect(element.style.maxHeight).toBe('250px');
 });
+
+test('with beforeFirstPaint, the first upload waits for it and then repaints', async () => {
+  const { host } = hostWithSnapshot({ width: 100, height: 50 });
+  const { gl, asRenderer } = fakeRenderer();
+  const element = document.createElement('div');
+  element.textContent = 'こんにちは';
+  let resolve!: () => void;
+  const gate = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+  const texture = new ElementTexture(host, element, asRenderer, gate);
+  const repaint = vi.spyOn(host, 'repaint');
+
+  texture.paint();
+  texture.paint();
+  expect(gate).toHaveBeenCalledTimes(1);
+  expect(gate).toHaveBeenCalledWith('こんにちは');
+  expect(gl.texElementSubImage2D).not.toHaveBeenCalled();
+
+  resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(repaint).toHaveBeenCalledWith(texture);
+  texture.paint();
+  expect(gl.texElementSubImage2D).toHaveBeenCalledTimes(1);
+});
+
+test('a failed beforeFirstPaint still lets the first upload happen', async () => {
+  const { host } = hostWithSnapshot({ width: 100, height: 50 });
+  const { gl, asRenderer } = fakeRenderer();
+  const texture = new ElementTexture(host, document.createElement('div'), asRenderer, () =>
+    Promise.reject(new Error('no font')),
+  );
+  texture.paint();
+  await Promise.resolve();
+  await Promise.resolve();
+  texture.paint();
+  expect(gl.texElementSubImage2D).toHaveBeenCalledTimes(1);
+});

@@ -1,5 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { linkStatus, panelText, statusLines, type StatusInput } from './room-status';
+import { panelText } from './panel-text';
+import { linkStatus, statusLines, type StatusInput } from './room-status';
 
 const base: StatusInput = {
   roomLabel: '研究室',
