@@ -3,12 +3,19 @@ import { cors } from 'hono/cors';
 import { createAuth } from './auth';
 import { removeExpired } from './cleanup';
 import { inviteRoutes } from './invite-routes';
+import { oauthCors, oauthCorsPaths } from './oauth-cors';
 import { allowedOrigins } from './origins';
 
 // Better Auth with passkeys and device sign-in, no passwords (ADR 0012), and invites: the
 // operator creates them, and a first passkey needs one (spec 0003). account-web's
 // `/invite/$token` page uses them, and its `/device` page approves mr-web's device codes.
 const app = new Hono<{ Bindings: Env }>();
+
+// The console's origin is allowed on the OAuth endpoints only. This runs before the general
+// CORS below, and answers the preflight itself.
+for (const path of oauthCorsPaths) {
+  app.use(path, (c, next) => oauthCors(c.env)(c, next));
+}
 
 app.use(
   '*',
