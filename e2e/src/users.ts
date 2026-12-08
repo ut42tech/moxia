@@ -142,8 +142,8 @@ export async function signedInPair(
     });
     return { a, b, rooms: state.rooms };
   }
-  const a = await freshUser(browser, origins, `E2E A ${run}`, `e2e-a-${run}@example.test`);
-  const b = await freshUser(browser, origins, `E2E B ${run}`, `e2e-b-${run}@example.test`).catch(
+  const a = await freshUser(browser, origins, `E2E_A_${run}`, `e2e-a-${run}@example.test`);
+  const b = await freshUser(browser, origins, `E2E_B_${run}`, `e2e-b-${run}@example.test`).catch(
     async (error: unknown) => {
       await a.context.close();
       throw error;

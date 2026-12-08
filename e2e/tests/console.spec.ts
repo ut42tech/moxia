@@ -51,11 +51,11 @@ test.describe('local', () => {
     const run = Date.now().toString(36);
     const operator = await registeredUser(browser, origins, {
       email: `e2e-op-${run}@example.test`,
-      name: `E2E Op ${run}`,
+      name: `E2E_Op_${run}`,
     });
     const other = await registeredUser(browser, origins, {
       email: `e2e-b-${run}@example.test`,
-      name: `E2E B ${run}`,
+      name: `E2E_B_${run}`,
     }).catch(async (error: unknown) => {
       await operator.context.close();
       throw error;
@@ -116,7 +116,7 @@ test.describe('local', () => {
     const run = Date.now().toString(36);
     const user = await registeredUser(browser, origins, {
       email: `e2e-c-${run}@example.test`,
-      name: `E2E C ${run}`,
+      name: `E2E_C_${run}`,
     });
     try {
       const page = user.authPage;

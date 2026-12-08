@@ -14,7 +14,7 @@ test.skip(target !== 'local', 'local only');
 
 test('an invited user creates a passkey and signs mr-web in with it', async ({ browser }) => {
   const run = Date.now().toString(36);
-  const who = { email: `e2e-a-${run}@example.test`, name: `E2E A ${run}` };
+  const who = { email: `e2e-a-${run}@example.test`, name: `E2E_A_${run}` };
   const context = await browser.newContext();
   const devices = countDeviceRequests(context, origins);
   const authPage = await context.newPage();
